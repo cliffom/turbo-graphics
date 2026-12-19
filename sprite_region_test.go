@@ -5,6 +5,8 @@ import (
 	"image"
 	"math"
 	"testing"
+
+	"github.com/cliffom/turbo-graphics/internal/blit"
 )
 
 func TestSpriteOrientations(t *testing.T) {
@@ -104,7 +106,7 @@ func TestSpriteRegionBounds(t *testing.T) {
 }
 
 func TestSpriteRegionStride(t *testing.T) {
-	const width = minWidth2x + 1
+	const width = blit.MinWidth2x + 1
 	art := artCanvas(t, width+2, 4)
 	art.Clear(White)
 	art.FillRectangle(1, 1, width, 3, Red)

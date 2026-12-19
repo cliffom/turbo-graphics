@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"math"
 	"testing"
+
+	"github.com/cliffom/turbo-graphics/internal/blit"
 )
 
 func TestDrawCanvas(t *testing.T) {
@@ -174,7 +176,7 @@ func TestDrawPixels2x(t *testing.T) {
 }
 
 func TestDrawPixels2xDirty(t *testing.T) {
-	for width := minWidth2x; width < minWidth2x+4; width++ {
+	for width := blit.MinWidth2x; width < blit.MinWidth2x+4; width++ {
 		art := artCanvas(t, width, 2)
 		art.ClearTransparent()
 		dst := artCanvas(t, 2*width, 4)
