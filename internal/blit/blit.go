@@ -200,11 +200,11 @@ func drawPixelsInBounds(target *image.RGBA, dirty *bool, x, y, width, height int
 		offset := rowIndex * srcStride
 		line := src[offset : offset+rowBytes]
 		for j := 0; j <= len(line)-PixelBytes; j += PixelBytes {
-			if line[j+alphaOffset] == 0 {
+			pixel := binary.LittleEndian.Uint32(line[j:])
+			if pixel>>(8*alphaOffset) == 0 {
 				continue
 			}
 			*dirty = true
-			pixel := binary.LittleEndian.Uint32(line[j:])
 			pos := start + j*xScale
 			pair := pixelPair(pixel)
 			if scale == 2 {
@@ -212,10 +212,21 @@ func drawPixelsInBounds(target *image.RGBA, dirty *bool, x, y, width, height int
 				binary.LittleEndian.PutUint64(dst[pos+stride:], pair)
 				continue
 			}
-			// At 3× the pairs overlap on the middle pixel. At 4× they abut.
-			for range scale {
-				binary.LittleEndian.PutUint64(dst[pos:], pair)
-				binary.LittleEndian.PutUint64(dst[pos+(scale-2)*PixelBytes:], pair)
+			// Bound each row once for both writes. At 3× the pairs overlap
+			// on the middle pixel. At 4× they abut.
+			if scale == 3 {
+				for range 3 {
+					row := dst[pos : pos+3*PixelBytes : pos+3*PixelBytes]
+					binary.LittleEndian.PutUint64(row, pair)
+					binary.LittleEndian.PutUint64(row[PixelBytes:], pair)
+					pos += stride
+				}
+				continue
+			}
+			for range 4 {
+				row := dst[pos : pos+4*PixelBytes : pos+4*PixelBytes]
+				binary.LittleEndian.PutUint64(row, pair)
+				binary.LittleEndian.PutUint64(row[pairBytes:], pair)
 				pos += stride
 			}
 		}
