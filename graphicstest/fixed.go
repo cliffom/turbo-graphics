@@ -3,13 +3,13 @@
 package graphicstest
 
 import (
+	"errors"
+	"image"
 	"time"
 
 	graphics "github.com/cliffom/turbo-graphics"
-	"github.com/cliffom/turbo-graphics/internal/animtest"
+	"github.com/cliffom/turbo-graphics/internal/animation"
 )
-
-type sample = animtest.Sample[graphics.Key, graphics.MouseButton, graphics.GamepadButton]
 
 // Sample describes one display frame. Its zero value is focused with no
 // controls down, the pointer at (0, 0) and no connected gamepad.
@@ -34,7 +34,8 @@ type Sample struct {
 
 // Fixed drives one animation. Use one goroutine per driver and canvas.
 type Fixed struct {
-	driver animtest.Driver[sample]
+	loop *animation.Loop
+	size image.Point
 }
 
 // NewFixed prepares the same callbacks as [graphics.Canvas.AnimateFixed].
@@ -42,11 +43,19 @@ type Fixed struct {
 // non-nil callbacks. The first focused Frame starts the clock and buffers
 // input without updating or drawing. Paint the initial picture yourself.
 func NewFixed(c *graphics.Canvas, hz int, update func(graphics.Input) bool, draw func()) (*Fixed, error) {
-	d, err := animtest.NewFixed[graphics.Canvas, graphics.Input, sample](c, hz, update, draw)
+	var next func(animation.Input) bool
+	if update != nil {
+		next = func(in animation.Input) bool { return update(graphics.Input(in)) }
+	}
+	loop, err := animation.NewFixed(hz, next, draw)
 	if err != nil {
 		return nil, err
 	}
-	return &Fixed{driver: d}, nil
+	size := c.Size()
+	if size == (image.Point{}) {
+		return nil, errors.New("graphicstest: create a canvas with graphics.New")
+	}
+	return &Fixed{loop: &loop, size: size}, nil
 }
 
 // Frame supplies the current held controls at one display timestamp.
@@ -54,12 +63,29 @@ func NewFixed(c *graphics.Canvas, hz int, update func(graphics.Input) bool, draw
 // synchronously and returns false when update stops the animation.
 // Further calls return false without invoking callbacks until Reset.
 func (d *Fixed) Frame(now time.Time, s Sample) bool {
-	return d.driver.Frame(now, sample(s))
+	raw := animation.Sample{X: s.MouseX, Y: s.MouseY, Pad: animation.PadSample{
+		Connected:   s.Connected,
+		Left:        animation.Stick{X: s.LeftX, Y: s.LeftY},
+		Right:       animation.Stick{X: s.RightX, Y: s.RightY},
+		LeftTrigger: s.LeftTrigger, RightTrigger: s.RightTrigger,
+	}}
+	for _, k := range s.Keys {
+		if animation.Key(k) < animation.Escape {
+			raw.Down |= animation.KeyBit(animation.Key(k))
+		}
+	}
+	for _, b := range s.MouseButtons {
+		raw.Down |= animation.MouseBit(animation.MouseButton(b))
+	}
+	for _, b := range s.Buttons {
+		raw.Pad.Down |= animation.ButtonBit(animation.GamepadButton(b))
+	}
+	return d.loop.Frame(now, !s.Unfocused, raw, d.size)
 }
 
 // Reset clears timing, input and termination state, then primes the clock
 // as if Frame(start, Sample{}) had run on a new driver. It leaves the
 // callbacks, canvas pixels and your game state alone.
 func (d *Fixed) Reset(start time.Time) {
-	d.driver.Reset(start)
+	d.loop.Reset(start)
 }

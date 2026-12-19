@@ -5,9 +5,11 @@ import (
 	"fmt"
 	"image"
 	"sync/atomic"
+	"time"
 
 	"github.com/hajimehoshi/ebiten/v2"
 
+	"github.com/cliffom/turbo-graphics/internal/animation"
 	"github.com/cliffom/turbo-graphics/internal/viewport"
 )
 
@@ -40,7 +42,7 @@ func (c *Canvas) Show() error {
 
 // ShowWithOptions works like [Canvas.Show] with the given window settings.
 func (c *Canvas) ShowWithOptions(options WindowOptions) error {
-	return options.show(c, nil, &displayStarted, runWindow)
+	return options.show(c, animation.Loop{}, &displayStarted, runWindow)
 }
 
 // Animate calls next once per focused display frame. The rate depends on
@@ -63,19 +65,12 @@ func (c *Canvas) AnimateWithOptions(next func(Input) bool, options WindowOptions
 	if next == nil {
 		return errors.New("graphics: Animate needs a frame callback")
 	}
-	return options.show(c, next, &displayStarted, runWindow)
+	return options.show(c, animation.Loop{Update: wrapUpdate(next)}, &displayStarted, runWindow)
 }
 
-func (c *Canvas) validateDisplay() error {
-	if c == nil || c.pixels == nil || c.state == nil {
+func (options WindowOptions) show(c *Canvas, loop animation.Loop, started *atomic.Bool, run func(*window) error) error {
+	if c.Size() == (image.Point{}) {
 		return errors.New("graphics: create a canvas with New before displaying it")
-	}
-	return nil
-}
-
-func (options WindowOptions) show(c *Canvas, next func(Input) bool, started *atomic.Bool, run func(*window) error) error {
-	if err := c.validateDisplay(); err != nil {
-		return err
 	}
 	if options.InitialScale < 0 {
 		return errors.New("graphics: InitialScale cannot be negative")
@@ -86,7 +81,7 @@ func (options WindowOptions) show(c *Canvas, next func(Input) bool, started *ato
 	if options.Title == "" {
 		options.Title = defaultWindowTitle
 	}
-	if err := run(&window{canvas: *c, next: next, options: options}); err != nil {
+	if err := run(&window{canvas: *c, loop: loop, options: options}); err != nil {
 		return fmt.Errorf("graphics: show window: %w", err)
 	}
 	return nil
@@ -97,10 +92,8 @@ type window struct {
 	view    viewport.View
 	canvas  Canvas
 	frame   *ebiten.Image
-	next    func(Input) bool
-	fixed   *fixedAnimation
-	input   inputState
-	stopped bool
+	loop    animation.Loop
+	pad     gamepadReader
 }
 
 func runWindow(w *window) error {
@@ -121,65 +114,37 @@ func runWindow(w *window) error {
 }
 
 func (w *window) initialSize(width, height int) image.Point {
-	return viewport.InitialSize(w.canvas.pixels.Bounds().Size(), image.Pt(width, height), w.options.InitialScale, w.options.IntegerScale)
+	return viewport.InitialSize(w.canvas.Size(), image.Pt(width, height), w.options.InitialScale, w.options.IntegerScale)
 }
 
 func (w *window) Layout(width, height int) (int, int) {
-	w.view = viewport.Layout(w.canvas.pixels.Bounds().Size(), image.Pt(width, height), w.options.IntegerScale)
+	w.view = viewport.Layout(w.canvas.Size(), image.Pt(width, height), w.options.IntegerScale)
 	return w.view.Size.X, w.view.Size.Y
 }
 
 func (w *window) Update() error {
 	focused := ebiten.IsFocused()
-	var raw sample
+	var raw animation.Sample
 	if focused {
-		raw = readControls(w.next == nil)
-		if w.next != nil {
-			raw.pad = w.input.pad.read()
+		raw = readControls(w.loop.Update == nil)
+		if w.loop.Update != nil {
+			raw.Pad = w.pad.read(w.loop.Connected())
 			// A controller may have reconnected while updates were paused.
-			if raw.pad.connected && (!w.input.pad.connected || w.input.paused) {
+			if raw.Pad.Connected && (!w.loop.Connected() || w.loop.Paused()) {
 				configureBackButtons()
 			}
 		}
 	}
-	return w.advance(focused, raw)
+	var now time.Time
+	if w.loop.Fixed() && focused {
+		now = time.Now()
+	}
+	return w.advance(now, focused, raw)
 }
 
-func (w *window) advance(focused bool, raw sample) error {
-	// Native resizing can force extra updates before the backend exits.
-	if w.stopped {
-		return ebiten.Termination
-	}
-	if !focused {
-		w.input.paused = true
-		return nil
-	}
-	raw.x, raw.y = w.view.CanvasPoint(raw.x, raw.y)
-	var steps int
-	if w.fixed != nil {
-		var interrupted bool
-		steps, interrupted = w.fixed.steps(w.input.paused)
-		// Treat a long stall like a focus change for held controls, but
-		// allow Escape to close a continuously focused window immediately.
-		if interrupted && !w.input.paused {
-			blocked := w.input.blocked &^ raw.pressed
-			if (raw.down&^blocked)&keyBit(keyEscape) != 0 {
-				w.stopped = true
-				return ebiten.Termination
-			}
-			w.input.paused = true
-		}
-	}
-	in := w.input.filter(raw, w.canvas.pixels.Bounds().Size())
-	switch {
-	case in.KeyDown(keyEscape):
-		w.stopped = true
-	case w.fixed != nil:
-		w.stopped = !w.fixed.advance(steps, in, w.next)
-	case w.next != nil:
-		w.stopped = !w.next(in)
-	}
-	if w.stopped {
+func (w *window) advance(now time.Time, focused bool, raw animation.Sample) error {
+	raw.X, raw.Y = w.view.CanvasPoint(raw.X, raw.Y)
+	if !w.loop.Frame(now, focused, raw, w.canvas.Size()) {
 		return ebiten.Termination
 	}
 	return nil

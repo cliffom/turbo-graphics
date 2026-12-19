@@ -2,6 +2,7 @@ package graphics_test
 
 import (
 	"fmt"
+	"image"
 	"math"
 	"testing"
 
@@ -45,6 +46,15 @@ func pixel(t *testing.T, c *graphics.Canvas, x, y int, want graphics.Color) {
 }
 
 func TestCanvasSize(t *testing.T) {
+	for _, c := range []*graphics.Canvas{nil, {}} {
+		if got := c.Size(); got != (image.Point{}) {
+			t.Errorf("uninitialized size = %v", got)
+		}
+	}
+	if got := canvas(t, 320, 180).Size(); got != image.Pt(320, 180) {
+		t.Errorf("logical size = %v", got)
+	}
+
 	for _, n := range []int{-1, 0, graphics.MaxDimension + 1, math.MaxInt} {
 		if c, err := graphics.New(n, 1); err == nil || c != nil {
 			t.Errorf("accepted width %d", n)

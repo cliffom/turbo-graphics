@@ -1,10 +1,10 @@
 package graphics
 
 import (
-	"image"
-
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
+
+	"github.com/cliffom/turbo-graphics/internal/animation"
 )
 
 // Key identifies a physical key, independent of text entry or auto-repeat.
@@ -12,53 +12,53 @@ type Key uint8
 
 // Keys available during animation. Escape is reserved for closing the window.
 const (
-	KeyLeft Key = iota
-	KeyRight
-	KeyUp
-	KeyDown
-	KeySpace
-	KeyEnter
-	KeyShiftLeft
-	KeyShiftRight
-	KeyBackspace
-	KeyTab
-	KeyA
-	KeyB
-	KeyC
-	KeyD
-	KeyE
-	KeyF
-	KeyG
-	KeyH
-	KeyI
-	KeyJ
-	KeyK
-	KeyL
-	KeyM
-	KeyN
-	KeyO
-	KeyP
-	KeyQ
-	KeyR
-	KeyS
-	KeyT
-	KeyU
-	KeyV
-	KeyW
-	KeyX
-	KeyY
-	KeyZ
-	Key0
-	Key1
-	Key2
-	Key3
-	Key4
-	Key5
-	Key6
-	Key7
-	Key8
-	Key9
-	keyEscape
+	KeyLeft       = Key(animation.KeyLeft)
+	KeyRight      = Key(animation.KeyRight)
+	KeyUp         = Key(animation.KeyUp)
+	KeyDown       = Key(animation.KeyDown)
+	KeySpace      = Key(animation.KeySpace)
+	KeyEnter      = Key(animation.KeyEnter)
+	KeyShiftLeft  = Key(animation.KeyShiftLeft)
+	KeyShiftRight = Key(animation.KeyShiftRight)
+	KeyBackspace  = Key(animation.KeyBackspace)
+	KeyTab        = Key(animation.KeyTab)
+	KeyA          = Key(animation.KeyA)
+	KeyB          = Key(animation.KeyB)
+	KeyC          = Key(animation.KeyC)
+	KeyD          = Key(animation.KeyD)
+	KeyE          = Key(animation.KeyE)
+	KeyF          = Key(animation.KeyF)
+	KeyG          = Key(animation.KeyG)
+	KeyH          = Key(animation.KeyH)
+	KeyI          = Key(animation.KeyI)
+	KeyJ          = Key(animation.KeyJ)
+	KeyK          = Key(animation.KeyK)
+	KeyL          = Key(animation.KeyL)
+	KeyM          = Key(animation.KeyM)
+	KeyN          = Key(animation.KeyN)
+	KeyO          = Key(animation.KeyO)
+	KeyP          = Key(animation.KeyP)
+	KeyQ          = Key(animation.KeyQ)
+	KeyR          = Key(animation.KeyR)
+	KeyS          = Key(animation.KeyS)
+	KeyT          = Key(animation.KeyT)
+	KeyU          = Key(animation.KeyU)
+	KeyV          = Key(animation.KeyV)
+	KeyW          = Key(animation.KeyW)
+	KeyX          = Key(animation.KeyX)
+	KeyY          = Key(animation.KeyY)
+	KeyZ          = Key(animation.KeyZ)
+	Key0          = Key(animation.Key0)
+	Key1          = Key(animation.Key1)
+	Key2          = Key(animation.Key2)
+	Key3          = Key(animation.Key3)
+	Key4          = Key(animation.Key4)
+	Key5          = Key(animation.Key5)
+	Key6          = Key(animation.Key6)
+	Key7          = Key(animation.Key7)
+	Key8          = Key(animation.Key8)
+	Key9          = Key(animation.Key9)
+	keyEscape     = Key(animation.Escape)
 )
 
 // MouseButton identifies a button on the pointing device.
@@ -66,9 +66,9 @@ type MouseButton uint8
 
 // Mouse buttons available during animation.
 const (
-	MouseLeft MouseButton = iota
-	MouseRight
-	MouseMiddle
+	MouseLeft   = MouseButton(animation.MouseLeft)
+	MouseRight  = MouseButton(animation.MouseRight)
+	MouseMiddle = MouseButton(animation.MouseMiddle)
 )
 
 // Keep the public key and button numbers independent of the window backend.
@@ -128,140 +128,88 @@ var mouseCodes = [...]ebiten.MouseButton{
 	MouseMiddle: ebiten.MouseButtonMiddle,
 }
 
-// The keyboard and mouse fit in one word, with the mouse buttons after the keys.
-type controls uint64
-
-func keyBit(key Key) controls {
-	if int(key) >= len(keyCodes) {
-		return 0
-	}
-	return 1 << key
-}
-
-func mouseBit(button MouseButton) controls {
-	if int(button) >= len(mouseCodes) {
-		return 0
-	}
-	return 1 << (len(keyCodes) + int(button))
+func keyBit(key Key) animation.Controls { return animation.KeyBit(animation.Key(key)) }
+func mouseBit(button MouseButton) animation.Controls {
+	return animation.MouseBit(animation.MouseButton(button))
 }
 
 // Input is a snapshot for one animation callback. Snapshots are safe to keep.
 // With [Canvas.AnimateFixed], the first tick in a batch receives all observed
 // transitions since the last tick. A tap can report both pressed and released
 // with no button held. Later ticks see only the latest held state and positions.
-type Input struct {
-	pad                     Gamepad
-	down, pressed, released controls
-	x, y                    int
-	inside, interrupted     bool
+type Input animation.Input
+
+// Convert between named snapshot types at the callback boundary. Preserve
+// nil so the loop can distinguish static windows and missing updates.
+func wrapUpdate(update func(Input) bool) func(animation.Input) bool {
+	if update == nil {
+		return nil
+	}
+	return func(in animation.Input) bool { return update(Input(in)) }
 }
 
 // Interrupted reports a return to focus or, with [Canvas.AnimateFixed],
 // a gap longer than 250 ms. It lasts one callback. The program decides
 // whether to pause play.
-func (in Input) Interrupted() bool { return in.interrupted }
+func (in Input) Interrupted() bool { return animation.Input(in).Interrupted() }
 
 // KeyDown reports whether key is held in the latest sample.
-func (in Input) KeyDown(key Key) bool { return in.down&keyBit(key) != 0 }
+func (in Input) KeyDown(key Key) bool { return animation.Input(in).KeyDown(animation.Key(key)) }
 
 // KeyPressed reports a press once, even if the key has since been released.
-func (in Input) KeyPressed(key Key) bool { return in.pressed&keyBit(key) != 0 }
+func (in Input) KeyPressed(key Key) bool { return animation.Input(in).KeyPressed(animation.Key(key)) }
 
 // KeyReleased reports a release once, including after losing focus.
-func (in Input) KeyReleased(key Key) bool { return in.released&keyBit(key) != 0 }
+func (in Input) KeyReleased(key Key) bool { return animation.Input(in).KeyReleased(animation.Key(key)) }
 
 // MousePosition returns the logical pixel under the pointer, or (0, 0, false)
 // outside the canvas, including the margins of a resized window.
-func (in Input) MousePosition() (x, y int, inside bool) { return in.x, in.y, in.inside }
+func (in Input) MousePosition() (x, y int, inside bool) { return animation.Input(in).MousePosition() }
 
 // MouseDown reports a held button, including during a drag outside the canvas.
 // A press that starts outside the canvas is ignored until release.
-func (in Input) MouseDown(button MouseButton) bool { return in.down&mouseBit(button) != 0 }
+func (in Input) MouseDown(button MouseButton) bool {
+	return animation.Input(in).MouseDown(animation.MouseButton(button))
+}
 
 // MousePressed reports a button press once, even if the button is now up.
 func (in Input) MousePressed(button MouseButton) bool {
-	return in.pressed&mouseBit(button) != 0
+	return animation.Input(in).MousePressed(animation.MouseButton(button))
 }
 
 // MouseReleased reports a release once, including after losing focus.
 func (in Input) MouseReleased(button MouseButton) bool {
-	return in.released&mouseBit(button) != 0
+	return animation.Input(in).MouseReleased(animation.MouseButton(button))
 }
 
-type inputState struct {
-	pad             gamepadState
-	down, blocked   controls
-	paused, sampled bool
-}
-
-// A control can go up and come back down between consecutive updates.
-// Keep the new press as well as the held state so separate strokes stay separate.
-type sample struct {
-	pad           gamepadSample
-	down, pressed controls
-	x, y          float64
-}
-
-func (s *inputState) filter(raw sample, size image.Point) Input {
-	var in Input
-	// A window can start unfocused. Block its focus click without
-	// announcing a return before the program has received any input.
-	in.interrupted = s.paused && s.sampled
-	s.sampled = true
-	in.pad = s.pad.filter(raw.pad, s.paused)
-	// The window has converted the pointer to logical canvas coordinates.
-	// Test before truncating so a fraction just left of zero stays outside.
-	if raw.x >= 0 && raw.x < float64(size.X) && raw.y >= 0 && raw.y < float64(size.Y) {
-		in.x, in.y, in.inside = int(raw.x), int(raw.y), true
-	}
-	if s.paused {
-		// Neither the click that brought us back nor a held key may start
-		// an action. Report the old controls as released exactly once.
-		s.blocked = raw.down
-		s.paused = false
-	} else {
-		s.blocked &= raw.down &^ raw.pressed
-		if !in.inside {
-			for button := range mouseCodes {
-				s.blocked |= (raw.down&^s.down | raw.pressed) & mouseBit(MouseButton(button))
-			}
-		}
-	}
-	in.down = raw.down &^ s.blocked
-	in.pressed = in.down & (^s.down | raw.pressed)
-	in.released = s.down & (^in.down | raw.pressed)
-	s.down = in.down
-	return in
-}
-
-func readControls(static bool) sample {
-	var raw sample
+func readControls(static bool) animation.Sample {
+	var raw animation.Sample
 	if static {
-		raw.readKey(keyEscape)
+		readKey(&raw, keyEscape)
 		return raw
 	}
-	raw.x, raw.y = ebiten.CursorPositionF()
+	raw.X, raw.Y = ebiten.CursorPositionF()
 	for key := range keyCodes {
-		raw.readKey(Key(key))
+		readKey(&raw, Key(key))
 	}
 	for button, code := range mouseCodes {
 		if ebiten.IsMouseButtonPressed(code) {
 			bit := mouseBit(MouseButton(button))
-			raw.down |= bit
+			raw.Down |= bit
 			if inpututil.IsMouseButtonJustPressed(code) {
-				raw.pressed |= bit
+				raw.Pressed |= bit
 			}
 		}
 	}
 	return raw
 }
 
-func (raw *sample) readKey(key Key) {
+func readKey(raw *animation.Sample, key Key) {
 	code := keyCodes[key]
 	if ebiten.IsKeyPressed(code) {
-		raw.down |= keyBit(key)
+		raw.Down |= keyBit(key)
 		if inpututil.IsKeyJustPressed(code) {
-			raw.pressed |= keyBit(key)
+			raw.Pressed |= keyBit(key)
 		}
 	}
 }

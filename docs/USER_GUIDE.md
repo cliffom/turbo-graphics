@@ -18,6 +18,10 @@ screen.Text(270, 234, "Hello, Graphics!", graphics.White)
 `graphics.New(640, 480)` returns a black canvas and an error to check.
 Each dimension must be between 1 and `graphics.MaxDimension` (4096).
 On this canvas, (0, 0) is the top left and (639, 479) is the bottom right.
+Use `screen.Size()` to get the dimensions in canvas pixels as an
+`image.Point`. Its `X` is the width and its `Y` is the height. Resizing the
+window leaves these dimensions unchanged.
+
 Drawing clips at the edges. Rectangle corners and line endpoints are inclusive.
 Negative radii have no effect. Text uses 7×13 cells for printable ASCII
 with a replacement glyph for other characters.

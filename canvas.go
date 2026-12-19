@@ -74,6 +74,14 @@ func New(width, height int) (*Canvas, error) {
 	return c, nil
 }
 
+// Size returns the canvas dimensions in pixels, or zero for an uninitialized canvas.
+func (c *Canvas) Size() image.Point {
+	if c == nil || c.pixels == nil || c.state == nil {
+		return image.Point{}
+	}
+	return c.pixels.Bounds().Size()
+}
+
 // Clear replaces every pixel with opaque ink, even for Black.
 func (c *Canvas) Clear(ink Color) {
 	size := c.pixels.Bounds().Max

@@ -5,8 +5,11 @@ import (
 	"math"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/hajimehoshi/ebiten/v2"
+
+	"github.com/cliffom/turbo-graphics/internal/animation"
 )
 
 // Count the actual synchronization calls without starting a graphics driver.
@@ -30,7 +33,7 @@ func TestAnimationUploads(t *testing.T) {
 		}
 		return true
 	}
-	err = (WindowOptions{}).show(c, next, &started, func(w *window) error {
+	err = (WindowOptions{}).show(c, animation.Loop{Update: wrapUpdate(next)}, &started, func(w *window) error {
 		creates, uploads := 0, 0
 		create := func(src image.Image) *ebiten.Image {
 			creates++
@@ -56,7 +59,7 @@ func TestAnimationUploads(t *testing.T) {
 		update := func(f func()) {
 			t.Helper()
 			draw = f
-			if err := w.advance(true, sample{}); err != nil {
+			if err := w.advance(time.Time{}, true, animation.Sample{}); err != nil {
 				t.Fatal(err)
 			}
 		}
@@ -73,7 +76,7 @@ func TestAnimationUploads(t *testing.T) {
 			alias.FillRectangle(0, 0, 3, 3, Red)
 		})
 		update(nil)
-		if err := w.advance(false, sample{}); err != nil {
+		if err := w.advance(time.Time{}, false, animation.Sample{}); err != nil {
 			t.Fatal(err)
 		}
 		update(nil)

@@ -276,3 +276,20 @@ func TestUnknownControls(t *testing.T) {
 		t.Fatal("invalid controls changed or stopped the frame", got)
 	}
 }
+
+// A shallow copy must never split input history from the clock it drives.
+func TestFixedCopy(t *testing.T) {
+	var ticks []graphics.Input
+	d := fixed(t, canvas(t), func(in graphics.Input) bool {
+		ticks = append(ticks, in)
+		return false
+	}, func() { t.Fatal("draw after stop") })
+	alias := *d
+	start := time.Unix(1, 0)
+	d.Reset(start)
+	alias.Frame(start.Add(5*time.Millisecond), graphicstest.Sample{Keys: []graphics.Key{graphics.KeySpace}})
+	if d.Frame(start.Add(17*time.Millisecond), graphicstest.Sample{}) || alias.Frame(start.Add(34*time.Millisecond), graphicstest.Sample{}) ||
+		len(ticks) != 1 || !ticks[0].KeyPressed(graphics.KeySpace) || !ticks[0].KeyReleased(graphics.KeySpace) {
+		t.Fatal("driver copy lost input or stop state", ticks)
+	}
+}
