@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
-	"image"
 	"log"
 	"os"
 	"sync/atomic"
@@ -12,20 +11,6 @@ import (
 
 	"github.com/hajimehoshi/ebiten/v2"
 )
-
-func TestInitialSize(t *testing.T) {
-	for _, tt := range []struct{ canvas, want image.Point }{
-		{image.Pt(640, 480), image.Pt(640, 480)},
-		{image.Pt(4096, 4096), image.Pt(640, 640)},
-		{image.Pt(2048, 512), image.Pt(1024, 256)},
-		{image.Pt(512, 2048), image.Pt(160, 640)},
-		{image.Pt(1, 4096), image.Pt(1, 640)},
-	} {
-		if got := (WindowOptions{}).initialSize(tt.canvas, 1280, 800); got != tt.want {
-			t.Errorf("initial size for %v = %v, want %v", tt.canvas, got, tt.want)
-		}
-	}
-}
 
 func TestShow(t *testing.T) {
 	startupError := errors.New("no display")

@@ -4,10 +4,11 @@ import (
 	"errors"
 	"fmt"
 	"image"
-	"math"
 	"sync/atomic"
 
 	"github.com/hajimehoshi/ebiten/v2"
+
+	"github.com/cliffom/turbo-graphics/internal/viewport"
 )
 
 // Ebitengine owns the main thread and supports only one run per process.
@@ -86,7 +87,7 @@ func (options WindowOptions) show(c *Canvas, next func(Input) bool, started *ato
 
 type window struct {
 	options WindowOptions
-	view    viewport
+	view    viewport.View
 	canvas  Canvas
 	frame   *ebiten.Image
 	next    func(Input) bool
@@ -101,7 +102,7 @@ func runWindow(w *window) error {
 		return errors.New("no monitor available")
 	}
 	width, height := monitor.Size()
-	size := w.options.initialSize(w.canvas.pixels.Bounds().Size(), width, height)
+	size := w.initialSize(width, height)
 	ebiten.SetWindowTitle(w.options.Title)
 	ebiten.SetWindowResizingMode(ebiten.WindowResizingModeEnabled)
 	ebiten.SetWindowSize(size.X, size.Y)
@@ -112,41 +113,13 @@ func runWindow(w *window) error {
 	return ebiten.RunGame(w)
 }
 
-// Leave room for the title bar, menu and Dock. Layout keeps the original
-// pixel grid even when the window needs to shrink to fit the display.
-func (options WindowOptions) initialSize(canvas image.Point, width, height int) image.Point {
-	const displayFraction = 0.8
-	// Limit the scale before multiplying, even for a request of MaxInt.
-	scale := min(float64(max(1, options.InitialScale)), displayFraction*float64(width)/float64(canvas.X),
-		displayFraction*float64(height)/float64(canvas.Y))
-	if options.IntegerScale && scale >= 1 {
-		scale = math.Floor(scale)
-	}
-	return image.Pt(max(1, int(math.Round(float64(canvas.X)*scale))),
-		max(1, int(math.Round(float64(canvas.Y)*scale))))
-}
-
-// Leave aspect fitting and cursor conversion to Ebitengine by default
-// and whenever the window is too small for a whole-number scale.
-const fitToWindowScale = 0
-
-// Integer scaling uses window points. Ebitengine still handles Retina.
-type viewport struct {
-	scale  int
-	offset image.Point
+func (w *window) initialSize(width, height int) image.Point {
+	return viewport.InitialSize(w.canvas.pixels.Bounds().Size(), image.Pt(width, height), w.options.InitialScale, w.options.IntegerScale)
 }
 
 func (w *window) Layout(width, height int) (int, int) {
-	size := w.canvas.pixels.Bounds().Max
-	w.view = viewport{scale: fitToWindowScale}
-	if w.options.IntegerScale {
-		scale := min(width/size.X, height/size.Y)
-		if scale >= 1 {
-			w.view = viewport{scale: scale, offset: image.Pt((width-size.X*scale)/2, (height-size.Y*scale)/2)}
-			return width, height
-		}
-	}
-	return size.X, size.Y
+	w.view = viewport.Layout(w.canvas.pixels.Bounds().Size(), image.Pt(width, height), w.options.IntegerScale)
+	return w.view.Size.X, w.view.Size.Y
 }
 
 func (w *window) Update() error {
@@ -174,10 +147,7 @@ func (w *window) advance(focused bool, raw sample) error {
 		w.input.paused = true
 		return nil
 	}
-	if v := w.view; v.scale != fitToWindowScale {
-		raw.x = (raw.x - float64(v.offset.X)) / float64(v.scale)
-		raw.y = (raw.y - float64(v.offset.Y)) / float64(v.scale)
-	}
+	raw.x, raw.y = w.view.CanvasPoint(raw.x, raw.y)
 	var steps int
 	if w.fixed != nil {
 		var interrupted bool
@@ -211,9 +181,9 @@ func (w *window) advance(focused bool, raw sample) error {
 func (w *window) Draw(screen *ebiten.Image) {
 	w.syncFrame(ebiten.NewImageFromImage, (*ebiten.Image).WritePixels)
 	var op ebiten.DrawImageOptions
-	if v := w.view; v.scale != fitToWindowScale {
-		op.GeoM.Scale(float64(v.scale), float64(v.scale))
-		op.GeoM.Translate(float64(v.offset.X), float64(v.offset.Y))
+	if v := w.view; v.Scale != viewport.FitScale {
+		op.GeoM.Scale(float64(v.Scale), float64(v.Scale))
+		op.GeoM.Translate(float64(v.Offset.X), float64(v.Offset.Y))
 	}
 	screen.DrawImage(w.frame, &op)
 }
