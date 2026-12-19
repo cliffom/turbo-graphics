@@ -22,10 +22,8 @@ const MinWidth2x = 8
 // The destination starts at (0, 0). The non-overlapping source starts at the
 // first pixel of the selected region, with srcStride bytes between rows.
 // Both images have positive, canvas-bounded dimensions and binary alpha.
+// The caller validates that scale is positive.
 func Draw(dst *image.RGBA, x, y, width, height int, src []byte, srcStride, scale int, flip Flip) bool {
-	if scale <= 0 {
-		return false
-	}
 	wrote := false
 	size := dst.Rect.Max
 	// Two pixel pairs cover at most four pixels. Bound scale before

@@ -96,7 +96,7 @@ func (c *Canvas) DrawSprite(x, y int, s *Sprite, scale int) {
 	if s == nil || s.width == 0 {
 		return
 	}
-	c.drawPixels(x, y, s.width, s.height, s.pixels, s.width*pixelBytes, scale, FlipNone)
+	c.drawPixels(x, y, s.width, s.height, s.pixels, s.width*pixelBytes, scale, blit.Flip{})
 }
 
 // Flip selects the axes to mirror when drawing a sprite. Combine flags with
@@ -110,13 +110,17 @@ const (
 	FlipNone       Flip = 0         // Keep the original orientation.
 )
 
+func (flip Flip) axes() blit.Flip {
+	return blit.Flip{X: flip&FlipHorizontal != 0, Y: flip&FlipVertical != 0}
+}
+
 // DrawSpriteFlipped works like [Canvas.DrawSprite] but mirrors the artwork
 // within the same destination bounds, leaving s unchanged.
 func (c *Canvas) DrawSpriteFlipped(x, y int, s *Sprite, scale int, flip Flip) {
 	if s == nil || s.width == 0 {
 		return
 	}
-	c.drawPixels(x, y, s.width, s.height, s.pixels, s.width*pixelBytes, scale, flip)
+	c.drawPixels(x, y, s.width, s.height, s.pixels, s.width*pixelBytes, scale, flip.axes())
 }
 
 // DrawSpriteRegion draws only the rectangle src of s, without copying it.
@@ -129,7 +133,7 @@ func (c *Canvas) DrawSpriteRegion(x, y int, s *Sprite, src image.Rectangle, scal
 		return
 	}
 	start := (src.Min.Y*s.width + src.Min.X) * pixelBytes
-	c.drawPixels(x, y, src.Dx(), src.Dy(), s.pixels[start:], s.width*pixelBytes, scale, flip)
+	c.drawPixels(x, y, src.Dx(), src.Dy(), s.pixels[start:], s.width*pixelBytes, scale, flip.axes())
 }
 
 // DrawCanvas draws the current pixels of source with its top left at (x,y).
@@ -145,11 +149,13 @@ func (c *Canvas) DrawCanvas(x, y int, source *Canvas, scale int) {
 		return
 	}
 	size := source.pixels.Rect.Max
-	c.drawPixels(x, y, size.X, size.Y, source.pixels.Pix, source.pixels.Stride, scale, FlipNone)
+	c.drawPixels(x, y, size.X, size.Y, source.pixels.Pix, source.pixels.Stride, scale, blit.Flip{})
 }
 
-func (c *Canvas) drawPixels(x, y, width, height int, src []byte, srcStride, scale int, flip Flip) {
-	axes := blit.Flip{X: flip&FlipHorizontal != 0, Y: flip&FlipVertical != 0}
+func (c *Canvas) drawPixels(x, y, width, height int, src []byte, srcStride, scale int, axes blit.Flip) {
+	if scale <= 0 {
+		return
+	}
 	if blit.Draw(c.pixels, x, y, width, height, src, srcStride, scale, axes) {
 		c.state.dirty = true
 	}
