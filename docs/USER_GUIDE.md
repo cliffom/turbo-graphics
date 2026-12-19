@@ -1,6 +1,6 @@
 # Drawing with Turbo Graphics
 
-This guide uses Turbo Graphics v0.11.0. Start with the
+This guide uses Turbo Graphics v0.11.1. Start with the
 [first drawing](../README.md#first-drawing) or
 [upgrade an existing project](../README.md#upgrade-an-existing-project).
 You can also run the [examples](#graphics-examples) from the repository
@@ -87,10 +87,12 @@ var creature = graphics.MustNewSprite([]string{
 })
 ```
 
-Replace the circle inside `main` with these two calls.
+Replace the circle inside `main` with these three calls. Reuse the same
+sprite at its original size, twice its size and four times its size.
 
 ```go
 screen.DrawSprite(100, 80, creature, 1)
+screen.DrawSprite(120, 80, creature, 2)
 screen.DrawSprite(140, 80, creature, 4)
 ```
 
@@ -100,9 +102,10 @@ which can include black. The sprite keeps its own copy of the colors.
 `creature.Width()` and `creature.Height()` give the original 7×5 size,
 including transparent margins.
 
-The first two arguments place the top-left corner. At scale 4 each cell
-covers a 4×4 square. Drawing clips at the canvas edges. A nonpositive
-scale, nil sprite or zero-value sprite draws nothing.
+The first two arguments place the top-left corner. At scale 2 each cell
+covers a 2×2 square, so the middle creature takes up 14×10 canvas pixels.
+Drawing clips at the canvas edges. A nonpositive scale, nil sprite or
+zero-value sprite draws nothing.
 
 Change a `G` to a `W` or change a palette color and run again. Then add a space to
 the beginning of every row. How far does each creature move at its scale?
@@ -243,8 +246,9 @@ screen.DrawSprite(20, 20, original, 2)
 screen.DrawCanvas(120, 20, art, 2)
 ```
 
-Change the drawing after `original := art.Sprite()`. Which picture changes
-when you run the program?
+Both calls draw a 64×64 area at scale 2. The snapshot on the left stays
+yellow. The canvas on the right shows the red center. Try changing the
+second `FillCircle` to use `graphics.LightGreen` and run again.
 
 - Use `Sprite()` to keep an earlier picture. Use `DrawCanvas` when you only
   need the latest picture. Keep the small canvas and redraw it when the
