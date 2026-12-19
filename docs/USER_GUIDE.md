@@ -1,8 +1,10 @@
 # Drawing with Turbo Graphics
 
-Start with the [first drawing](../README.md#first-drawing). Try each change
-in that program, or run one of the [examples](#graphics-examples) from
-the repository root. Press **Esc** in the drawing to close it.
+This guide uses Turbo Graphics v0.11.0. Start with the
+[first drawing](../README.md#first-drawing) or
+[upgrade an existing project](../README.md#upgrade-an-existing-project).
+You can also run the [examples](#graphics-examples) from the repository
+root. Press **Esc** in the drawing to close it.
 
 ## Draw on a canvas
 
@@ -34,16 +36,19 @@ drawing methods and coordinate limits.
 
 ## Capture a frame
 
-`Canvas.ReadPixels` was added after v0.10.0. If your project uses that
-version, try the [two-frame example](../example_test.go) from the root
-of this checkout with `go test -run '^ExampleCanvas_ReadPixels$' .`.
-
-To check a drawing or save a PNG, import `"image"` and make one image
-the same size as the canvas. Reuse it after each draw.
+Use `Canvas.ReadPixels` to check a drawing or capture an image for PNG
+export. Import `"image"` and create a buffer once, after `graphics.New`
+succeeds.
 
 ```go
 size := screen.Size()
 frame := image.NewRGBA(image.Rect(0, 0, size.X, size.Y))
+```
+
+After each draw, copy the canvas into the same image without allocating
+a new buffer. You can do this without opening a window.
+
+```go
 screen.ReadPixels(frame.Pix)
 ```
 
@@ -54,7 +59,9 @@ Unlike `GetPixel`, the copy distinguishes transparent pixels (alpha 0)
 from opaque black (alpha 255).
 
 Drawing again leaves the image unchanged until the next read. You can
-edit the image without changing the canvas.
+edit the image without changing the canvas. To run the
+[two-frame example](../example_test.go) from the repository root, use
+`go test -run '^ExampleCanvas_ReadPixels$' .`.
 
 ## Pixel sprites
 
@@ -337,6 +344,8 @@ For animation, call `screen.AnimateWithOptions(next, options)` instead,
 where `next` is your usual frame callback. An empty title keeps
 **Turbo Graphics**. The options apply only to this window. Leave
 `IntegerScale` off for the usual smooth fit as the window changes size.
+Set [`MaxFPS`](#limit-window-work) to limit window frames and input
+samples per second. Leave it at zero for the default pacing.
 
 *`InitialScale` selects the opening size.* Here 3 requests a 1152×648
 window in points, including on Retina displays. Zero and 1 both request
