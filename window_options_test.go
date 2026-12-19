@@ -24,6 +24,8 @@ func TestWindowOptions(t *testing.T) {
 			{WindowOptions{}, "Turbo Graphics"},
 			{WindowOptions{Title: "Emberfall — Mosswood Pass", IntegerScale: true, InitialScale: 3}, "Emberfall — Mosswood Pass"},
 			{WindowOptions{Title: ""}, "Turbo Graphics"},
+			{WindowOptions{MaxFPS: animation.MinFPS}, "Turbo Graphics"},
+			{WindowOptions{MaxFPS: animation.MaxFPS}, "Turbo Graphics"},
 		} {
 			var started atomic.Bool
 			err := tc.options.show(c, animation.Loop{Update: wrapUpdate(next)}, &started, func(w *window) error {

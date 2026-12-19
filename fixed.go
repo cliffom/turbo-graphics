@@ -8,6 +8,8 @@ import "github.com/cliffom/turbo-graphics/internal/animation"
 // the clock. Early frames retain the picture and buffer input for the next
 // tick. Slow frames can run several updates before drawing. Returning false
 // from update skips any remaining ticks and draw, then closes the window.
+// Set [WindowOptions.MaxFPS] to limit window work independently of hz.
+// A higher window rate allows more input samples between ticks.
 //
 // After losing focus or a gap longer than 250 ms, one immediate update
 // reports [Input.Interrupted] instead of catching up. Held controls must

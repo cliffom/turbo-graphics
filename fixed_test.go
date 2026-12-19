@@ -103,6 +103,52 @@ func TestFixedTransitions(t *testing.T) {
 	}
 }
 
+func TestFixedWindowPacing(t *testing.T) {
+	for _, fps := range []int{0, 30, 60, 120} {
+		f := newFixedTrial(t)
+		f.options.MaxFPS = fps
+		var now time.Time
+		clock := func() time.Time { return now }
+		sleep := func(d time.Duration) { now = now.Add(d) }
+		frame := func(focused bool, raw animation.Sample) {
+			t.Helper()
+			if err := f.advance(f.frameTime(focused, clock, sleep), focused, raw); err != nil {
+				t.Fatal(err)
+			}
+		}
+		idle := animation.Sample{Pad: animation.PadSample{Connected: true}}
+		frame(true, idle)
+		// The uncapped backend supplies 120 samples per second.
+		rate := fps
+		if rate == 0 {
+			rate = 120
+		}
+		for i := 1; i <= 4*rate; i++ {
+			now = now.Add((time.Second + 119) / 120)
+			raw := idle
+			if i == 1 {
+				raw.Down = keyBit(KeySpace)
+				raw.Pad.Down = buttonBit(ButtonSouth)
+			}
+			frame(true, raw)
+		}
+		if len(f.ticks) != 240 || f.draws != min(240, 4*rate) {
+			t.Fatalf("%d FPS: %d ticks and %d draws", fps, len(f.ticks), f.draws)
+		}
+		first := f.ticks[0]
+		if !first.KeyPressed(KeySpace) || !first.Gamepad().Pressed(ButtonSouth) ||
+			first.KeyReleased(KeySpace) != (rate == 120) || first.Gamepad().Released(ButtonSouth) != (rate == 120) {
+			t.Fatalf("%d FPS: unexpected tap %+v", fps, first)
+		}
+		frame(false, idle)
+		before := now
+		frame(true, idle)
+		if now != before || len(f.ticks) != 241 || !f.ticks[240].Interrupted() {
+			t.Fatalf("%d FPS: focus return was not immediate", fps)
+		}
+	}
+}
+
 func TestFixedExit(t *testing.T) {
 	for _, tc := range []struct {
 		at        time.Duration
