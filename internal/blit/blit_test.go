@@ -15,21 +15,29 @@ func TestDrawWrites(t *testing.T) {
 	src.SetRGBA(width, 1, ink)
 	for _, scale := range []int{1, 2, 3, 4, 5} {
 		dst := image.NewRGBA(image.Rect(0, 0, width*scale, 2*scale))
-		draw := func(x int, flip Flip) bool {
-			return Draw(dst, x, 0, width, 2, src.Pix, src.Stride, scale, flip)
+		draw := func(x int, flip Flip, pending bool) bool {
+			Draw(dst, &pending, x, 0, width, 2, src.Pix, src.Stride, scale, flip)
+			return pending
 		}
 		src.SetRGBA(width-1, 1, color.RGBA{})
-		if draw(0, Flip{}) {
-			t.Fatalf("%dx wrote a transparent region", scale)
+		for _, pending := range []bool{false, true} {
+			if draw(0, Flip{}, pending) != pending {
+				t.Fatalf("%dx transparent draw changed pending state %t", scale, pending)
+			}
 		}
 		src.SetRGBA(width-1, 1, ink)
 		for pass := range 2 {
-			if !draw(0, Flip{}) || dst.RGBAAt(width*scale-1, 2*scale-1) != ink {
+			if !draw(0, Flip{}, false) || dst.RGBAAt(width*scale-1, 2*scale-1) != ink {
 				t.Fatalf("%dx missed the final pixel on pass %d", scale, pass)
 			}
 		}
 		both := Flip{X: true, Y: true}
-		if draw(-scale, both) || !draw(1-scale, both) || dst.RGBAAt(0, 0) != ink {
+		for _, pending := range []bool{false, true} {
+			if draw(-scale, both, pending) != pending {
+				t.Fatalf("%dx clipped draw changed pending state %t", scale, pending)
+			}
+		}
+		if !draw(1-scale, both, false) || dst.RGBAAt(0, 0) != ink {
 			t.Fatalf("%dx clipped the reflected edge incorrectly", scale)
 		}
 	}

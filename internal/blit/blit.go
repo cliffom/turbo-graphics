@@ -22,13 +22,13 @@ type Flip struct{ X, Y bool }
 // from processing fewer than two groups of four pixels.
 const MinWidth2x = 8
 
-// Draw reports whether any pixel was written, even if its color was unchanged.
+// Draw sets *dirty on a pixel write, even when the color is unchanged.
+// It never clears a pending upload. The canvas owns both dst and dirty.
 // The destination starts at (0, 0). The non-overlapping source starts at the
 // first pixel of the selected region, with srcStride bytes between rows.
 // Both images have positive, canvas-bounded dimensions and binary alpha.
 // The caller validates that scale is positive.
-func Draw(dst *image.RGBA, x, y, width, height int, src []byte, srcStride, scale int, flip Flip) bool {
-	wrote := false
+func Draw(dst *image.RGBA, dirty *bool, x, y, width, height int, src []byte, srcStride, scale int, flip Flip) {
 	size := dst.Rect.Max
 	// Two pixel pairs cover at most four pixels. Bound scale before
 	// multiplying, and compare remaining space without adding to x or y.
@@ -36,14 +36,16 @@ func Draw(dst *image.RGBA, x, y, width, height int, src []byte, srcStride, scale
 	if scale <= maxPairScale && x >= 0 && y >= 0 &&
 		x <= size.X-width*scale && y <= size.Y-height*scale {
 		if scale == 2 && width >= MinWidth2x && !flip.X && !flip.Y {
-			return drawPixels2x(dst, x, y, width, height, src, srcStride)
+			drawPixels2x(dst, dirty, x, y, width, height, src, srcStride)
+			return
 		}
-		return drawPixelsInBounds(dst, x, y, width, height, src, srcStride, scale, flip)
+		drawPixelsInBounds(dst, dirty, x, y, width, height, src, srcStride, scale, flip)
+		return
 	}
 	col, left := spriteStart(x, scale, width)
 	row, top := spriteStart(y, scale, height)
 	if col == width || row == height || left >= size.X || top >= size.Y {
-		return false
+		return
 	}
 	// At 1× there are no partial cells. Clip a scrolling strip once
 	// and draw the visible rectangle as a region of the original sheet.
@@ -55,7 +57,8 @@ func Draw(dst *image.RGBA, x, y, width, height int, src []byte, srcStride, scale
 		if flip.Y {
 			row = height - row - h
 		}
-		return drawPixelsInBounds(dst, left, top, w, h, src[row*srcStride+col*PixelBytes:], srcStride, scale, flip)
+		drawPixelsInBounds(dst, dirty, left, top, w, h, src[row*srcStride+col*PixelBytes:], srcStride, scale, flip)
+		return
 	}
 	// Walk the visible cells in destination order. Reverse the source
 	// steps after skipping clipped cells, even for extreme origins.
@@ -78,7 +81,7 @@ func Draw(dst *image.RGBA, x, y, width, height int, src []byte, srcStride, scale
 			x1 := spriteEnd(x0, scale, size.X)
 			if line[i+alphaOffset] != 0 {
 				pixel := binary.LittleEndian.Uint32(line[i:])
-				wrote = true
+				*dirty = true
 				start := dst.PixOffset(max(0, x0), max(0, top))
 				span := (x1 - max(0, x0)) * PixelBytes
 				for py := max(0, top); py < bottom; py++ {
@@ -94,12 +97,10 @@ func Draw(dst *image.RGBA, x, y, width, height int, src []byte, srcStride, scale
 		}
 		top = bottom
 	}
-	return wrote
 }
 
 // drawPixels2x expands four fully visible source pixels at a time.
-func drawPixels2x(target *image.RGBA, x, y, width, height int, src []byte, srcStride int) bool {
-	wrote := false
+func drawPixels2x(target *image.RGBA, dirty *bool, x, y, width, height int, src []byte, srcStride int) {
 	const groupBytes = 4 * PixelBytes
 	dst, stride := target.Pix, target.Stride
 	start := target.PixOffset(x, y)
@@ -116,7 +117,7 @@ func drawPixels2x(target *image.RGBA, x, y, width, height int, src []byte, srcSt
 			if (a|b)&alphaMask == 0 {
 				continue
 			}
-			wrote = true
+			*dirty = true
 			pos := 2 * i
 			// Bound both spans once for all four potential writes.
 			end := pos + 2*groupBytes
@@ -129,12 +130,11 @@ func drawPixels2x(target *image.RGBA, x, y, width, height int, src []byte, srcSt
 		}
 		for ; i <= len(line)-PixelBytes; i += PixelBytes {
 			if putPixel2x(row, next, 2*i, binary.LittleEndian.Uint32(line[i:])) {
-				wrote = true
+				*dirty = true
 			}
 		}
 		start += 2 * stride
 	}
-	return wrote
 }
 
 // putPixel2x duplicates a nontransparent RGBA pixel across both rows and
@@ -155,8 +155,7 @@ func pixelPair(pixel uint32) uint64 {
 
 // drawPixelsInBounds writes small, fully visible cells directly into RGBA
 // rows. Explicit byte order keeps the pixel layout independent of the CPU.
-func drawPixelsInBounds(target *image.RGBA, x, y, width, height int, src []byte, srcStride, scale int, flip Flip) bool {
-	wrote := false
+func drawPixelsInBounds(target *image.RGBA, dirty *bool, x, y, width, height int, src []byte, srcStride, scale int, flip Flip) {
 	dst, stride := target.Pix, target.Stride
 	start := target.PixOffset(x, y)
 	xScale, rowStep := scale, stride*scale
@@ -170,10 +169,13 @@ func drawPixelsInBounds(target *image.RGBA, x, y, width, height int, src []byte,
 		rowStep = -rowStep
 	}
 	rowBytes := width * PixelBytes
-	for rowIndex := range height {
-		offset := rowIndex * srcStride
-		line := src[offset : offset+rowBytes]
-		if scale == 1 {
+	// At native scale, choose the loop once per draw and use the same
+	// pixel load for the alpha check and the copy.
+	if scale == 1 {
+		for rowIndex := range height {
+			offset := rowIndex * srcStride
+			line := src[offset : offset+rowBytes]
+
 			// Skip transparent margins in pairs, including empty rows of a scrolling layer.
 			j := 0
 			for j <= len(line)-pairBytes && binary.LittleEndian.Uint64(line[j:])&alphaMask == 0 {
@@ -181,20 +183,25 @@ func drawPixelsInBounds(target *image.RGBA, x, y, width, height int, src []byte,
 			}
 			pos := start + j*xScale
 			for ; j <= len(line)-PixelBytes; j, pos = j+PixelBytes, pos+xScale*PixelBytes {
-				if line[j+alphaOffset] == 0 {
+				pixel := binary.LittleEndian.Uint32(line[j:])
+				if pixel>>(8*alphaOffset) == 0 {
 					continue
 				}
-				wrote = true
-				binary.LittleEndian.PutUint32(dst[pos:], binary.LittleEndian.Uint32(line[j:]))
+				*dirty = true
+				binary.LittleEndian.PutUint32(dst[pos:], pixel)
 			}
 			start += rowStep
-			continue
 		}
+		return
+	}
+	for rowIndex := range height {
+		offset := rowIndex * srcStride
+		line := src[offset : offset+rowBytes]
 		for j := 0; j <= len(line)-PixelBytes; j += PixelBytes {
 			if line[j+alphaOffset] == 0 {
 				continue
 			}
-			wrote = true
+			*dirty = true
 			pixel := binary.LittleEndian.Uint32(line[j:])
 			pos := start + j*xScale
 			pair := pixelPair(pixel)
@@ -212,7 +219,6 @@ func drawPixelsInBounds(target *image.RGBA, x, y, width, height int, src []byte,
 		}
 		start += rowStep
 	}
-	return wrote
 }
 
 // Skip whole cells before the canvas. Unsigned distance also covers MinInt.

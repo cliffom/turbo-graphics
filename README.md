@@ -30,7 +30,7 @@ With Go 1.27.5 or later, create a project and install Turbo Graphics.
 ```sh
 mkdir first-drawing && cd first-drawing
 go mod init drawing
-go get github.com/cliffom/turbo-graphics@v0.9.1
+go get github.com/cliffom/turbo-graphics@v0.9.2
 ```
 
 Save this as `main.go`. The package name is `graphics`.
@@ -85,7 +85,7 @@ a local replacement for the standalone module, remove it with
 `go mod edit -dropreplace github.com/cliffom/turbo-graphics`.
 
 ```sh
-go get github.com/cliffom/turbo-graphics@v0.9.1
+go get github.com/cliffom/turbo-graphics@v0.9.2
 go mod tidy
 ```
 

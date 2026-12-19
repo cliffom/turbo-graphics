@@ -26,8 +26,11 @@ invalid input and cancellation where applicable. Name shared limits and
 reuse existing identifiers. Update the guide alongside public API changes.
 
 Keep pixel copying, clipping, flipping and scaling in `internal/blit`.
-It uses only the standard library. The public package validates regions,
-prevents self-draws and marks the canvas dirty only when a pixel was written.
+It uses only the standard library. The public package validates regions and
+prevents self-draws. Pass the destination canvas's shared dirty flag to the
+blitter. Set it directly on a write, even when the color is unchanged.
+Leave the flag alone for transparent or clipped pixels. Only the display
+adapter clears it after synchronizing the texture.
 Keep performance benchmarks on the public draw methods.
 
 ## Releases
@@ -110,7 +113,10 @@ keys. Test Esc and window close in the drawing. Keep physical observations separ
 For sprite changes, run the following benchmark from the repository root. Each
 SpriteRow operation scrolls a row of tiles across a 384-pixel canvas.
 Compare whole and flipped sprites with regions at the same scale.
-Check for zero allocations on every draw path.
+Check for zero allocations on every draw path. For changes to dirty tracking,
+compare `SpriteStrip` and `SpriteCoverage/Sparse2x` against v0.9.0 on the same
+machine with the same Go version. Alternate the order of the two binaries
+between runs to reduce the effect of load and temperature on timings.
 
 ```sh
 go test -run '^$' -bench 'SpriteBatch|SpriteCoverage|SpriteRow|SpriteStrip' -benchmem -count=5 .

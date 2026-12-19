@@ -156,7 +156,5 @@ func (c *Canvas) drawPixels(x, y, width, height int, src []byte, srcStride, scal
 	if scale <= 0 {
 		return
 	}
-	if blit.Draw(c.pixels, x, y, width, height, src, srcStride, scale, axes) {
-		c.state.dirty = true
-	}
+	blit.Draw(c.pixels, &c.state.dirty, x, y, width, height, src, srcStride, scale, axes)
 }
