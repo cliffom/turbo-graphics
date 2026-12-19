@@ -15,7 +15,8 @@ git diff --check
 under the race detector and builds all packages with cgo disabled.
 `make integration` copies the examples into a temporary consumer module.
 Only that module uses a local replacement. It vendors the library and its
-dependencies, then builds offline with an empty module cache. Neither
+dependencies, then builds and tests offline with an empty module cache.
+It also runs the public `graphicstest` example in that module. Neither
 target requires a desktop. Use the native checks below for window changes.
 
 Keep the canvas independent of the window backend. Confine Ebitengine
@@ -40,6 +41,15 @@ The module lives at the repository root. Use a root version tag such as
 belong to Turbo Go. Verify the new version from a fresh consumer through
 the public Go proxy before updating the IDE's starter pin and checksums.
 Turbo Go owns the offline bundle, menu entries and debugger walkthroughs.
+
+## Fixed-rate checks
+
+Run `go test -bench Fixed -benchmem . ./graphicstest` to compare the
+scheduler alone with the public driver. Each driver benchmark includes
+reset. The three-second replays count updates and draws at 30, 60 and
+120 Hz. `WithDraw` also clears a 320×180 canvas and paints a moving ball.
+Check for zero allocations after setup. Use the native checks below for
+window presentation and device input.
 
 ## Gamepad checks
 

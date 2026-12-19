@@ -23,16 +23,23 @@ const (
 // reports [Input.Interrupted] instead of catching up. Held controls must
 // return to neutral. As with [Canvas.Animate], call once from main.
 func (c *Canvas) AnimateFixed(hz int, update func(Input) bool, draw func(), options WindowOptions) error {
+	if err := validateFixed(hz, update, draw); err != nil {
+		return err
+	}
+	return options.show(c, update, &displayStarted, func(w *window) error {
+		w.fixed = &fixedAnimation{hz: int64(hz), draw: draw, now: time.Now}
+		return runWindow(w)
+	})
+}
+
+func validateFixed(hz int, update func(Input) bool, draw func()) error {
 	if hz < 1 || hz > maxUpdateRate {
 		return fmt.Errorf("graphics: AnimateFixed needs a rate from 1 to %d Hz", maxUpdateRate)
 	}
 	if update == nil || draw == nil {
 		return errors.New("graphics: AnimateFixed needs update and draw callbacks")
 	}
-	return options.show(c, update, &displayStarted, func(w *window) error {
-		w.fixed = &fixedAnimation{hz: int64(hz), draw: draw, now: time.Now}
-		return runWindow(w)
-	})
+	return nil
 }
 
 type fixedAnimation struct {
@@ -44,13 +51,15 @@ type fixedAnimation struct {
 	pending Input
 	held    controls
 	padHeld gamepadButtons
+	started bool // A supplied timestamp can be the zero time.
 }
 
 func (a *fixedAnimation) steps(resumed bool) (int, bool) {
 	now := a.now()
 	last := a.last
 	a.last = now
-	if last.IsZero() {
+	if !a.started {
+		a.started = true
 		return 0, false
 	}
 	elapsed := now.Sub(last)

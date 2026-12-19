@@ -66,9 +66,16 @@ func (c *Canvas) AnimateWithOptions(next func(Input) bool, options WindowOptions
 	return options.show(c, next, &displayStarted, runWindow)
 }
 
-func (options WindowOptions) show(c *Canvas, next func(Input) bool, started *atomic.Bool, run func(*window) error) error {
+func (c *Canvas) validateDisplay() error {
 	if c == nil || c.pixels == nil || c.state == nil {
 		return errors.New("graphics: create a canvas with New before displaying it")
+	}
+	return nil
+}
+
+func (options WindowOptions) show(c *Canvas, next func(Input) bool, started *atomic.Bool, run func(*window) error) error {
+	if err := c.validateDisplay(); err != nil {
+		return err
 	}
 	if options.InitialScale < 0 {
 		return errors.New("graphics: InitialScale cannot be negative")
