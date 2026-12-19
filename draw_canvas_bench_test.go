@@ -2,6 +2,7 @@ package graphics_test
 
 import (
 	"fmt"
+	"image"
 	"math/rand/v2"
 	"testing"
 
@@ -187,22 +188,23 @@ func BenchmarkMountains(b *testing.B) {
 	}
 }
 
-func BenchmarkDrawCanvas(b *testing.B) {
-	compare := func(name string, screen, art *graphics.Canvas, x, y, scale int) {
-		s := art.Sprite()
-		b.Run(fmt.Sprintf("%s/%dx", name, scale), func(b *testing.B) {
-			b.Run("Sprite", func(b *testing.B) {
-				for b.Loop() {
-					screen.DrawSprite(x, y, s, scale)
-				}
-			})
-			b.Run("Canvas", func(b *testing.B) {
-				for b.Loop() {
-					screen.DrawCanvas(x, y, art, scale)
-				}
-			})
+func benchmarkDrawPair(b *testing.B, name string, screen, art *graphics.Canvas, x, y, scale int) {
+	s := art.Sprite()
+	b.Run(fmt.Sprintf("%s/%dx", name, scale), func(b *testing.B) {
+		b.Run("Sprite", func(b *testing.B) {
+			for b.Loop() {
+				screen.DrawSprite(x, y, s, scale)
+			}
 		})
-	}
+		b.Run("Canvas", func(b *testing.B) {
+			for b.Loop() {
+				screen.DrawCanvas(x, y, art, scale)
+			}
+		})
+	})
+}
+
+func BenchmarkDrawCanvas(b *testing.B) {
 	for _, tc := range []struct {
 		name                string
 		side, spacing, x, y int
@@ -221,7 +223,7 @@ func BenchmarkDrawCanvas(b *testing.B) {
 		}
 		for scale := 1; scale <= 4; scale++ {
 			screen := canvas(b, tc.side*scale, tc.side*scale)
-			compare(tc.name, screen, art, tc.x, tc.y, scale)
+			benchmarkDrawPair(b, tc.name, screen, art, tc.x, tc.y, scale)
 		}
 	}
 
@@ -240,7 +242,7 @@ func BenchmarkDrawCanvas(b *testing.B) {
 		w, h := tile.Width()*tc.copies, tile.Height()
 		art := canvas(b, w, h)
 		draw := func(mask string) {
-			compare(fmt.Sprintf("%dx%d/%s", w, h, mask), screen, art, 1, 1, 4)
+			benchmarkDrawPair(b, fmt.Sprintf("%dx%d/%s", w, h, mask), screen, art, 1, 1, 4)
 		}
 		art.ClearTransparent()
 		draw("Transparent")
@@ -261,7 +263,7 @@ func BenchmarkDrawCanvas(b *testing.B) {
 
 	m := mountains{art: canvas(b, mountainWidth, mountainHeight)}
 	m.refresh(viewAt(0), false)
-	compare("Mountain", screen, m.art, 0, mountainY, mountainScale)
+	benchmarkDrawPair(b, "Mountain", screen, m.art, 0, mountainY, mountainScale)
 
 	// The same mask is used for both methods, outside the timed loop.
 	masked := func(name string, w, h int, visible func(x, y int) bool) {
@@ -274,7 +276,7 @@ func BenchmarkDrawCanvas(b *testing.B) {
 				}
 			}
 		}
-		compare(name, screen, art, 1, 1, 2)
+		benchmarkDrawPair(b, name, screen, art, 1, 1, 2)
 	}
 
 	// A shelter with an open arch and scattered holes from damage.
@@ -292,4 +294,85 @@ func BenchmarkDrawCanvas(b *testing.B) {
 		masked(fmt.Sprintf("Width%d", width), width, 12, irregular)
 		masked(fmt.Sprintf("Sparse%d", width), width, 12, func(x, y int) bool { return x == 0 })
 	}
+}
+
+// BenchmarkSmall2x compares one fully visible draw from the same pixels
+// stored as a snapshot and as a live canvas.
+func BenchmarkSmall2x(b *testing.B) {
+	screen := canvas(b, spaceWidth, spaceHeight)
+	for _, w := range []int{3, 4, 5, 6, 7, 8, 9, 12, 16} {
+		for _, h := range []int{1, 7, 11, 12, 16} {
+			art := canvas(b, w, h)
+			draw := func(mask string) {
+				benchmarkDrawPair(b, fmt.Sprintf("%dx%d/%s", w, h, mask), screen, art, 1, 1, 2)
+			}
+			art.ClearTransparent()
+			draw("Transparent")
+			for y := range h {
+				art.Pixel(0, y, graphics.Black)
+			}
+			draw("Sparse")
+			art.ClearTransparent()
+			// This sequence mixes opaque and transparent cells even at 3×1.
+			rng := rand.New(rand.NewPCG(1, 6))
+			for y := range h {
+				for x := range w {
+					if rng.IntN(2) != 0 {
+						art.Pixel(x, y, graphics.Green)
+					}
+				}
+			}
+			draw("Mixed")
+			art.Clear(graphics.Green)
+			draw("Opaque")
+		}
+	}
+}
+
+func BenchmarkSmallArt(b *testing.B) {
+	screen := canvas(b, spaceWidth, spaceHeight)
+	draw := func(name string, s *graphics.Sprite) {
+		art := canvas(b, s.Width(), s.Height())
+		art.ClearTransparent()
+		art.DrawSprite(0, 0, s, 1)
+		benchmarkDrawPair(b, name, screen, art, 1, 1, 2)
+	}
+	draw("GlyphA", sprite(b, []string{
+		" +++ ", "+   +", "+   +", "+++++", "+   +", "+   +", "+   +",
+	}, benchSpritePalette))
+	draw("Glyph1", sprite(b, []string{
+		"  +  ", " ++  ", "  +  ", "  +  ", "  +  ", "  +  ", " +++ ",
+	}, benchSpritePalette))
+	normal, charged, enemy := projectileBoxes()
+	draw("Laser", layeredSprite(b, 5, 11, normal))
+	draw("Charged", layeredSprite(b, 5, 11, charged))
+	draw("Shot", layeredSprite(b, 7, 12, enemy))
+}
+
+func BenchmarkSmallControls(b *testing.B) {
+	screen := canvas(b, spaceWidth, spaceHeight)
+	normal, _, _ := projectileBoxes()
+	s := layeredSprite(b, 5, 11, normal)
+	art := canvas(b, s.Width(), s.Height())
+	art.ClearTransparent()
+	art.DrawSprite(0, 0, s, 1)
+	for _, scale := range []int{1, 3, 4} {
+		benchmarkDrawPair(b, "Laser", screen, art, 1, 1, scale)
+	}
+	benchmarkDrawPair(b, "Clipped", screen, art, -1, -1, 2)
+	b.Run("Flipped", func(b *testing.B) {
+		for b.Loop() {
+			screen.DrawSpriteFlipped(1, 1, s, 2, graphics.FlipHorizontal|graphics.FlipVertical)
+		}
+	})
+	sheet := canvas(b, s.Width()+2, s.Height())
+	sheet.ClearTransparent()
+	sheet.DrawSprite(1, 0, s, 1)
+	frame := image.Rect(1, 0, 1+s.Width(), s.Height())
+	atlas := sheet.Sprite()
+	b.Run("Region", func(b *testing.B) {
+		for b.Loop() {
+			screen.DrawSpriteRegion(1, 1, atlas, frame, 2, graphics.FlipNone)
+		}
+	})
 }

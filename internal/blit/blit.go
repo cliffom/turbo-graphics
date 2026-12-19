@@ -18,9 +18,8 @@ const alphaMask = 0xff000000ff000000
 type Flip struct{ X, Y bool }
 
 // MinWidth2x is the first width that uses the grouped 2× path.
-// On sparse artwork, setting up two rows can outweigh the savings
-// from processing fewer than two groups of four pixels.
-const MinWidth2x = 8
+// One full group is enough to amortize the per-draw setup.
+const MinWidth2x = 4
 
 // Draw sets *dirty on a pixel write, even when the color is unchanged.
 // It never clears a pending upload. The canvas owns both dst and dirty.
@@ -103,13 +102,15 @@ func Draw(dst *image.RGBA, dirty *bool, x, y, width, height int, src []byte, src
 func drawPixels2x(target *image.RGBA, dirty *bool, x, y, width, height int, src []byte, srcStride int) {
 	const groupBytes = 4 * PixelBytes
 	dst, stride := target.Pix, target.Stride
+	// Offset the second view by one row. Matching lengths and capacities
+	// let both writes share the same index and bounds check.
+	next := dst[stride:len(dst):len(dst)]
+	dst = dst[:len(next):len(next)]
 	start := target.PixOffset(x, y)
 	rowBytes := width * PixelBytes
 	for rowIndex := range height {
 		offset := rowIndex * srcStride
 		line := src[offset : offset+rowBytes]
-		row := dst[start : start+2*rowBytes]
-		next := dst[start+stride : start+stride+2*rowBytes]
 		i := 0
 		for ; i <= len(line)-groupBytes; i += groupBytes {
 			a := binary.LittleEndian.Uint64(line[i:])
@@ -118,10 +119,10 @@ func drawPixels2x(target *image.RGBA, dirty *bool, x, y, width, height int, src 
 				continue
 			}
 			*dirty = true
-			pos := 2 * i
+			pos := start + 2*i
 			// Bound both spans once for all four potential writes.
 			end := pos + 2*groupBytes
-			top := row[pos:end:end]
+			top := dst[pos:end:end]
 			bottom := next[pos:end:end]
 			// The pairs write disjoint spans. Writing the second pair first
 			// was faster for both sparse and dense sprites on Apple Silicon.
@@ -131,7 +132,7 @@ func drawPixels2x(target *image.RGBA, dirty *bool, x, y, width, height int, src 
 			putPixel2x(top, bottom, pairBytes, uint32(a>>32))
 		}
 		for ; i <= len(line)-PixelBytes; i += PixelBytes {
-			if putPixel2x(row, next, 2*i, binary.LittleEndian.Uint32(line[i:])) {
+			if putPixel2x(dst, next, start+2*i, binary.LittleEndian.Uint32(line[i:])) {
 				*dirty = true
 			}
 		}

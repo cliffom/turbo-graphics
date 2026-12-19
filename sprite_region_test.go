@@ -122,19 +122,41 @@ func TestSpriteRegionBounds(t *testing.T) {
 }
 
 func TestSpriteRegionStride(t *testing.T) {
-	const width = blit.MinWidth2x + 1
+	for _, width := range []int{blit.MinWidth2x - 1, blit.MinWidth2x, blit.MinWidth2x + 1, 9} {
+		checkSpriteRegionStride(t, width)
+	}
+}
+
+func checkSpriteRegionStride(t *testing.T, width int) {
+	t.Helper()
 	art := artCanvas(t, width+2, 4)
-	art.Clear(White)
-	art.FillRectangle(1, 1, width, 3, Red)
+	art.ClearTransparent()
+	art.FillRectangle(0, 0, 0, 3, White)
+	art.FillRectangle(width+1, 0, width+1, 3, White)
+	art.FillRectangle(2, 1, width, 2, Red)
 	art.Pixel(width, 3, Black)
 	s := art.Sprite()
 	frame := image.Rect(1, 1, width+1, 4)
 	dst := artCanvas(t, 2*width, 6)
-	dst.DrawSpriteRegion(0, 0, s, frame, 2, FlipNone)
-	for y := range 6 {
-		for x := range 2 * width {
-			if dst.GetPixel(x, y) != art.GetPixel(1+x/2, 1+y/2) {
-				t.Fatalf("wrong sheet pixel at (%d,%d)", x, y)
+	for _, flip := range []Flip{FlipNone, FlipHorizontal, FlipVertical, FlipHorizontal | FlipVertical} {
+		dst.Clear(Cyan)
+		dst.DrawSpriteRegion(0, 0, s, frame, 2, flip)
+		for y := range 6 {
+			for x := range 2 * width {
+				sx, sy := 1+x/2, 1+y/2
+				if flip&FlipHorizontal != 0 {
+					sx = width - x/2
+				}
+				if flip&FlipVertical != 0 {
+					sy = 3 - y/2
+				}
+				want := Cyan
+				if art.pixels.RGBAAt(sx, sy).A != 0 {
+					want = art.GetPixel(sx, sy)
+				}
+				if dst.GetPixel(x, y) != want {
+					t.Fatalf("width %d flip %d wrong sheet pixel at (%d,%d)", width, flip, x, y)
+				}
 			}
 		}
 	}
