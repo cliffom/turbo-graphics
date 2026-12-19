@@ -9,6 +9,10 @@ import (
 // PixelBytes is the size of a single RGBA pixel in both buffers.
 const PixelBytes = 4
 const alphaOffset = PixelBytes - 1
+const pairBytes = 2 * PixelBytes
+
+// In each little-endian RGBA pair, alpha occupies bytes 3 and 7.
+const alphaMask = 0xff000000ff000000
 
 // Flip mirrors the source region along either axis before clipping.
 type Flip struct{ X, Y bool }
@@ -97,9 +101,6 @@ func Draw(dst *image.RGBA, x, y, width, height int, src []byte, srcStride, scale
 func drawPixels2x(target *image.RGBA, x, y, width, height int, src []byte, srcStride int) bool {
 	wrote := false
 	const groupBytes = 4 * PixelBytes
-	const pairBytes = 2 * PixelBytes
-	// In each little-endian RGBA pair, alpha occupies bytes 3 and 7.
-	const alphaMask = 0xff000000ff000000
 	dst, stride := target.Pix, target.Stride
 	start := target.PixOffset(x, y)
 	rowBytes := width * PixelBytes
@@ -173,8 +174,13 @@ func drawPixelsInBounds(target *image.RGBA, x, y, width, height int, src []byte,
 		offset := rowIndex * srcStride
 		line := src[offset : offset+rowBytes]
 		if scale == 1 {
-			pos := start
-			for j := 0; j <= len(line)-PixelBytes; j, pos = j+PixelBytes, pos+xScale*PixelBytes {
+			// Skip transparent margins in pairs, including empty rows of a scrolling layer.
+			j := 0
+			for j <= len(line)-pairBytes && binary.LittleEndian.Uint64(line[j:])&alphaMask == 0 {
+				j += pairBytes
+			}
+			pos := start + j*xScale
+			for ; j <= len(line)-PixelBytes; j, pos = j+PixelBytes, pos+xScale*PixelBytes {
 				if line[j+alphaOffset] == 0 {
 					continue
 				}
