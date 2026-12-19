@@ -33,6 +33,7 @@ type Sample struct {
 }
 
 // Fixed drives one animation. Use one goroutine per driver and canvas.
+// Do not call Frame or Reset from this driver's update or draw callbacks.
 type Fixed struct {
 	loop *animation.Loop
 	size image.Point
