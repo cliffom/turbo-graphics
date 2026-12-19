@@ -5,11 +5,12 @@ animate it at a fixed rate, and control it with a keyboard, mouse or
 gamepad. Turbo Graphics opens its own window and works independently of
 [Turbo Go](https://github.com/cliffom/turbo-go).
 
-[Turbo Graphics v0.11.0](https://github.com/cliffom/turbo-graphics/releases/tag/v0.11.0)
-adds [RGBA frame capture](docs/USER_GUIDE.md#capture-a-frame) with
-`Canvas.ReadPixels` and an optional [window frame limit](docs/USER_GUIDE.md#limit-window-work)
-with `WindowOptions.MaxFPS`. It also speeds up fully visible 4× sprite
-and canvas draws.
+[Turbo Graphics v0.11.1](https://github.com/cliffom/turbo-graphics/releases/tag/v0.11.1)
+speeds up drawing small [sprites](docs/USER_GUIDE.md#pixel-sprites) and
+[canvas layers](docs/USER_GUIDE.md#drawing-layers) at 2×. Artwork with
+solid areas can also draw faster at 1×. You can
+[upgrade from v0.11.0](#upgrade-an-existing-project) without changing
+your code.
 
 ![Overlapping cyan and magenta rings on a black canvas](docs/assets/turbo-graphics.png)
 
@@ -36,7 +37,7 @@ With Go 1.27.5 or later, create a project and install Turbo Graphics.
 ```sh
 mkdir first-drawing && cd first-drawing
 go mod init drawing
-go get github.com/cliffom/turbo-graphics@v0.11.0
+go get github.com/cliffom/turbo-graphics@v0.11.1
 ```
 
 Save this as `main.go`. The package name is `graphics`.
@@ -75,6 +76,8 @@ for r := 10; r <= 200; r += 10 {
 Explore [sprites and layers](docs/USER_GUIDE.md#pixel-sprites),
 [animation and input](docs/USER_GUIDE.md#animate-a-drawing) and
 [fixed-rate animation](docs/USER_GUIDE.md#fixed-rate-animation).
+You can also [capture a frame](docs/USER_GUIDE.md#capture-a-frame) or
+[limit window frames](docs/USER_GUIDE.md#limit-window-work).
 Run `go doc -all github.com/cliffom/turbo-graphics` for the API.
 
 ## Moving from Turbo Go
@@ -94,14 +97,15 @@ Work in a copy of your project. If your source still imports
 unchanged. If you added a local replacement for the standalone module,
 remove it with `go mod edit -dropreplace github.com/cliffom/turbo-graphics`.
 
-If you set `graphics.WindowOptions` by position, switch to
-[named fields](docs/USER_GUIDE.md#pixel-art-windows). You can omit the
-new `MaxFPS` field to keep the previous window pacing.
+Turbo Graphics v0.11.0 added `MaxFPS` to `graphics.WindowOptions`. If an older
+project sets these options by position, switch to
+[named fields](docs/USER_GUIDE.md#pixel-art-windows). Omit `MaxFPS` to
+keep the previous window pacing.
 
 Run these commands from your project directory.
 
 ```sh
-go get github.com/cliffom/turbo-graphics@v0.11.0
+go get github.com/cliffom/turbo-graphics@v0.11.1
 go mod tidy
 ```
 
