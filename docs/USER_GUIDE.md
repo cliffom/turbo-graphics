@@ -34,6 +34,10 @@ drawing methods and coordinate limits.
 
 ## Capture a frame
 
+`Canvas.ReadPixels` was added after v0.10.0. If your project uses that
+version, try the [two-frame example](../example_test.go) from the root
+of this checkout with `go test -run '^ExampleCanvas_ReadPixels$' .`.
+
 To check a drawing or save a PNG, import `"image"` and make one image
 the same size as the canvas. Reuse it after each draw.
 
@@ -50,9 +54,7 @@ Unlike `GetPixel`, the copy distinguishes transparent pixels (alpha 0)
 from opaque black (alpha 255).
 
 Drawing again leaves the image unchanged until the next read. You can
-edit the image without changing the canvas. See the
-[two-frame example](../example_test.go) or run
-`go test -run '^ExampleCanvas_ReadPixels$' .` from the repository root.
+edit the image without changing the canvas.
 
 ## Pixel sprites
 
