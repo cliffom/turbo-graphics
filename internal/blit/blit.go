@@ -124,12 +124,11 @@ func drawPixels2x(target *image.RGBA, dirty *bool, x, y, width, height int, src 
 			end := pos + 2*groupBytes
 			top := dst[pos:end:end]
 			bottom := next[pos:end:end]
-			// The pairs write disjoint spans. Writing the second pair first
-			// was faster for both sparse and dense sprites on Apple Silicon.
-			putPixel2x(top, bottom, 2*pairBytes, uint32(b))
-			putPixel2x(top, bottom, 3*pairBytes, uint32(b>>32))
-			putPixel2x(top, bottom, 0, uint32(a))
+			// Write the high pixel of each pair first. The spans are disjoint.
 			putPixel2x(top, bottom, pairBytes, uint32(a>>32))
+			putPixel2x(top, bottom, 0, uint32(a))
+			putPixel2x(top, bottom, 3*pairBytes, uint32(b>>32))
+			putPixel2x(top, bottom, 2*pairBytes, uint32(b))
 		}
 		for ; i <= len(line)-PixelBytes; i += PixelBytes {
 			if putPixel2x(dst, next, start+2*i, binary.LittleEndian.Uint32(line[i:])) {
@@ -143,7 +142,9 @@ func drawPixels2x(target *image.RGBA, dirty *bool, x, y, width, height int, src 
 // putPixel2x duplicates a nontransparent RGBA pixel across both rows and
 // reports whether it wrote anything.
 func putPixel2x(top, bottom []byte, offset int, pixel uint32) bool {
-	if pixel>>(8*alphaOffset) == 0 {
+	// Alpha is either 0 or 255, so its high bit is enough.
+	const opaqueBit = 1 << 31
+	if pixel&opaqueBit == 0 {
 		return false
 	}
 	pair := pixelPair(pixel)
@@ -180,6 +181,19 @@ func drawPixelsInBounds(target *image.RGBA, dirty *bool, x, y, width, height int
 			line := src[offset : offset+rowBytes]
 
 			j := skipTransparentPairs(line)
+			// Copy the first opaque run in pairs when the destination
+			// advances left to right. Leave mixed pairs and odd tails
+			// to the pixel loop below.
+			if !flip.X {
+				for ; j <= len(line)-pairBytes; j += pairBytes {
+					pair := binary.LittleEndian.Uint64(line[j:])
+					if pair&alphaMask != alphaMask {
+						break
+					}
+					*dirty = true
+					binary.LittleEndian.PutUint64(dst[start+j:], pair)
+				}
+			}
 			pos := start + j*xScale
 			for ; j <= len(line)-PixelBytes; j, pos = j+PixelBytes, pos+xScale*PixelBytes {
 				pixel := binary.LittleEndian.Uint32(line[j:])

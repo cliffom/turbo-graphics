@@ -376,3 +376,17 @@ func BenchmarkSmallControls(b *testing.B) {
 		}
 	})
 }
+
+// BenchmarkNativeDisk exercises opaque runs of varying lengths and
+// transparent margins on both sides of each row.
+func BenchmarkNativeDisk(b *testing.B) {
+	screen := canvas(b, spaceWidth, spaceHeight)
+	for _, size := range []int{49, 61} {
+		art := canvas(b, size, size)
+		art.ClearTransparent()
+		center := size / 2
+		art.FillCircle(center, center, center-2, graphics.Black)
+		art.FillCircle(center+4, center+4, center-4, graphics.Green)
+		benchmarkDrawPair(b, fmt.Sprintf("%dx%d", size, size), screen, art, 1, 1, 1)
+	}
+}

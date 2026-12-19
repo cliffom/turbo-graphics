@@ -169,10 +169,10 @@ go test -run '^$' -bench 'SpriteBatch|SpriteCoverage|SpriteRow|SpriteStrip' -ben
 
 For small 2× draws, compare a snapshot with a live canvas built from the
 same pixels. The [2× benchmark notes](SMALL_2X.md) cover the width and
-coverage matrix, example artwork, controls and v0.11.0 comparison.
+coverage matrix, native-scale disks, controls and v0.11.0 comparison.
 
 ```sh
-go test -run '^$' -bench '^BenchmarkSmall' -benchmem -benchtime=100ms .
+go test -run '^$' -bench '^Benchmark(Small|NativeDisk)' -benchmem -benchtime=100ms .
 ```
 
 For fully visible 4× draws, compare `DrawSprite` and `DrawCanvas` on the
