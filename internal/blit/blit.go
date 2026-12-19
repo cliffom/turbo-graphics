@@ -39,10 +39,6 @@ func Draw(dst *image.RGBA, dirty *bool, x, y, width, height int, src []byte, src
 			drawPixels2x(dst, dirty, x, y, width, height, src, srcStride)
 			return
 		}
-		if scale == 4 {
-			drawPixels4x(dst, dirty, x, y, width, height, src, srcStride, flip)
-			return
-		}
 		drawPixelsInBounds(dst, dirty, x, y, width, height, src, srcStride, scale, flip)
 		return
 	}
@@ -159,11 +155,13 @@ func pixelPair(pixel uint32) uint64 {
 	return uint64(pixel) | uint64(pixel)<<32
 }
 
-// cellSteps returns the first destination cell and the signed steps
-// per source byte and source row. Read the sheet forwards in every orientation.
-func cellSteps(target *image.RGBA, x, y, width, height, scale int, flip Flip) (start, xScale, rowStep int) {
-	start = target.PixOffset(x, y)
-	xScale, rowStep = scale, target.Stride*scale
+// drawPixelsInBounds writes small, fully visible cells directly into RGBA
+// rows. Explicit byte order keeps the pixel layout independent of the CPU.
+func drawPixelsInBounds(target *image.RGBA, dirty *bool, x, y, width, height int, src []byte, srcStride, scale int, flip Flip) {
+	dst, stride := target.Pix, target.Stride
+	start := target.PixOffset(x, y)
+	xScale, rowStep := scale, stride*scale
+	// Read the sheet forwards and reverse the destination cell order.
 	if flip.X {
 		start += (width - 1) * scale * PixelBytes
 		xScale = -scale
@@ -172,14 +170,6 @@ func cellSteps(target *image.RGBA, x, y, width, height, scale int, flip Flip) (s
 		start += (height - 1) * rowStep
 		rowStep = -rowStep
 	}
-	return start, xScale, rowStep
-}
-
-// drawPixelsInBounds writes small, fully visible cells directly into RGBA
-// rows. Explicit byte order keeps the pixel layout independent of the CPU.
-func drawPixelsInBounds(target *image.RGBA, dirty *bool, x, y, width, height int, src []byte, srcStride, scale int, flip Flip) {
-	dst, stride := target.Pix, target.Stride
-	start, xScale, rowStep := cellSteps(target, x, y, width, height, scale, flip)
 	rowBytes := width * PixelBytes
 	// At native scale, choose the loop once per draw and use the same
 	// pixel load for the alpha check and the copy.
@@ -200,6 +190,10 @@ func drawPixelsInBounds(target *image.RGBA, dirty *bool, x, y, width, height int
 			}
 			start += rowStep
 		}
+		return
+	}
+	if scale == 4 {
+		drawPixels4x(target, dirty, start, xScale, rowStep, rowBytes, height, src, srcStride)
 		return
 	}
 
@@ -243,9 +237,7 @@ func skipTransparentPairs(line []byte) int {
 
 // drawPixels4x addresses all four rows from the origin of each visible cell.
 // Only the steps between cells change sign when the image is flipped.
-func drawPixels4x(target *image.RGBA, dirty *bool, x, y, width, height int, src []byte, srcStride int, flip Flip) {
-	start, xScale, rowStep := cellSteps(target, x, y, width, height, 4, flip)
-	rowBytes := width * PixelBytes
+func drawPixels4x(target *image.RGBA, dirty *bool, start, xScale, rowStep, rowBytes, height int, src []byte, srcStride int) {
 	dst, stride := target.Pix, target.Stride
 	for rowIndex := range height {
 		offset := rowIndex * srcStride
