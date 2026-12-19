@@ -25,15 +25,12 @@ press Space to serve and use the arrow keys to move. See all
 
 ## First drawing
 
-To use this checkout before the first standalone release, start at the
-repository root and create a separate project. The replacement applies
-only to that project.
+With Go 1.27.5 or later, create a project and install Turbo Graphics.
 
 ```sh
-library="$PWD"
-mkdir ../first-drawing && cd ../first-drawing
+mkdir first-drawing && cd first-drawing
 go mod init drawing
-go mod edit -replace "github.com/cliffom/turbo-graphics=$library"
+go get github.com/cliffom/turbo-graphics@v0.9.0
 ```
 
 Save this as `main.go`. The package name is `graphics`.
@@ -81,13 +78,19 @@ The extracted history retains the original authors and messages. Earlier
 versions remain under `github.com/cliffom/turbo-go/graphics`.
 
 Existing Turbo Go projects can keep their imports and vendored dependencies.
-To try the new module, work in a copy of your project. Change all imports
-of `github.com/cliffom/turbo-go/graphics` to `github.com/cliffom/turbo-graphics`
-in your source. Keep calls such as `graphics.New` unchanged. Use the local
-replacement above with the absolute path to this checkout, then run
-`go mod tidy`. If the project uses vendoring, save any changes under
-`vendor/` elsewhere before running `go mod vendor`. Run `go test ./...`
-and `go build ./...`. Keep the local replacement out of shared projects.
+To migrate, work in a copy of your project. Change all imports of
+`github.com/cliffom/turbo-go/graphics` to `github.com/cliffom/turbo-graphics`
+in your source. Keep calls such as `graphics.New` unchanged. If you added
+a local replacement for the standalone module, remove it with
+`go mod edit -dropreplace github.com/cliffom/turbo-graphics`.
+
+```sh
+go get github.com/cliffom/turbo-graphics@v0.9.0
+go mod tidy
+```
+
+If the project uses vendoring, save any changes under `vendor/` elsewhere
+before running `go mod vendor`. Run `go test ./...` and `go build ./...`.
 
 ## Contributing
 
