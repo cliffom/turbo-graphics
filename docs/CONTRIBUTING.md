@@ -167,11 +167,20 @@ between runs to reduce the effect of load and temperature on timings.
 go test -run '^$' -bench 'SpriteBatch|SpriteCoverage|SpriteRow|SpriteStrip' -benchmem -count=5 .
 ```
 
+For small 2× draws, compare a snapshot with a live canvas built from the
+same pixels. The [2× benchmark notes](SMALL_2X.md) cover the width and
+coverage matrix, native-scale disks, controls and v0.11.0 comparison.
+
+```sh
+go test -run '^$' -bench '^Benchmark(Small|NativeDisk)' -benchmem -benchtime=100ms .
+```
+
 For fully visible 4× draws, compare `DrawSprite` and `DrawCanvas` on the
 same artwork. Each operation draws one 13×8 body, 13×1 row of feet or
 52×8 strip. Each size includes opaque, mixed, sparse and transparent
-sources. To compare with v0.9.2, copy `draw_canvas_bench_test.go` into a
-temporary checkout of that tag and alternate the two builds as above.
+sources. To compare with v0.9.2, copy both `draw_canvas_bench_test.go` and
+`sprite_bench_test.go` into a temporary checkout of that tag and alternate
+the two builds as above.
 
 ```sh
 go test -run '^$' -bench '^BenchmarkDrawCanvas$/(13x8|13x1|52x8)/' -benchmem .

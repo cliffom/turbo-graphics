@@ -176,7 +176,8 @@ func TestDrawPixels2x(t *testing.T) {
 }
 
 func TestDrawPixels2xDirty(t *testing.T) {
-	for width := blit.MinWidth2x; width < blit.MinWidth2x+4; width++ {
+	// Cover the dispatch boundary and every tail after one and two groups.
+	for width := blit.MinWidth2x - 1; width <= 11; width++ {
 		art := artCanvas(t, width, 2)
 		art.ClearTransparent()
 		dst := artCanvas(t, 2*width, 4)

@@ -160,15 +160,20 @@ func BenchmarkShip(b *testing.B) {
 	})
 }
 
-func BenchmarkProjectileBatch(b *testing.B) {
+func projectileBoxes() (normal, charged, enemy []spriteBox) {
 	laser := func(beam graphics.Color) []spriteBox {
 		return []spriteBox{{0, 1, 5, 10, benchInk}, {1, 2, 3, 8, beam}, {2, 0, 1, 7, benchIce}}
 	}
-	normal, charged := laser(benchGold), laser(benchAqua)
-	enemy := []spriteBox{
+	normal, charged = laser(benchGold), laser(benchAqua)
+	enemy = []spriteBox{
 		{0, 0, 7, 12, benchInk}, {1, 1, 5, 8, 0xc2204b}, {2, 2, 3, 9, 0xff6570},
 		{3, 4, 1, 6, benchIce}, {1, 7, 5, 1, benchGold},
 	}
+	return normal, charged, enemy
+}
+
+func BenchmarkProjectileBatch(b *testing.B) {
+	normal, charged, enemy := projectileBoxes()
 	normalLaser := layeredSprite(b, 5, 11, normal)
 	chargedLaser := layeredSprite(b, 5, 11, charged)
 	shot := layeredSprite(b, 7, 12, enemy)
