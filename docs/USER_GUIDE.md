@@ -395,6 +395,39 @@ if err := screen.AnimateFixed(60, update, draw, options); err != nil {
   For example, pause only if a battle is active and either signal is true.
   Leave a paused game paused and let a demo continue.
 
+### Limit window work
+
+On a fast display or with VSync off, the window can draw the retained
+picture many times per tick, even when you leave the canvas untouched.
+To target 60 window frames per second, add this line just before the
+`AnimateFixed` call above.
+
+```go
+options.MaxFPS = 60
+```
+
+The window waits only until the next deadline. It skips missed window
+frames and leaves VSync alone. The simulation still runs at the rate you
+pass to `AnimateFixed`. With 60 ticks per second, try these settings.
+
+| MaxFPS | What to expect if the window keeps up |
+| --- | --- |
+| 30 | Two ticks per window frame, then one draw. |
+| 60 | About one window frame per tick. |
+| 120 | Two input samples per tick, useful for short taps. |
+| 0 (default) | The backend sets the pace, which can be very fast with VSync off. |
+
+The backend samples controls before the wait. A limit can delay a response
+and a tap between samples can go unseen. Try a higher limit or zero for
+latency-sensitive controls. Rendering, VSync and timer precision can all
+reduce the actual frame rate.
+
+`MaxFPS` also limits `ShowWithOptions` and `AnimateWithOptions`. The latter
+runs your callback once per focused window frame, so limiting it can slow
+the animation. Use zero or 5 through 1000. Lower positive rates would put
+frames at or beyond the 250 ms interruption threshold. Invalid settings
+return an error before the display attempt.
+
 ### Test a fixed-rate animation
 
 Import `github.com/cliffom/turbo-graphics/graphicstest` in a Go test.

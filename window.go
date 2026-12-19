@@ -32,6 +32,10 @@ type WindowOptions struct {
 	// shrinks to fit 80% of the display, in whole steps when IntegerScale
 	// is set and at least 1× fits. Resizing ignores InitialScale.
 	InitialScale int
+	// MaxFPS limits window frames and input samples per second. Zero
+	// leaves pacing to the backend. Use 5–1000 to opt in. This does not
+	// change VSync or the simulation rate of [Canvas.AnimateFixed].
+	MaxFPS int
 }
 
 // Show displays the finished canvas until Esc or window close. Call it once
@@ -75,6 +79,9 @@ func (options WindowOptions) show(c *Canvas, loop animation.Loop, started *atomi
 	if options.InitialScale < 0 {
 		return errors.New("graphics: InitialScale cannot be negative")
 	}
+	if options.MaxFPS != 0 && (options.MaxFPS < animation.MinFPS || options.MaxFPS > animation.MaxFPS) {
+		return fmt.Errorf("graphics: MaxFPS must be zero or between %d and %d", animation.MinFPS, animation.MaxFPS)
+	}
 	if started.Swap(true) {
 		return errors.New("graphics: display only once per program")
 	}
@@ -93,6 +100,7 @@ type window struct {
 	canvas  Canvas
 	frame   *ebiten.Image
 	loop    animation.Loop
+	pacer   animation.Pacer
 	pad     gamepadReader
 }
 
@@ -135,11 +143,17 @@ func (w *window) Update() error {
 			}
 		}
 	}
-	var now time.Time
-	if w.loop.Fixed() && focused {
-		now = time.Now()
+	return w.advance(w.frameTime(focused, time.Now, time.Sleep), focused, raw)
+}
+
+func (w *window) frameTime(focused bool, clock func() time.Time, sleep func(time.Duration)) time.Time {
+	if w.options.MaxFPS != 0 {
+		return w.pacer.Wait(w.options.MaxFPS, focused && w.loop.Paused(), clock, sleep)
 	}
-	return w.advance(now, focused, raw)
+	if w.loop.Fixed() && focused {
+		return clock()
+	}
+	return time.Time{}
 }
 
 func (w *window) advance(now time.Time, focused bool, raw animation.Sample) error {

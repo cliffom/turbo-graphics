@@ -61,6 +61,31 @@ to measure public input queries on neutral and active snapshots. The
 combined case maps several devices to game actions once per tick. It
 excludes frame advancement so extra snapshot copies are easier to spot.
 
+### Native window pacing
+
+On an Apple Silicon Mac with a desktop, run `sh scripts/bench-window.sh`.
+Keep each window focused and at its opening size. The script builds once
+and opens a fresh 900×612 window for each of 12 runs. It tests VSync on
+and off with both an unchanged canvas and a pixel written every fourth
+tick. Each set compares a callback waiting for absolute 60 Hz deadlines
+(`baseline`), 60 Hz fixed animation with `MaxFPS: 60` (`fixed`) and the
+same fixed simulation with the default window options (`unlimited`).
+
+After 120 warm-up ticks, compare the next 240 ticks (about four seconds).
+Look for about 240 window updates and draws with the limit on, even without
+VSync. Expect no uploads when idle and about 60 otherwise. Window draws
+count backend calls, not physical refreshes. Compare game draws and p99
+tick intervals separately from ticks per second. A slow frame can batch
+ticks together. Allocation bytes, object counts and collections cover the
+measured interval. Add the `user` and `sys` seconds from `/usr/bin/time`
+for process CPU including startup, warm-up and shutdown. Compare both
+CPU and allocation volume with the baseline on the same machine.
+
+For physical checks, repeat the [gamepad checks](#gamepad-checks) with
+the fixed-rate example and `MaxFPS` set to 0, 60 and 120. Bind a direction
+change to either Space or the bottom face button. Compare short taps and
+button-to-screen latency separately from the scripted benchmark.
+
 ## Gamepad checks
 
 Run `go test -run Gamepad -bench Gamepad -benchmem . ./internal/animation`.
