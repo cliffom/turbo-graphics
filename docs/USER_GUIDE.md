@@ -32,6 +32,28 @@ display attempt, even if it fails. In a new project, run
 `go doc -all github.com/cliffom/turbo-graphics` for the palette,
 drawing methods and coordinate limits.
 
+## Capture a frame
+
+To check a drawing or save a PNG, import `"image"` and make one image
+the same size as the canvas. Reuse it after each draw.
+
+```go
+size := screen.Size()
+frame := image.NewRGBA(image.Rect(0, 0, size.X, size.Y))
+screen.ReadPixels(frame.Pix)
+```
+
+`ReadPixels` copies four bytes per pixel (red, green, blue, alpha) from
+left to right, top to bottom, with no padding between rows. It panics
+before copying unless the slice length is exactly `4 * width * height`.
+Unlike `GetPixel`, the copy distinguishes transparent pixels (alpha 0)
+from opaque black (alpha 255).
+
+Drawing again leaves the image unchanged until the next read. You can
+edit the image without changing the canvas. See the
+[two-frame example](../example_test.go) or run
+`go test -run '^ExampleCanvas_ReadPixels$' .` from the repository root.
+
 ## Pixel sprites
 
 Choose **Pixel Sprites** in the [graphics examples](#graphics-examples)

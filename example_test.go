@@ -1,10 +1,31 @@
 package graphics_test
 
 import (
+	"fmt"
+	"image"
 	"log"
 
 	graphics "github.com/cliffom/turbo-graphics"
 )
+
+// Capture two frames in the same image. The black pixel moves to the right.
+func ExampleCanvas_ReadPixels() {
+	screen, err := graphics.New(2, 1)
+	if err != nil {
+		panic(err)
+	}
+	size := screen.Size()
+	frame := image.NewRGBA(image.Rect(0, 0, size.X, size.Y))
+	for x := range size.X {
+		screen.ClearTransparent()
+		screen.Pixel(x, 0, graphics.Black)
+		screen.ReadPixels(frame.Pix)
+		fmt.Println(frame.RGBAAt(0, 0), frame.RGBAAt(1, 0))
+	}
+	// Output:
+	// {0 0 0 255} {0 0 0 0}
+	// {0 0 0 0} {0 0 0 255}
+}
 
 // Run this example from main. Escape closes the window.
 func ExampleCanvas_Show() {

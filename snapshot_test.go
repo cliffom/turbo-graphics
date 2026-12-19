@@ -15,6 +15,21 @@ func artCanvas(t testing.TB, w, h int) *Canvas {
 	return c
 }
 
+func TestReadPixelsPreservesCanvas(t *testing.T) {
+	c := artCanvas(t, 2, 1)
+	c.ClearTransparent()
+	c.Pixel(1, 0, Yellow)
+	before := bytes.Clone(c.pixels.Pix)
+	dst := make([]byte, len(before))
+	for _, dirty := range []bool{true, false} {
+		c.state.dirty = dirty
+		c.ReadPixels(dst)
+		if c.state.dirty != dirty || !bytes.Equal(c.pixels.Pix, before) {
+			t.Fatalf("ReadPixels changed canvas with dirty = %t", dirty)
+		}
+	}
+}
+
 func TestSpritePoses(t *testing.T) {
 	c := artCanvas(t, 3, 2)
 	black := Black.rgba()
