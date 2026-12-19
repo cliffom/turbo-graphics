@@ -123,10 +123,12 @@ func drawPixels2x(target *image.RGBA, dirty *bool, x, y, width, height int, src 
 			end := pos + 2*groupBytes
 			top := row[pos:end:end]
 			bottom := next[pos:end:end]
-			putPixel2x(top, bottom, 0, uint32(a))
-			putPixel2x(top, bottom, pairBytes, uint32(a>>32))
+			// The pairs write disjoint spans. Writing the second pair first
+			// was faster for both sparse and dense sprites on Apple Silicon.
 			putPixel2x(top, bottom, 2*pairBytes, uint32(b))
 			putPixel2x(top, bottom, 3*pairBytes, uint32(b>>32))
+			putPixel2x(top, bottom, 0, uint32(a))
+			putPixel2x(top, bottom, pairBytes, uint32(a>>32))
 		}
 		for ; i <= len(line)-PixelBytes; i += PixelBytes {
 			if putPixel2x(row, next, 2*i, binary.LittleEndian.Uint32(line[i:])) {
