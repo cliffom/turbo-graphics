@@ -213,13 +213,9 @@ func drawPixelsInBounds(target *image.RGBA, dirty *bool, x, y, width, height int
 				binary.LittleEndian.PutUint64(dst[pos+stride:], pair)
 				continue
 			}
-			// At 3× the two pairs overlap on the middle pixel.
-			for range 3 {
-				row := dst[pos : pos+3*PixelBytes : pos+3*PixelBytes]
-				binary.LittleEndian.PutUint64(row, pair)
-				binary.LittleEndian.PutUint64(row[PixelBytes:], pair)
-				pos += stride
-			}
+			putRow(dst, pos, pair, 3)
+			putRow(dst, pos+stride, pair, 3)
+			putRow(dst, pos+2*stride, pair, 3)
 		}
 		start += rowStep
 	}
@@ -250,19 +246,22 @@ func drawPixels4x(target *image.RGBA, dirty *bool, start, xScale, rowStep, rowBy
 			*dirty = true
 			pos := start + j*xScale
 			pair := pixelPair(pixel)
-			putRow4x(dst, pos, pair)
-			putRow4x(dst, pos+stride, pair)
-			putRow4x(dst, pos+2*stride, pair)
-			putRow4x(dst, pos+3*stride, pair)
+			putRow(dst, pos, pair, 4)
+			putRow(dst, pos+stride, pair, 4)
+			putRow(dst, pos+2*stride, pair, 4)
+			putRow(dst, pos+3*stride, pair, 4)
 		}
 		start += rowStep
 	}
 }
 
-func putRow4x(dst []byte, pos int, pair uint64) {
-	row := dst[pos : pos+4*PixelBytes : pos+4*PixelBytes]
+// Bound each row once for both stores. At 3× the pairs overlap on the
+// middle pixel. At 4× they abut.
+func putRow(dst []byte, pos int, pair uint64, scale int) {
+	end := pos + scale*PixelBytes
+	row := dst[pos:end:end]
 	binary.LittleEndian.PutUint64(row, pair)
-	binary.LittleEndian.PutUint64(row[pairBytes:], pair)
+	binary.LittleEndian.PutUint64(row[scale*PixelBytes-pairBytes:], pair)
 }
 
 // Skip whole cells before the canvas. Unsigned distance also covers MinInt.
