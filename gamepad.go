@@ -5,6 +5,8 @@ import (
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
+
+	"github.com/cliffom/turbo-graphics/internal/animation"
 )
 
 // GamepadButton identifies a position on the standard gamepad layout.
@@ -13,145 +15,81 @@ type GamepadButton uint8
 // Face buttons are named by position, regardless of the printed labels.
 // The stick buttons are clicks. The triggers also have analog values.
 const (
-	ButtonSouth GamepadButton = iota
-	ButtonEast
-	ButtonWest
-	ButtonNorth
-	ButtonLeftShoulder
-	ButtonRightShoulder
-	ButtonLeftTrigger
-	ButtonRightTrigger
-	ButtonBack
-	ButtonStart
-	ButtonLeftStick
-	ButtonRightStick
-	ButtonDPadUp
-	ButtonDPadDown
-	ButtonDPadLeft
-	ButtonDPadRight
-	ButtonGuide
+	ButtonSouth         = GamepadButton(animation.ButtonSouth)
+	ButtonEast          = GamepadButton(animation.ButtonEast)
+	ButtonWest          = GamepadButton(animation.ButtonWest)
+	ButtonNorth         = GamepadButton(animation.ButtonNorth)
+	ButtonLeftShoulder  = GamepadButton(animation.ButtonLeftShoulder)
+	ButtonRightShoulder = GamepadButton(animation.ButtonRightShoulder)
+	ButtonLeftTrigger   = GamepadButton(animation.ButtonLeftTrigger)
+	ButtonRightTrigger  = GamepadButton(animation.ButtonRightTrigger)
+	ButtonBack          = GamepadButton(animation.ButtonBack)
+	ButtonStart         = GamepadButton(animation.ButtonStart)
+	ButtonLeftStick     = GamepadButton(animation.ButtonLeftStick)
+	ButtonRightStick    = GamepadButton(animation.ButtonRightStick)
+	ButtonDPadUp        = GamepadButton(animation.ButtonDPadUp)
+	ButtonDPadDown      = GamepadButton(animation.ButtonDPadDown)
+	ButtonDPadLeft      = GamepadButton(animation.ButtonDPadLeft)
+	ButtonDPadRight     = GamepadButton(animation.ButtonDPadRight)
+	ButtonGuide         = GamepadButton(animation.ButtonGuide)
 )
 
-type gamepadButtons uint32
-
-func buttonBit(b GamepadButton) gamepadButtons {
-	if b > ButtonGuide {
-		return 0
-	}
-	return 1 << b
-}
-
-type stick struct{ x, y float64 }
-
-type gamepadSample struct {
-	left, right               stick
-	leftTrigger, rightTrigger float64
-	down                      gamepadButtons
-	connected                 bool
+func buttonBit(b GamepadButton) animation.Buttons {
+	return animation.ButtonBit(animation.GamepadButton(b))
 }
 
 // Gamepad is a snapshot of standard controller input. Its zero value is
 // disconnected. A disconnect can still report releases for one callback.
-type Gamepad struct {
-	gamepadSample
-	pressed, released gamepadButtons
-	disconnected      bool
-}
+type Gamepad animation.Gamepad
+
+// As with Input, only the internal accessors borrow the receiver.
+func (p *Gamepad) snapshot() *animation.Gamepad { return (*animation.Gamepad)(p) }
 
 // Gamepad returns the first standard controller found. It stays selected
 // until lost, with one disconnected sample before selecting a replacement.
 // Controls held on connection or focus return must come back to neutral first.
-func (in Input) Gamepad() Gamepad { return in.pad }
+func (in Input) Gamepad() Gamepad { return Gamepad(in.snapshot().Gamepad()) }
 
 // Connected reports whether a standard controller is selected.
-func (p Gamepad) Connected() bool { return p.connected }
+func (p Gamepad) Connected() bool { return p.snapshot().Connected() }
 
 // Disconnected reports a loss of the selected controller once. With
 // [Canvas.AnimateFixed], Connected can also be true if a controller
 // reconnected before the next tick.
-func (p Gamepad) Disconnected() bool { return p.disconnected }
+func (p Gamepad) Disconnected() bool { return p.snapshot().Disconnected() }
 
 // Down reports whether the button is held in the latest sample.
-func (p Gamepad) Down(b GamepadButton) bool { return p.down&buttonBit(b) != 0 }
+func (p Gamepad) Down(b GamepadButton) bool {
+	return p.snapshot().Down(animation.GamepadButton(b))
+}
 
 // Pressed reports a press once, even if the button is now up.
-func (p Gamepad) Pressed(b GamepadButton) bool { return p.pressed&buttonBit(b) != 0 }
+func (p Gamepad) Pressed(b GamepadButton) bool {
+	return p.snapshot().Pressed(animation.GamepadButton(b))
+}
 
 // Released reports a release once, including after disconnection or loss of focus.
-func (p Gamepad) Released(b GamepadButton) bool { return p.released&buttonBit(b) != 0 }
+func (p Gamepad) Released(b GamepadButton) bool {
+	return p.snapshot().Released(animation.GamepadButton(b))
+}
 
 // LeftStick returns axes from -1 to 1, positive right and down. Center is
 // (0, 0). Allow for drift, e.g. move right only when x > 0.35.
-func (p Gamepad) LeftStick() (x, y float64) { return p.left.x, p.left.y }
+func (p Gamepad) LeftStick() (x, y float64) { return p.snapshot().LeftStick() }
 
 // RightStick uses the same range and directions as LeftStick.
-func (p Gamepad) RightStick() (x, y float64) { return p.right.x, p.right.y }
+func (p Gamepad) RightStick() (x, y float64) { return p.snapshot().RightStick() }
 
 // Triggers returns pressures from 0 (released) to 1 (fully pressed).
-func (p Gamepad) Triggers() (left, right float64) { return p.leftTrigger, p.rightTrigger }
+func (p Gamepad) Triggers() (left, right float64) { return p.snapshot().Triggers() }
 
-type gamepadState struct {
-	ids                   []ebiten.GamepadID
-	id                    ebiten.GamepadID
-	connected             bool
-	down, blocked         gamepadButtons
-	blockLeft, blockRight bool
+type gamepadReader struct {
+	ids []ebiten.GamepadID
+	id  ebiten.GamepadID
 }
 
-// Allow for resting noise only when deciding whether to re-enable a
-// control. Leave ordinary movement thresholds to the game.
-const (
-	stickCenter = 0.15
-	triggerRest = 0.05
-)
-
-func (v stick) centered() bool {
-	return v.x*v.x+v.y*v.y <= stickCenter*stickCenter
-}
-
-func (s *gamepadState) filter(raw gamepadSample, paused bool) Gamepad {
-	if !raw.connected {
-		p := Gamepad{released: s.down, disconnected: s.connected}
-		s.connected, s.down = false, 0
-		return p
-	}
-
-	// Keep each trigger's analog and digital readings blocked together,
-	// even if the button switches off before the trigger is fully released.
-	held := raw.down
-	if raw.leftTrigger > triggerRest {
-		held |= buttonBit(ButtonLeftTrigger)
-	}
-	if raw.rightTrigger > triggerRest {
-		held |= buttonBit(ButtonRightTrigger)
-	}
-	reset := paused || !s.connected
-	if reset {
-		s.blocked = held
-	}
-	if reset || s.blockLeft {
-		s.blockLeft = !raw.left.centered()
-		raw.left = stick{}
-	}
-	if reset || s.blockRight {
-		s.blockRight = !raw.right.centered()
-		raw.right = stick{}
-	}
-	if reset || s.blocked&buttonBit(ButtonLeftTrigger) != 0 {
-		raw.leftTrigger = 0
-	}
-	if reset || s.blocked&buttonBit(ButtonRightTrigger) != 0 {
-		raw.rightTrigger = 0
-	}
-	s.blocked &= held
-	raw.down &^= s.blocked
-	p := Gamepad{gamepadSample: raw, pressed: raw.down &^ s.down, released: s.down &^ raw.down}
-	s.connected, s.down = true, raw.down
-	return p
-}
-
-func (s *gamepadState) selectPad(ids []ebiten.GamepadID, mapped func(ebiten.GamepadID) bool) bool {
-	if s.connected {
+func (s *gamepadReader) selectPad(connected bool, ids []ebiten.GamepadID, mapped func(ebiten.GamepadID) bool) bool {
+	if connected {
 		// Let the game observe a disconnect even if another pad is ready.
 		return slices.Contains(ids, s.id) && mapped(s.id)
 	}
@@ -184,29 +122,29 @@ var standardButtons = [...]GamepadButton{
 	ebiten.StandardGamepadButtonCenterCenter:     ButtonGuide,
 }
 
-func (s *gamepadState) read() gamepadSample {
+func (s *gamepadReader) read(connected bool) animation.PadSample {
 	s.ids = ebiten.AppendGamepadIDs(s.ids[:0])
-	if !s.selectPad(s.ids, ebiten.IsStandardGamepadLayoutAvailable) {
-		return gamepadSample{}
+	if !s.selectPad(connected, s.ids, ebiten.IsStandardGamepadLayoutAvailable) {
+		return animation.PadSample{}
 	}
 
 	// inpututil has already sampled the buttons for this update.
 	var buttons [ebiten.StandardGamepadButtonMax + 1]ebiten.StandardGamepadButton
-	var down gamepadButtons
+	var down animation.Buttons
 	for _, b := range inpututil.AppendPressedStandardGamepadButtons(s.id, buttons[:0]) {
 		down |= buttonBit(standardButtons[b])
 	}
-	return gamepadSample{
-		connected: true, down: down,
-		left: stick{
-			ebiten.StandardGamepadAxisValue(s.id, ebiten.StandardGamepadAxisLeftStickHorizontal),
-			ebiten.StandardGamepadAxisValue(s.id, ebiten.StandardGamepadAxisLeftStickVertical),
+	return animation.PadSample{
+		Connected: true, Down: down,
+		Left: animation.Stick{
+			X: ebiten.StandardGamepadAxisValue(s.id, ebiten.StandardGamepadAxisLeftStickHorizontal),
+			Y: ebiten.StandardGamepadAxisValue(s.id, ebiten.StandardGamepadAxisLeftStickVertical),
 		},
-		right: stick{
-			ebiten.StandardGamepadAxisValue(s.id, ebiten.StandardGamepadAxisRightStickHorizontal),
-			ebiten.StandardGamepadAxisValue(s.id, ebiten.StandardGamepadAxisRightStickVertical),
+		Right: animation.Stick{
+			X: ebiten.StandardGamepadAxisValue(s.id, ebiten.StandardGamepadAxisRightStickHorizontal),
+			Y: ebiten.StandardGamepadAxisValue(s.id, ebiten.StandardGamepadAxisRightStickVertical),
 		},
-		leftTrigger:  ebiten.StandardGamepadButtonValue(s.id, ebiten.StandardGamepadButtonFrontBottomLeft),
-		rightTrigger: ebiten.StandardGamepadButtonValue(s.id, ebiten.StandardGamepadButtonFrontBottomRight),
+		LeftTrigger:  ebiten.StandardGamepadButtonValue(s.id, ebiten.StandardGamepadButtonFrontBottomLeft),
+		RightTrigger: ebiten.StandardGamepadButtonValue(s.id, ebiten.StandardGamepadButtonFrontBottomRight),
 	}
 }

@@ -18,6 +18,10 @@ screen.Text(270, 234, "Hello, Graphics!", graphics.White)
 `graphics.New(640, 480)` returns a black canvas and an error to check.
 Each dimension must be between 1 and `graphics.MaxDimension` (4096).
 On this canvas, (0, 0) is the top left and (639, 479) is the bottom right.
+Use `screen.Size()` to get the dimensions in canvas pixels as an
+`image.Point`. Its `X` is the width and its `Y` is the height. Resizing the
+window leaves these dimensions unchanged.
+
 Drawing clips at the edges. Rectangle corners and line endpoints are inclusive.
 Negative radii have no effect. Text uses 7×13 cells for printable ASCII
 with a replacement glyph for other characters.
@@ -390,6 +394,52 @@ if err := screen.AnimateFixed(60, update, draw, options); err != nil {
   an observed loss once, even if `Connected()` is already true again.
   For example, pause only if a battle is active and either signal is true.
   Leave a paused game paused and let a demo continue.
+
+### Test a fixed-rate animation
+
+Import `github.com/cliffom/turbo-graphics/graphicstest` in a Go test.
+Pass the same canvas and callbacks you use with `AnimateFixed`. Each call
+to `Frame` supplies one display sample. In this test, Space goes down and
+back up before the first tick. The first update still sees the press.
+
+```go
+driver, err := graphicstest.NewFixed(screen, 60, update, draw)
+if err != nil {
+    t.Fatal(err)
+}
+start := time.Unix(1, 0)
+driver.Frame(start, graphicstest.Sample{})
+driver.Frame(start.Add(5*time.Millisecond), graphicstest.Sample{
+    Keys: []graphics.Key{graphics.KeySpace},
+})
+driver.Frame(start.Add(8*time.Millisecond), graphicstest.Sample{})
+driver.Frame(start.Add(17*time.Millisecond), graphicstest.Sample{})
+```
+
+See the [complete example](../graphicstest/example_test.go) for a check
+that the tap moves a pixel just once across two updates.
+
+- Draw the initial picture yourself. Supply timestamps in order. The first
+  focused sample starts the clock and buffers input. Set `Unfocused` to
+  pause. The next focused sample follows the usual interruption rules.
+- Describe everything currently held in each sample. Omit a key or button
+  to release it. Mouse coordinates use canvas pixels, with (0, 0) inside.
+  Use a negative coordinate for outside. Keep `Connected` true on every
+  frame with a gamepad, including the initial neutral sample. Supply
+  trigger pressures separately from digital buttons.
+- `Frame` runs callbacks before returning. If `update` returns false,
+  `Frame` skips the remaining updates and draw and returns false. Later
+  frames return false until you reset.
+- `driver.Reset(start)` clears the clock, pending and held input, focus
+  history and stop state, then primes a focused, neutral frame at `start`.
+  Begin with the next timestamp. Reset your own game state and pixels
+  separately. Reuse the driver and input slices for benchmarks.
+
+Each driver runs independently on its calling goroutine. It leaves the
+program's one window attempt available. Use a native window to check
+display pacing, resizing, focus delivery and closing. Check hardware
+mapping and input latency with real devices. A sample cannot describe a
+release and re-press that both happened between two samples.
 
 ## Use a gamepad
 

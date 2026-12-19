@@ -15,7 +15,8 @@ git diff --check
 under the race detector and builds all packages with cgo disabled.
 `make integration` copies the examples into a temporary consumer module.
 Only that module uses a local replacement. It vendors the library and its
-dependencies, then builds offline with an empty module cache. Neither
+dependencies, then builds and tests offline with an empty module cache.
+It also runs the public `graphicstest` example in that module. Neither
 target requires a desktop. Use the native checks below for window changes.
 
 Keep the canvas independent of the window backend. Confine Ebitengine
@@ -41,9 +42,28 @@ belong to Turbo Go. Verify the new version from a fresh consumer through
 the public Go proxy before updating the IDE's starter pin and checksums.
 Turbo Go owns the offline bundle, menu entries and debugger walkthroughs.
 
+## Fixed-rate checks
+
+Keep scheduling, focus, input filtering and callback dispatch in
+`internal/animation`. It uses only the standard library. The window
+adapter supplies time, device readings and logical pointer coordinates.
+The `graphicstest` package supplies synthetic readings to the same loop.
+
+Run `go test -bench Fixed -benchmem ./internal/animation ./graphicstest` to compare the
+scheduler alone with the public driver. Each driver benchmark includes
+reset. The three-second replays count updates and draws at 30, 60 and
+120 Hz. `WithDraw` also clears a 320×180 canvas and paints a moving ball.
+Check for zero allocations after setup. Use the native checks below for
+window presentation and device input.
+
+Run `go test -run '^$' -bench BenchmarkInput -benchmem ./graphicstest`
+to measure public input queries on neutral and active snapshots. The
+combined case maps several devices to game actions once per tick. It
+excludes frame advancement so extra snapshot copies are easier to spot.
+
 ## Gamepad checks
 
-Run `go test -run Gamepad -bench Gamepad -benchmem`.
+Run `go test -run Gamepad -bench Gamepad -benchmem . ./internal/animation`.
 The headless benchmark compares keyboard and mouse input with discovery
 skipped, no connected devices and a supplied standard controller sample.
 The supplied sample measures selection and filtering only. Measure native
@@ -90,7 +110,7 @@ Try the [window options](USER_GUIDE.md#pixel-art-windows) with Show and
 Animate in separate processes on Retina. Try the
 [fixed-rate example](USER_GUIDE.md#fixed-rate-animation) with the local module
 too. Check the requested opening size against 80% of the display. Compare
-`go test -run Fixed -bench FixedAnimation -benchmem` with a native run.
+`go test -run Fixed -bench FixedAnimation -benchmem . ./internal/animation` with a native run.
 The benchmark uses synthetic timestamps and excludes the window and device
 polling. Record physical controller latency separately. Switch away while
 holding a control and verify one interruption on return, with no catch-up

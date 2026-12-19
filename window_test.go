@@ -8,8 +8,11 @@ import (
 	"os"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/hajimehoshi/ebiten/v2"
+
+	"github.com/cliffom/turbo-graphics/internal/animation"
 )
 
 func TestShow(t *testing.T) {
@@ -32,18 +35,18 @@ func TestShow(t *testing.T) {
 			return result
 		}
 		for _, invalid := range []*Canvas{nil, {}, {pixels: c.pixels}, {state: c.state}} {
-			if err := (WindowOptions{}).show(invalid, nil, &started, run); err == nil || started.Load() || calls != 0 {
+			if err := (WindowOptions{}).show(invalid, animation.Loop{}, &started, run); err == nil || started.Load() || calls != 0 {
 				t.Fatal("invalid canvas started the display", invalid, err)
 			}
 		}
-		if err := (WindowOptions{}).show(c, nil, &started, run); !errors.Is(err, result) {
+		if err := (WindowOptions{}).show(c, animation.Loop{}, &started, run); !errors.Is(err, result) {
 			t.Fatalf("Show error = %v, want %v", err, result)
 		}
 		other, err := New(1, 1)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if err := (WindowOptions{}).show(other, nil, &started, run); err == nil || calls != 1 {
+		if err := (WindowOptions{}).show(other, animation.Loop{}, &started, run); err == nil || calls != 1 {
 			t.Fatalf("second Show error = %v, total runs = %d", err, calls)
 		}
 	}
@@ -85,25 +88,25 @@ func TestAnimate(t *testing.T) {
 	failure := errors.New("backend stopped")
 	run := func(w *window) error {
 		for range 2 {
-			if err := w.advance(true, sample{}); err != nil {
+			if err := w.advance(time.Time{}, true, animation.Sample{}); err != nil {
 				t.Fatal(err)
 			}
 		}
 		if c.GetPixel(3, 4) != Black || c.GetPixel(6, 4) != Yellow {
 			t.Fatal("ball left a trail")
 		}
-		if err := w.advance(true, sample{}); !errors.Is(err, ebiten.Termination) {
+		if err := w.advance(time.Time{}, true, animation.Sample{}); !errors.Is(err, ebiten.Termination) {
 			t.Fatal("unexpected final frame", err)
 		}
-		if err := w.advance(true, sample{}); !errors.Is(err, ebiten.Termination) || frames != 3 {
+		if err := w.advance(time.Time{}, true, animation.Sample{}); !errors.Is(err, ebiten.Termination) || frames != 3 {
 			t.Fatal("callback after termination", err, frames)
 		}
 		return failure
 	}
-	if err := (WindowOptions{}).show(c, next, &started, run); !errors.Is(err, failure) || frames != 3 {
+	if err := (WindowOptions{}).show(c, animation.Loop{Update: wrapUpdate(next)}, &started, run); !errors.Is(err, failure) || frames != 3 {
 		t.Fatal(err, frames)
 	}
-	if err := (WindowOptions{}).show(c, nil, &started, run); err == nil || frames != 3 {
+	if err := (WindowOptions{}).show(c, animation.Loop{}, &started, run); err == nil || frames != 3 {
 		t.Fatal("second display attempt", err, frames)
 	}
 }
@@ -164,7 +167,7 @@ func checkWindow() error {
 			c.FillCircle(200, 240, 20, Yellow)
 		},
 	}
-	probe.next = func(Input) bool {
+	probe.loop.Update = func(animation.Input) bool {
 		if probe.updates == len(steps) {
 			return false
 		}
@@ -212,7 +215,7 @@ func (p *renderCheck) Update() error {
 	}
 	// Wait for readback before advancing to another picture.
 	if p.draws >= staticDraws+p.updates {
-		return p.advance(true, sample{})
+		return p.advance(time.Time{}, true, animation.Sample{})
 	}
 	return nil
 }

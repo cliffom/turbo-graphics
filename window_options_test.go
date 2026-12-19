@@ -6,9 +6,11 @@ import (
 	"image"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/hajimehoshi/ebiten/v2"
 
+	"github.com/cliffom/turbo-graphics/internal/animation"
 	"github.com/cliffom/turbo-graphics/internal/viewport"
 )
 
@@ -24,10 +26,10 @@ func TestWindowOptions(t *testing.T) {
 			{WindowOptions{Title: ""}, "Turbo Graphics"},
 		} {
 			var started atomic.Bool
-			err := tc.options.show(c, next, &started, func(w *window) error {
+			err := tc.options.show(c, animation.Loop{Update: wrapUpdate(next)}, &started, func(w *window) error {
 				want := tc.options
 				want.Title = tc.title
-				if w.options != want || (w.next == nil) != (next == nil) {
+				if w.options != want || (w.loop.Update == nil) != (next == nil) {
 					t.Fatalf("unexpected display options %+v", w.options)
 				}
 				return nil
@@ -53,10 +55,11 @@ func TestLaunchPointer(t *testing.T) {
 	} {
 		c := artCanvas(t, tc.width, tc.height)
 		var in Input
-		w := window{canvas: *c, options: WindowOptions{InitialScale: tc.scale, IntegerScale: true}, next: func(i Input) bool { in = i; return true }}
+		w := window{canvas: *c, options: WindowOptions{InitialScale: tc.scale, IntegerScale: true}}
+		w.loop.Update = func(i animation.Input) bool { in = Input(i); return true }
 		size := w.initialSize(1920, 1080)
 		w.Layout(size.X, size.Y)
-		if err := w.advance(true, sample{x: float64(tc.x), y: float64(tc.y)}); err != nil {
+		if err := w.advance(time.Time{}, true, animation.Sample{X: float64(tc.x), Y: float64(tc.y)}); err != nil {
 			t.Fatal(err)
 		}
 		if x, y, ok := in.MousePosition(); !ok || x != tc.width-1 || y != tc.height-1 {
@@ -68,7 +71,8 @@ func TestLaunchPointer(t *testing.T) {
 func TestIntegerScale(t *testing.T) {
 	c := artCanvas(t, 384, 216)
 	var in Input
-	w := window{canvas: *c, options: WindowOptions{IntegerScale: true, InitialScale: 2}, next: func(i Input) bool { in = i; return true }}
+	w := window{canvas: *c, options: WindowOptions{IntegerScale: true, InitialScale: 2}}
+	w.loop.Update = func(i animation.Input) bool { in = Input(i); return true }
 	for _, tc := range []struct {
 		width, height, scale, left, top int
 	}{
@@ -108,7 +112,7 @@ func TestIntegerScale(t *testing.T) {
 			{left - .5, top, 0, 0, false}, {left, top - .5, 0, 0, false},
 			{right, bottom - .5, 0, 0, false}, {right - .5, bottom, 0, 0, false},
 		} {
-			if err := w.advance(true, sample{x: p.x, y: p.y}); err != nil {
+			if err := w.advance(time.Time{}, true, animation.Sample{X: p.x, Y: p.y}); err != nil {
 				t.Fatal(err)
 			}
 			if x, y, inside := in.MousePosition(); x != p.px || y != p.py || inside != p.inside {
