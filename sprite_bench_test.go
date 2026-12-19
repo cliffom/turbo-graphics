@@ -226,7 +226,7 @@ func BenchmarkSpriteRow(b *testing.B) {
 	s := sprite(b, benchSpriteRows, benchSpritePalette)
 	frame := image.Rect(s.Width(), 0, 2*s.Width(), s.Height())
 	const width = 384
-	for _, scale := range []int{1, 2, 3} {
+	for _, scale := range []int{1, 2, 3, 4} {
 		c := canvas(b, width, s.Height()*scale)
 		step := s.Width() * scale
 		for _, tc := range []struct {

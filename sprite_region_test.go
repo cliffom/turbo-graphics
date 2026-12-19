@@ -14,14 +14,14 @@ func TestSpriteOrientations(t *testing.T) {
 	pose := MustNewSprite([]string{" RG", "BY "}, palette)
 	frame := image.Rect(3, 1, 6, 3)
 	sheet := MustNewSprite([]string{"#########", "### RG###", "###BY ###", "#########"}, palette)
-	snapshot := func(s *Sprite) *Sprite {
+	artwork := func(s *Sprite) *Canvas {
 		c := artCanvas(t, s.Width(), s.Height())
 		c.ClearTransparent()
 		c.DrawSprite(0, 0, s, 1)
-		return c.Sprite()
+		return c
 	}
-	poses := []*Sprite{pose, snapshot(pose)}
-	sheets := []*Sprite{sheet, snapshot(sheet)}
+	poses := []*Sprite{pose, artwork(pose).Sprite()}
+	sheets := []*Sprite{sheet, artwork(sheet).Sprite()}
 	got, want := artCanvas(t, 13, 10), artCanvas(t, 13, 10)
 	for _, tc := range []struct {
 		flip Flip
@@ -33,12 +33,26 @@ func TestSpriteOrientations(t *testing.T) {
 		{FlipHorizontal | FlipVertical, []string{" YB", "GR "}},
 	} {
 		tile := MustNewSprite(tc.rows, palette)
+		art := artwork(tile)
+		// Build the reference independently of the shared blitter.
+		reference := func(x, y, scale int) {
+			want.Clear(Cyan)
+			want.state.dirty = false
+			for j, row := range tc.rows {
+				for i, key := range []rune(row) {
+					if ink, ok := palette[key]; ok {
+						left, top := x+i*scale, y+j*scale
+						want.FillRectangle(left, top, left+scale-1, top+scale-1, ink)
+					}
+				}
+			}
+		}
 		for _, scale := range []int{1, 2, 3, 4, 5} {
-			for _, y := range []int{-1, 0, 9} {
-				for _, x := range []int{-1, 0, 12} {
-					want.Clear(Cyan)
-					want.state.dirty = false
-					want.DrawSprite(x, y, tile, scale)
+			// Touch each edge exactly, then clip a single pixel past it.
+			right, bottom := got.Size().X-tile.Width()*scale, got.Size().Y-tile.Height()*scale
+			for _, y := range []int{-1, 0, bottom, bottom + 1, 9} {
+				for _, x := range []int{-1, 0, right, right + 1, 12} {
+					reference(x, y, scale)
 					check := func(kind string, draw func()) {
 						t.Helper()
 						got.Clear(Cyan)
@@ -48,6 +62,8 @@ func TestSpriteOrientations(t *testing.T) {
 							t.Fatalf("%s flip %d scale %d at (%d,%d) differs from %q", kind, tc.flip, scale, x, y, tc.rows)
 						}
 					}
+					check("sprite", func() { got.DrawSprite(x, y, tile, scale) })
+					check("canvas", func() { got.DrawCanvas(x, y, art, scale) })
 					for _, s := range poses {
 						check("pose", func() { got.DrawSpriteFlipped(x, y, s, scale, tc.flip) })
 					}

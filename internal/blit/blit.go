@@ -178,11 +178,7 @@ func drawPixelsInBounds(target *image.RGBA, dirty *bool, x, y, width, height int
 			offset := rowIndex * srcStride
 			line := src[offset : offset+rowBytes]
 
-			// Skip transparent margins in pairs, including empty rows of a scrolling layer.
-			j := 0
-			for j <= len(line)-pairBytes && binary.LittleEndian.Uint64(line[j:])&alphaMask == 0 {
-				j += pairBytes
-			}
+			j := skipTransparentPairs(line)
 			pos := start + j*xScale
 			for ; j <= len(line)-PixelBytes; j, pos = j+PixelBytes, pos+xScale*PixelBytes {
 				pixel := binary.LittleEndian.Uint32(line[j:])
@@ -196,6 +192,11 @@ func drawPixelsInBounds(target *image.RGBA, dirty *bool, x, y, width, height int
 		}
 		return
 	}
+	if scale == 4 {
+		drawPixels4x(target, dirty, start, xScale, rowStep, rowBytes, height, src, srcStride)
+		return
+	}
+
 	for rowIndex := range height {
 		offset := rowIndex * srcStride
 		line := src[offset : offset+rowBytes]
@@ -212,26 +213,55 @@ func drawPixelsInBounds(target *image.RGBA, dirty *bool, x, y, width, height int
 				binary.LittleEndian.PutUint64(dst[pos+stride:], pair)
 				continue
 			}
-			// Bound each row once for both writes. At 3× the pairs overlap
-			// on the middle pixel. At 4× they abut.
-			if scale == 3 {
-				for range 3 {
-					row := dst[pos : pos+3*PixelBytes : pos+3*PixelBytes]
-					binary.LittleEndian.PutUint64(row, pair)
-					binary.LittleEndian.PutUint64(row[PixelBytes:], pair)
-					pos += stride
-				}
-				continue
-			}
-			for range 4 {
-				row := dst[pos : pos+4*PixelBytes : pos+4*PixelBytes]
-				binary.LittleEndian.PutUint64(row, pair)
-				binary.LittleEndian.PutUint64(row[pairBytes:], pair)
-				pos += stride
-			}
+			putRow(dst, pos, pair, 3)
+			putRow(dst, pos+stride, pair, 3)
+			putRow(dst, pos+2*stride, pair, 3)
 		}
 		start += rowStep
 	}
+}
+
+// Skip the transparent left margin two pixels at a time. The caller
+// checks individual pixels in the first nonempty pair and any odd tail.
+func skipTransparentPairs(line []byte) int {
+	j := 0
+	for j <= len(line)-pairBytes && binary.LittleEndian.Uint64(line[j:])&alphaMask == 0 {
+		j += pairBytes
+	}
+	return j
+}
+
+// drawPixels4x addresses all four rows from the origin of each visible cell.
+// Only the steps between cells change sign when the image is flipped.
+func drawPixels4x(target *image.RGBA, dirty *bool, start, xScale, rowStep, rowBytes, height int, src []byte, srcStride int) {
+	dst, stride := target.Pix, target.Stride
+	for rowIndex := range height {
+		offset := rowIndex * srcStride
+		line := src[offset : offset+rowBytes]
+		for j := skipTransparentPairs(line); j <= len(line)-PixelBytes; j += PixelBytes {
+			pixel := binary.LittleEndian.Uint32(line[j:])
+			if pixel>>(8*alphaOffset) == 0 {
+				continue
+			}
+			*dirty = true
+			pos := start + j*xScale
+			pair := pixelPair(pixel)
+			putRow(dst, pos, pair, 4)
+			putRow(dst, pos+stride, pair, 4)
+			putRow(dst, pos+2*stride, pair, 4)
+			putRow(dst, pos+3*stride, pair, 4)
+		}
+		start += rowStep
+	}
+}
+
+// Bound each row once for both stores. At 3× the pairs overlap on the
+// middle pixel. At 4× they abut.
+func putRow(dst []byte, pos int, pair uint64, scale int) {
+	end := pos + scale*PixelBytes
+	row := dst[pos:end:end]
+	binary.LittleEndian.PutUint64(row, pair)
+	binary.LittleEndian.PutUint64(row[scale*PixelBytes-pairBytes:], pair)
 }
 
 // Skip whole cells before the canvas. Unsigned distance also covers MinInt.

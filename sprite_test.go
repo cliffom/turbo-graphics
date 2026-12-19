@@ -142,9 +142,13 @@ func TestSpriteExtremeScale(t *testing.T) {
 func TestSpriteDrawAllocations(t *testing.T) {
 	c := canvas(t, 20, 20)
 	s := sprite(t, []string{" *", "* "}, map[rune]graphics.Color{'*': graphics.Yellow})
+	art := canvas(t, 2, 2)
+	art.ClearTransparent()
+	art.DrawSprite(0, 0, s, 1)
 	if n := testing.AllocsPerRun(1000, func() {
 		for scale := 1; scale <= 5; scale++ {
 			c.DrawSprite(1, 1, s, scale)
+			c.DrawCanvas(1, 1, art, scale)
 		}
 		c.DrawSprite(-1, -1, s, 3)
 	}); n != 0 {

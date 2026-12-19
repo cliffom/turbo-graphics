@@ -166,3 +166,13 @@ between runs to reduce the effect of load and temperature on timings.
 ```sh
 go test -run '^$' -bench 'SpriteBatch|SpriteCoverage|SpriteRow|SpriteStrip' -benchmem -count=5 .
 ```
+
+For fully visible 4× draws, compare `DrawSprite` and `DrawCanvas` on the
+same artwork. Each operation draws one 13×8 body, 13×1 row of feet or
+52×8 strip. Each size includes opaque, mixed, sparse and transparent
+sources. To compare with v0.9.2, copy `draw_canvas_bench_test.go` into a
+temporary checkout of that tag and alternate the two builds as above.
+
+```sh
+go test -run '^$' -bench '^BenchmarkDrawCanvas$/(13x8|13x1|52x8)/' -benchmem .
+```
