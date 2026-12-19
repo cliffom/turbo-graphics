@@ -6,6 +6,7 @@ import (
 	"os"
 	"runtime"
 	"slices"
+	"testing"
 	"time"
 
 	"github.com/hajimehoshi/ebiten/v2"
@@ -82,6 +83,7 @@ type windowBenchmark struct {
 	elapsed                                time.Duration
 	intervals                              []time.Duration
 	before, after                          runtime.MemStats
+	lastWrite                              int
 	ticks, paints, updates, draws, uploads int
 }
 
@@ -97,8 +99,28 @@ func (p *windowBenchmark) tick(in animation.Input) bool {
 
 func (p *windowBenchmark) paint() {
 	p.paints++
-	if !p.idle && p.ticks%4 == 0 {
-		p.canvas.Pixel(p.ticks, 32, Yellow)
+	// A single draw can follow several ticks. Keep every scheduled change.
+	const stride = 4
+	for !p.idle && p.lastWrite+stride <= p.ticks {
+		p.lastWrite += stride
+		p.canvas.Pixel(p.lastWrite, 32, Yellow)
+	}
+}
+
+func TestWindowBenchmarkCatchUp(t *testing.T) {
+	for _, idle := range []bool{false, true} {
+		p := windowBenchmark{idle: idle}
+		p.canvas = *artCanvas(t, 16, 40)
+		for _, n := range []int{3, 5, 13} {
+			p.ticks = n
+			p.paint()
+			for x := 1; x < 16; x++ {
+				want := !idle && x <= n && x%4 == 0
+				if (p.canvas.GetPixel(x, 32) == Yellow) != want {
+					t.Fatalf("idle=%t tick %d: unexpected pixel at %d", idle, n, x)
+				}
+			}
+		}
 	}
 }
 
