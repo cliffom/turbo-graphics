@@ -25,6 +25,11 @@ from package `graphics_test` and keep gallery programs self-contained in
 invalid input and cancellation where applicable. Name shared limits and
 reuse existing identifiers. Update the guide alongside public API changes.
 
+Keep pixel copying, clipping, flipping and scaling in `internal/blit`.
+It uses only the standard library. The public package validates regions,
+prevents self-draws and marks the canvas dirty only when a pixel was written.
+Keep performance benchmarks on the public draw methods.
+
 ## Releases
 
 The module lives at the repository root. Use a root version tag such as

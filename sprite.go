@@ -2,10 +2,11 @@ package graphics
 
 import (
 	"bytes"
-	"encoding/binary"
 	"fmt"
 	"image"
 	"unicode/utf8"
+
+	"github.com/cliffom/turbo-graphics/internal/blit"
 )
 
 // Sprite is an immutable pixel image. Its zero value is empty.
@@ -16,8 +17,7 @@ type Sprite struct {
 
 const (
 	transparentCell = ' '
-	pixelBytes      = 4
-	alphaOffset     = 3
+	pixelBytes      = blit.PixelBytes
 )
 
 // NewSprite copies rectangular artwork with one cell per rune. Spaces are
@@ -96,7 +96,7 @@ func (c *Canvas) DrawSprite(x, y int, s *Sprite, scale int) {
 	if s == nil || s.width == 0 {
 		return
 	}
-	c.drawPixels(x, y, s.width, s.height, s.pixels, s.width*pixelBytes, scale, FlipNone)
+	c.drawPixels(x, y, s.width, s.height, s.pixels, s.width*pixelBytes, scale, blit.Flip{})
 }
 
 // Flip selects the axes to mirror when drawing a sprite. Combine flags with
@@ -110,13 +110,17 @@ const (
 	FlipNone       Flip = 0         // Keep the original orientation.
 )
 
+func (flip Flip) axes() blit.Flip {
+	return blit.Flip{X: flip&FlipHorizontal != 0, Y: flip&FlipVertical != 0}
+}
+
 // DrawSpriteFlipped works like [Canvas.DrawSprite] but mirrors the artwork
 // within the same destination bounds, leaving s unchanged.
 func (c *Canvas) DrawSpriteFlipped(x, y int, s *Sprite, scale int, flip Flip) {
 	if s == nil || s.width == 0 {
 		return
 	}
-	c.drawPixels(x, y, s.width, s.height, s.pixels, s.width*pixelBytes, scale, flip)
+	c.drawPixels(x, y, s.width, s.height, s.pixels, s.width*pixelBytes, scale, flip.axes())
 }
 
 // DrawSpriteRegion draws only the rectangle src of s, without copying it.
@@ -129,7 +133,7 @@ func (c *Canvas) DrawSpriteRegion(x, y int, s *Sprite, src image.Rectangle, scal
 		return
 	}
 	start := (src.Min.Y*s.width + src.Min.X) * pixelBytes
-	c.drawPixels(x, y, src.Dx(), src.Dy(), s.pixels[start:], s.width*pixelBytes, scale, flip)
+	c.drawPixels(x, y, src.Dx(), src.Dy(), s.pixels[start:], s.width*pixelBytes, scale, flip.axes())
 }
 
 // DrawCanvas draws the current pixels of source with its top left at (x,y).
@@ -145,215 +149,14 @@ func (c *Canvas) DrawCanvas(x, y int, source *Canvas, scale int) {
 		return
 	}
 	size := source.pixels.Rect.Max
-	c.drawPixels(x, y, size.X, size.Y, source.pixels.Pix, source.pixels.Stride, scale, FlipNone)
+	c.drawPixels(x, y, size.X, size.Y, source.pixels.Pix, source.pixels.Stride, scale, blit.Flip{})
 }
 
-// On sparse artwork, setting up two rows can outweigh the savings
-// from processing fewer than two groups of four pixels.
-const minWidth2x = 8
-
-func (c *Canvas) drawPixels(x, y, width, height int, src []byte, srcStride, scale int, flip Flip) {
+func (c *Canvas) drawPixels(x, y, width, height int, src []byte, srcStride, scale int, axes blit.Flip) {
 	if scale <= 0 {
 		return
 	}
-	dst := c.pixels
-	size := dst.Rect.Max
-	// Two pixel pairs cover at most four pixels. Bound scale before
-	// multiplying, and compare remaining space without adding to x or y.
-	const maxPairScale = 4
-	if scale <= maxPairScale && x >= 0 && y >= 0 &&
-		x <= size.X-width*scale && y <= size.Y-height*scale {
-		if scale == 2 && width >= minWidth2x && flip == FlipNone {
-			c.drawPixels2x(x, y, width, height, src, srcStride)
-			return
-		}
-		c.drawPixelsInBounds(x, y, width, height, src, srcStride, scale, flip)
-		return
+	if blit.Draw(c.pixels, x, y, width, height, src, srcStride, scale, axes) {
+		c.state.dirty = true
 	}
-	col, left := spriteStart(x, scale, width)
-	row, top := spriteStart(y, scale, height)
-	if col == width || row == height || left >= size.X || top >= size.Y {
-		return
-	}
-	// At 1× there are no partial cells. Clip a scrolling strip once
-	// and draw the visible rectangle as a region of the original sheet.
-	if scale == 1 {
-		w, h := min(width-col, size.X-left), min(height-row, size.Y-top)
-		if flip&FlipHorizontal != 0 {
-			col = width - col - w
-		}
-		if flip&FlipVertical != 0 {
-			row = height - row - h
-		}
-		c.drawPixelsInBounds(left, top, w, h, src[row*srcStride+col*pixelBytes:], srcStride, scale, flip)
-		return
-	}
-	// Walk the visible cells in destination order. Reverse the source
-	// steps after skipping clipped cells, even for extreme origins.
-	step := pixelBytes
-	if flip&FlipHorizontal != 0 {
-		col = width - 1 - col
-		step = -step
-	}
-	srcStart := row * srcStride
-	if flip&FlipVertical != 0 {
-		srcStart = (height - 1 - row) * srcStride
-		srcStride = -srcStride
-	}
-	for ; row < height && top < size.Y; row++ {
-		bottom := spriteEnd(top, scale, size.Y)
-		line := src[srcStart : srcStart+width*pixelBytes]
-		srcStart += srcStride
-		x0 := left
-		for i := col * pixelBytes; uint(i) < uint(len(line)) && x0 < size.X; i += step {
-			x1 := spriteEnd(x0, scale, size.X)
-			if line[i+alphaOffset] != 0 {
-				pixel := binary.LittleEndian.Uint32(line[i:])
-				c.state.dirty = true
-				start := dst.PixOffset(max(0, x0), max(0, top))
-				span := (x1 - max(0, x0)) * pixelBytes
-				for py := max(0, top); py < bottom; py++ {
-					p := dst.Pix[start : start+span]
-					start += dst.Stride
-					for len(p) >= pixelBytes {
-						binary.LittleEndian.PutUint32(p, pixel)
-						p = p[pixelBytes:]
-					}
-				}
-			}
-			x0 = x1
-		}
-		top = bottom
-	}
-}
-
-// drawPixels2x expands four fully visible source pixels at a time.
-func (c *Canvas) drawPixels2x(x, y, width, height int, src []byte, srcStride int) {
-	const groupBytes = 4 * pixelBytes
-	const pairBytes = 2 * pixelBytes
-	// In each little-endian RGBA pair, alpha occupies bytes 3 and 7.
-	const alphaMask = 0xff000000ff000000
-	dst, stride := c.pixels.Pix, c.pixels.Stride
-	start := c.pixels.PixOffset(x, y)
-	rowBytes := width * pixelBytes
-	for rowIndex := range height {
-		offset := rowIndex * srcStride
-		line := src[offset : offset+rowBytes]
-		row := dst[start : start+2*rowBytes]
-		next := dst[start+stride : start+stride+2*rowBytes]
-		i := 0
-		for ; i <= len(line)-groupBytes; i += groupBytes {
-			a := binary.LittleEndian.Uint64(line[i:])
-			b := binary.LittleEndian.Uint64(line[i+pairBytes:])
-			if (a|b)&alphaMask == 0 {
-				continue
-			}
-			c.state.dirty = true
-			pos := 2 * i
-			// Bound both spans once for all four potential writes.
-			end := pos + 2*groupBytes
-			top := row[pos:end:end]
-			bottom := next[pos:end:end]
-			putPixel2x(top, bottom, 0, uint32(a))
-			putPixel2x(top, bottom, pairBytes, uint32(a>>32))
-			putPixel2x(top, bottom, 2*pairBytes, uint32(b))
-			putPixel2x(top, bottom, 3*pairBytes, uint32(b>>32))
-		}
-		for ; i <= len(line)-pixelBytes; i += pixelBytes {
-			if putPixel2x(row, next, 2*i, binary.LittleEndian.Uint32(line[i:])) {
-				c.state.dirty = true
-			}
-		}
-		start += 2 * stride
-	}
-}
-
-// putPixel2x duplicates a nontransparent RGBA pixel across both rows and
-// reports whether it wrote anything.
-func putPixel2x(top, bottom []byte, offset int, pixel uint32) bool {
-	if pixel>>(8*alphaOffset) == 0 {
-		return false
-	}
-	pair := pixelPair(pixel)
-	binary.LittleEndian.PutUint64(top[offset:], pair)
-	binary.LittleEndian.PutUint64(bottom[offset:], pair)
-	return true
-}
-
-func pixelPair(pixel uint32) uint64 {
-	return uint64(pixel) | uint64(pixel)<<32
-}
-
-// drawPixelsInBounds writes small, fully visible cells directly into RGBA
-// rows. Explicit byte order keeps the pixel layout independent of the CPU.
-func (c *Canvas) drawPixelsInBounds(x, y, width, height int, src []byte, srcStride, scale int, flip Flip) {
-	dst, stride := c.pixels.Pix, c.pixels.Stride
-	start := c.pixels.PixOffset(x, y)
-	xScale, rowStep := scale, stride*scale
-	// Read the sheet forwards and reverse the destination cell order.
-	if flip&FlipHorizontal != 0 {
-		start += (width - 1) * scale * pixelBytes
-		xScale = -scale
-	}
-	if flip&FlipVertical != 0 {
-		start += (height - 1) * rowStep
-		rowStep = -rowStep
-	}
-	rowBytes := width * pixelBytes
-	for rowIndex := range height {
-		offset := rowIndex * srcStride
-		line := src[offset : offset+rowBytes]
-		if scale == 1 {
-			pos := start
-			for j := 0; j <= len(line)-pixelBytes; j, pos = j+pixelBytes, pos+xScale*pixelBytes {
-				if line[j+alphaOffset] == 0 {
-					continue
-				}
-				c.state.dirty = true
-				binary.LittleEndian.PutUint32(dst[pos:], binary.LittleEndian.Uint32(line[j:]))
-			}
-			start += rowStep
-			continue
-		}
-		for j := 0; j <= len(line)-pixelBytes; j += pixelBytes {
-			if line[j+alphaOffset] == 0 {
-				continue
-			}
-			c.state.dirty = true
-			pixel := binary.LittleEndian.Uint32(line[j:])
-			pos := start + j*xScale
-			pair := pixelPair(pixel)
-			if scale == 2 {
-				binary.LittleEndian.PutUint64(dst[pos:], pair)
-				binary.LittleEndian.PutUint64(dst[pos+stride:], pair)
-				continue
-			}
-			// At 3× the pairs overlap on the middle pixel. At 4× they abut.
-			for range scale {
-				binary.LittleEndian.PutUint64(dst[pos:], pair)
-				binary.LittleEndian.PutUint64(dst[pos+(scale-2)*pixelBytes:], pair)
-				pos += stride
-			}
-		}
-		start += rowStep
-	}
-}
-
-// Skip whole cells before the canvas. Unsigned distance also covers MinInt.
-// The first remaining cell may straddle zero, so retain its signed offset.
-func spriteStart(origin, scale, cells int) (int, int) {
-	if origin >= 0 {
-		return 0, origin
-	}
-	skip := -uint(origin) / uint(scale)
-	return int(min(skip, uint(cells))), origin % scale
-}
-
-// A negative start can safely advance by any positive scale. For positive
-// starts, bound the step before adding to avoid overflowing at MaxInt.
-func spriteEnd(start, scale, limit int) int {
-	if start >= 0 && scale >= limit-start {
-		return limit
-	}
-	return min(start+scale, limit)
 }
