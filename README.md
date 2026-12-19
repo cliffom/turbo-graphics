@@ -5,6 +5,12 @@ animate it at a fixed rate, and control it with a keyboard, mouse or
 gamepad. Turbo Graphics opens its own window and works independently of
 [Turbo Go](https://github.com/cliffom/turbo-go).
 
+[Turbo Graphics v0.11.0](https://github.com/cliffom/turbo-graphics/releases/tag/v0.11.0)
+adds [RGBA frame capture](docs/USER_GUIDE.md#capture-a-frame) with
+`Canvas.ReadPixels` and an optional [window frame limit](docs/USER_GUIDE.md#limit-window-work)
+with `WindowOptions.MaxFPS`. It also speeds up fully visible 4× sprite
+and canvas draws.
+
 ![Overlapping cyan and magenta rings on a black canvas](docs/assets/turbo-graphics.png)
 
 ## Try the examples
@@ -30,7 +36,7 @@ With Go 1.27.5 or later, create a project and install Turbo Graphics.
 ```sh
 mkdir first-drawing && cd first-drawing
 go mod init drawing
-go get github.com/cliffom/turbo-graphics@v0.10.0
+go get github.com/cliffom/turbo-graphics@v0.11.0
 ```
 
 Save this as `main.go`. The package name is `graphics`.
@@ -78,14 +84,24 @@ The extracted history retains the original authors and messages. Earlier
 versions remain under `github.com/cliffom/turbo-go/graphics`.
 
 Existing Turbo Go projects can keep their imports and vendored dependencies.
-To migrate, work in a copy of your project. Change all imports of
-`github.com/cliffom/turbo-go/graphics` to `github.com/cliffom/turbo-graphics`
-in your source. Keep calls such as `graphics.New` unchanged. If you added
-a local replacement for the standalone module, remove it with
-`go mod edit -dropreplace github.com/cliffom/turbo-graphics`.
+To use the standalone release, follow the upgrade steps below.
+
+## Upgrade an existing project
+
+Work in a copy of your project. If your source still imports
+`github.com/cliffom/turbo-go/graphics`, change that path to
+`github.com/cliffom/turbo-graphics`. Keep calls such as `graphics.New`
+unchanged. If you added a local replacement for the standalone module,
+remove it with `go mod edit -dropreplace github.com/cliffom/turbo-graphics`.
+
+If you set `graphics.WindowOptions` by position, switch to
+[named fields](docs/USER_GUIDE.md#pixel-art-windows). You can omit the
+new `MaxFPS` field to keep the previous window pacing.
+
+Run these commands from your project directory.
 
 ```sh
-go get github.com/cliffom/turbo-graphics@v0.10.0
+go get github.com/cliffom/turbo-graphics@v0.11.0
 go mod tidy
 ```
 
