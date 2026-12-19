@@ -1,0 +1,99 @@
+# Turbo Graphics
+
+Draw with pixels, shapes and text in Go. Turn a drawing into a sprite,
+animate it at a fixed rate, and control it with a keyboard, mouse or
+gamepad. Turbo Graphics opens its own window and works independently of
+[Turbo Go](https://github.com/cliffom/turbo-go).
+
+![Overlapping cyan and magenta rings on a black canvas](docs/assets/turbo-graphics.png)
+
+## Try the examples
+
+With Go 1.27.5 or later on an Apple Silicon Mac, run these commands from
+this checkout. The first build may download dependencies. Press **Esc**
+in each window to close it.
+
+```sh
+go run ./examples/circles
+go run ./examples/paint
+go run ./examples/bricks
+```
+
+In Paint, drag to draw and press Space to change color. In Brick Breaker,
+press Space to serve and use the arrow keys to move. See all
+[11 examples](docs/USER_GUIDE.md#graphics-examples).
+
+## First drawing
+
+To use this checkout before the first standalone release, start at the
+repository root and create a separate project. The replacement applies
+only to that project.
+
+```sh
+library="$PWD"
+mkdir ../first-drawing && cd ../first-drawing
+go mod init drawing
+go mod edit -replace "github.com/cliffom/turbo-graphics=$library"
+```
+
+Save this as `main.go`. The package name is `graphics`.
+
+```go
+package main
+
+import (
+	"log"
+
+	graphics "github.com/cliffom/turbo-graphics"
+)
+
+func main() {
+	screen, err := graphics.New(640, 480)
+	if err != nil {
+		log.Fatal(err)
+	}
+	screen.Circle(320, 240, 100, graphics.Yellow)
+	if err := screen.Show(); err != nil {
+		log.Fatal(err)
+	}
+}
+```
+
+Run `go mod tidy` and `go run .`. Close the yellow circle with **Esc**.
+To draw the picture above, replace the `screen.Circle` line with this loop.
+
+```go
+for r := 10; r <= 200; r += 10 {
+	screen.Circle(220, 240, r, graphics.LightCyan)
+	screen.Circle(420, 240, r, graphics.LightMagenta)
+}
+```
+
+Explore [sprites and layers](docs/USER_GUIDE.md#pixel-sprites),
+[animation and input](docs/USER_GUIDE.md#animate-a-drawing) and
+[fixed-rate animation](docs/USER_GUIDE.md#fixed-rate-animation).
+Run `go doc -all github.com/cliffom/turbo-graphics` for the API.
+
+## Moving from Turbo Go
+
+This repository starts from [Turbo Graphics v0.8.0](https://github.com/cliffom/turbo-go/tree/8a32f883240bf4e646be26063ce5bb982bfd7e49/graphics).
+The extracted history retains the original authors and messages. Earlier
+versions remain under `github.com/cliffom/turbo-go/graphics`.
+
+Existing Turbo Go projects can keep their imports and vendored dependencies.
+To try the new module, work in a copy of your project. Change all imports
+of `github.com/cliffom/turbo-go/graphics` to `github.com/cliffom/turbo-graphics`
+in your source. Keep calls such as `graphics.New` unchanged. Use the local
+replacement above with the absolute path to this checkout, then run
+`go mod tidy`. If the project uses vendoring, save any changes under
+`vendor/` elsewhere before running `go mod vendor`. Run `go test ./...`
+and `go build ./...`. Keep the local replacement out of shared projects.
+
+## Contributing
+
+See the [contribution guide](docs/CONTRIBUTING.md) for checks, benchmarks
+and native window tests.
+
+Turbo Graphics uses the [MIT License](LICENSE). The bitmap face comes from
+[Go's basicfont.Face7x13](https://pkg.go.dev/golang.org/x/image/font/basicfont),
+derived from the public domain X11 misc-fixed font.

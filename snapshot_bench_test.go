@@ -3,7 +3,7 @@ package graphics_test
 import (
 	"testing"
 
-	"github.com/cliffom/turbo-go/graphics"
+	graphics "github.com/cliffom/turbo-graphics"
 )
 
 // Each operation handles one image. Build includes a fresh artwork canvas,

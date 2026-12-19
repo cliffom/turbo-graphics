@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/cliffom/turbo-go/graphics"
+	graphics "github.com/cliffom/turbo-graphics"
 )
 
 const (

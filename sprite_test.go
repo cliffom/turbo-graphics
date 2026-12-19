@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/cliffom/turbo-go/graphics"
+	graphics "github.com/cliffom/turbo-graphics"
 )
 
 func sprite(t testing.TB, rows []string, palette map[rune]graphics.Color) *graphics.Sprite {

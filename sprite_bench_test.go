@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/cliffom/turbo-go/graphics"
+	graphics "github.com/cliffom/turbo-graphics"
 )
 
 // One operation draws four rows of nine 13×9 sprites, as in Space Gophers.

@@ -3,7 +3,7 @@ package graphics_test
 import (
 	"fmt"
 
-	"github.com/cliffom/turbo-go/graphics"
+	graphics "github.com/cliffom/turbo-graphics"
 )
 
 // Build the creature once, before main runs.

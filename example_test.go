@@ -3,7 +3,7 @@ package graphics_test
 import (
 	"log"
 
-	"github.com/cliffom/turbo-go/graphics"
+	graphics "github.com/cliffom/turbo-graphics"
 )
 
 // Run this example from main. Escape closes the window.

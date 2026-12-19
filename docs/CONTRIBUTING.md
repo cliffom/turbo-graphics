@@ -1,0 +1,105 @@
+# Contributing to Turbo Graphics
+
+Start with [the examples](USER_GUIDE.md#graphics-examples) and use the Go
+version in [go.mod](../go.mod). Run these checks from the repository root.
+
+```sh
+make fmt
+git diff
+make check
+make integration
+git diff --check
+```
+
+`make check` verifies module metadata, vets and lints the code, runs tests
+under the race detector and builds all packages with cgo disabled.
+`make integration` copies the examples into a temporary consumer module.
+Only that module uses a local replacement. It vendors the library and its
+dependencies, then builds offline with an empty module cache. Neither
+target requires a desktop. Use the native checks below for window changes.
+
+Keep the canvas independent of the window backend. Confine Ebitengine
+to the window and input adapters and their tests. Exercise public APIs
+from package `graphics_test` and keep gallery programs self-contained in
+`examples/<name>/main.go` so a project can copy one file. Cover clipping,
+invalid input and cancellation where applicable. Name shared limits and
+reuse existing identifiers. Update the guide alongside public API changes.
+
+## Releases
+
+The module lives at the repository root. Use a root version tag such as
+`vX.Y.Z` for an authorized release. Historical `graphics/v...` tags
+belong to Turbo Go. Verify the new version from a fresh consumer through
+the public Go proxy before updating the IDE's starter pin and checksums.
+Turbo Go owns the offline bundle, menu entries and debugger walkthroughs.
+
+## Gamepad checks
+
+Run `go test -run Gamepad -bench Gamepad -benchmem`.
+The headless benchmark compares keyboard and mouse input with discovery
+skipped, no connected devices and a supplied standard controller sample.
+The supplied sample measures selection and filtering only. Measure native
+polling separately inside a focused `Animate` callback with a mapped pad.
+
+For a physical check, try the [gamepad example](USER_GUIDE.md#use-a-gamepad)
+with the controller already connected and again after plugging it in.
+Hold the stick to one side and the bottom face button down. Switch windows
+and back, then repeat with a disconnect and reconnect. Check for a single
+release, no movement or color change on return and a fresh response after
+releasing and recentering. Check keyboard input throughout. Record the
+controller, OS and any delays. On macOS, compare a short Back/Select tap
+with Start before and after reconnecting. `TestGamepadBackGesture` checks
+the gesture preference on a controller snapshot. Only the physical check
+can confirm delivery timing.
+
+## Standalone window checks
+
+On an Apple Silicon Mac with a desktop, run these commands from the repository root.
+
+```sh
+export GOWORK=off
+TGO_TEST_GRAPHICS_WINDOW=1 CGO_ENABLED=0 go test -count=1 .
+CGO_ENABLED=0 go run ./examples/circles
+CGO_ENABLED=0 go run -gcflags='all=-N -l' ./examples/circles
+CGO_ENABLED=0 go run ./examples/bounce
+CGO_ENABLED=0 go run ./examples/paint
+```
+
+The native test compares every byte of the rendered image with the canvas
+across static, idle and moving frames, writes through a canvas copy and
+texture recreation. It also compares a 384×216 checkerboard presented
+at 2× and 3× with `DrawCanvas`, including the margins at 1280×720.
+Repeat with `TGO_TEST_GRAPHICS_WINDOW=1 go test -race -count=1 .`.
+Ordinary tests count texture creations and uploads without opening a window.
+Try the [window options](USER_GUIDE.md#pixel-art-windows) with Show and
+Animate in separate processes on Retina. Try the
+[fixed-rate example](USER_GUIDE.md#fixed-rate-animation) with the local module
+too. Check the requested opening size against 80% of the display. Compare
+`go test -run Fixed -bench FixedAnimation -benchmem` with a native run.
+The benchmark uses synthetic timestamps and excludes the window and device
+polling. Record physical controller latency separately. Switch away while
+holding a control and verify one interruption on return, with no catch-up
+burst. Check the Unicode title and
+the default title in circles. Resize through 3×, 2×, below 1× and back.
+Check the four corners and click just outside each edge in the margins.
+For the two circles commands, check that ten rings remain circular after
+covering the window and switching focus. Exit once with Esc and once with
+the close button.
+For a startup failure, set `EBITENGINE_GRAPHICS_LIBRARY=invalid` on a single
+run and confirm a nonzero exit with a graphics error.
+
+Check that the ball bounces without trails, pauses in the background and
+resumes without a burst. In Paint, hold an arrow, tap Space to change ink,
+drag with the left button and clear with C. Resize to add margins. Check
+the corners and margins at normal and Retina scale. Switch to the terminal
+mid-drag, type, press Esc and return. Check for stray strokes or stuck
+keys. Test Esc and window close in the drawing. Keep physical observations separate from deterministic tests.
+
+For sprite changes, run the following benchmark from the repository root. Each
+SpriteRow operation scrolls a row of tiles across a 384-pixel canvas.
+Compare whole and flipped sprites with regions at the same scale.
+Check for zero allocations on every draw path.
+
+```sh
+go test -run '^$' -bench 'SpriteBatch|SpriteCoverage|SpriteRow|SpriteStrip' -benchmem -count=5 .
+```

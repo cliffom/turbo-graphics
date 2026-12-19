@@ -3,7 +3,7 @@ package graphics_test
 import (
 	"testing"
 
-	"github.com/cliffom/turbo-go/graphics"
+	graphics "github.com/cliffom/turbo-graphics"
 )
 
 // Use the same canvas as BenchmarkFillRectangle and the Gotris replay.

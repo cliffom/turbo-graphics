@@ -5,7 +5,7 @@ import (
 	"math"
 	"testing"
 
-	"github.com/cliffom/turbo-go/graphics"
+	graphics "github.com/cliffom/turbo-graphics"
 )
 
 func Example() {

@@ -1,0 +1,463 @@
+# Drawing with Turbo Graphics
+
+Start with the [first drawing](../README.md#first-drawing). Try each change
+in that program, or run one of the [examples](#graphics-examples) from
+the repository root. Press **Esc** in the drawing to close it.
+
+## Draw on a canvas
+
+To draw your own picture, replace the first drawing's `screen.Circle` line with these calls.
+
+```go
+screen.Clear(graphics.Blue)
+screen.Circle(320, 240, 100, graphics.Yellow)
+screen.FloodFill(320, 240, graphics.RGB(40, 120, 160))
+screen.Text(270, 234, "Hello, Graphics!", graphics.White)
+```
+
+`graphics.New(640, 480)` returns a black canvas and an error to check.
+Each dimension must be between 1 and `graphics.MaxDimension` (4096).
+On this canvas, (0, 0) is the top left and (639, 479) is the bottom right.
+Drawing clips at the edges. Rectangle corners and line endpoints are inclusive.
+Negative radii have no effect. Text uses 7×13 cells for printable ASCII
+with a replacement glyph for other characters.
+
+Draw the whole picture before calling `screen.Show()` from `main`. It returns
+nil on close and reports startup failures as errors. Each process gets one
+display attempt, even if it fails. In a new project, run
+`go doc -all github.com/cliffom/turbo-graphics` for the palette,
+drawing methods and coordinate limits.
+
+## Pixel sprites
+
+Choose **Pixel Sprites** in the [graphics examples](#graphics-examples)
+to see one creature in two colors over a checkerboard. The program builds
+one sprite per palette with `graphics.MustNewSprite` and draws each at
+1×, 2×, 4× and 8×.
+
+For artwork built into your program, declare a sprite once above
+`func main()` in the [standalone program](../README.md#first-drawing).
+Go builds it at startup.
+
+```go
+var creature = graphics.MustNewSprite([]string{
+    "  GGG  ",
+    " GGGGG ",
+    " GWGWG ",
+    " GGGGG ",
+    " G   G ",
+}, map[rune]graphics.Color{
+    'G': graphics.LightGreen,
+    'W': graphics.White,
+})
+```
+
+Replace the circle inside `main` with these two calls.
+
+```go
+screen.DrawSprite(100, 80, creature, 1)
+screen.DrawSprite(140, 80, creature, 4)
+```
+
+Each rune counts as one cell, even a symbol like `█`. An ordinary space
+leaves the background alone. Every other rune needs a palette color,
+which can include black. The sprite keeps its own copy of the colors.
+`creature.Width()` and `creature.Height()` give the original 7×5 size,
+including transparent margins.
+
+The first two arguments place the top-left corner. At scale 4 each cell
+covers a 4×4 square. Drawing clips at the canvas edges. A nonpositive
+scale, nil sprite or zero-value sprite draws nothing.
+
+Change a `G` to a `W` or change a palette color and run again. Then add a space to
+the beginning of every row. How far does each creature move at its scale?
+
+### Handling artwork errors
+
+`MustNewSprite` panics if the artwork or palette is invalid. Use it when
+a mistake in the artwork is a bug in your program. For rows loaded from
+a file or supplied by a player, use `NewSprite`
+so you can report the error and let the player try again.
+
+```go
+func drawCreature(screen *graphics.Canvas, rows []string, palette map[rune]graphics.Color) {
+    sprite, err := graphics.NewSprite(rows, palette)
+    if err != nil {
+        log.Print(err)
+        return
+    }
+    screen.DrawSprite(100, 80, sprite, 4)
+}
+```
+
+Both constructors require equal row lengths and dimensions from 1 through
+`graphics.MaxDimension`. Missing colors and a palette entry for space are
+also errors. Row and column numbers start at one.
+
+## Flip a pose and select a frame
+
+Build one right-facing pose before animation starts. The space at the
+left counts toward its width.
+
+```go
+pose := graphics.MustNewSprite([]string{
+    " YY ",
+    " YYY",
+    " Y  ",
+}, map[rune]graphics.Color{'Y': graphics.Yellow})
+facing := graphics.FlipNone
+```
+
+In the frame callback, keep the last direction when neither arrow is held.
+
+```go
+if in.KeyDown(graphics.KeyLeft) {
+    facing = graphics.FlipHorizontal
+} else if in.KeyDown(graphics.KeyRight) {
+    facing = graphics.FlipNone
+}
+screen.Clear(graphics.Blue)
+screen.DrawSpriteFlipped(80, 60, pose, 3, facing)
+return true
+```
+
+The pose turns within the same 12×9 box. Its transparent margins turn
+with it. Use `graphics.FlipVertical` to turn it upside down or
+`graphics.FlipHorizontal | graphics.FlipVertical` to do both.
+
+For a sheet of three 16×16 walking poses in a row, import `"image"`
+and select the middle pose. Use either a sprite made from text or a
+snapshot from `art.Sprite()`.
+
+```go
+frame := image.Rect(16, 0, 32, 16)
+screen.DrawSpriteRegion(80, 60, sheet, frame, 3, facing)
+```
+
+The source starts at (16, 0) and ends just before (32, 16). Only columns
+16 through 31 turn and scale. Neither method changes or copies the sprite.
+Transparent pixels preserve the background and drawing clips at the canvas
+edges. An empty rectangle, any part outside the sheet, a nil or empty
+sprite, or a scale of zero or less draws nothing.
+
+## Drawing sprites
+
+Choose **Drawing Sprites** in the [graphics examples](#graphics-examples).
+The checkerboard shows through the hollow tiles in the top row.
+The bottom row uses a second snapshot with the centers filled.
+
+Use a small canvas for the artwork. Here the first snapshot keeps its
+hollow center even though both rows are drawn after the fill.
+
+```go
+art, err := graphics.New(16, 16)
+if err != nil {
+    log.Fatal(err)
+}
+art.ClearTransparent()
+art.Rectangle(1, 1, 14, 14, graphics.Black)
+outline := art.Sprite()
+
+art.FillRectangle(2, 2, 13, 13, graphics.Yellow)
+tile := art.Sprite()
+
+screen.Clear(graphics.LightBlue)
+for column, scale := range []int{1, 2, 4, 8} {
+    screen.DrawSprite(16+column*160, 16, outline, scale)
+    screen.DrawSprite(16+column*160, 176, tile, scale)
+}
+```
+
+Change the outline color before the first `Sprite()` and run again.
+Which copies change if you edit only the fill color instead?
+
+- `New` and `Clear(graphics.Black)` give you opaque black. Use
+  `ClearTransparent()` to start with empty space or reuse the canvas for
+  another pose. Every ink color draws opaque pixels. You can draw a sprite
+  into the artwork too. Its gaps leave the pixels underneath untouched.
+- `GetPixel` returns black for transparent pixels, opaque black and
+  coordinates outside the canvas. Transparent pixels look black in the
+  window. `FloodFill` distinguishes transparent areas from black ones.
+- `Sprite()` copies the whole canvas, including margins and holes. Each
+  copy keeps four bytes per pixel, even for gaps. A 16×16 tile needs
+  1 KiB of pixels. Save the result and call `DrawSprite` each frame.
+  Take another snapshot when you need a different picture.
+
+## Drawing Layers
+
+Choose **Drawing Layers** in the [graphics examples](#graphics-examples).
+
+Watch the bee cross the garden. The yellow flower on the left is a
+snapshot. The other three flowers come from one small canvas, drawn at
+three sizes. Every 90 frames the program changes the petals on that
+canvas. The bee moves every frame.
+
+Try the same idea with two circles on a screen you created with `New`.
+
+```go
+art, err := graphics.New(32, 32)
+if err != nil {
+    log.Fatal(err)
+}
+art.ClearTransparent()
+art.FillCircle(16, 16, 12, graphics.Yellow)
+original := art.Sprite()
+
+art.FillCircle(16, 16, 6, graphics.Red)
+screen.DrawSprite(20, 20, original, 2)
+screen.DrawCanvas(120, 20, art, 2)
+```
+
+Change the drawing after `original := art.Sprite()`. Which picture changes
+when you run the program?
+
+- Use `Sprite()` to keep an earlier picture. Use `DrawCanvas` when you only
+  need the latest picture. Keep the small canvas and redraw it when the
+  scene changes. Drawing it reads its pixels immediately without making a
+  snapshot. Later edits leave pictures already on the screen alone.
+- Both calls put the top left at `(x, y)`, including transparent margins.
+  Each opaque pixel becomes a square with sides of length `scale`. Black
+  draws black. Gaps preserve the background, even if it is transparent.
+  The screen clips the edges. A nil source or nonpositive scale draws nothing.
+- Drawing a canvas onto itself does nothing. A copy like `alias := *art`
+  still shares its pixels. To copy a picture within the same canvas, use
+  `art.DrawSprite(x, y, art.Sprite(), 1)`. Draw from one goroutine.
+
+## Animate a drawing
+
+In the [first drawing](../README.md#first-drawing), keep the call to `graphics.New(640, 480)` and
+its error check. Replace the circle and the call to `Show` with this code.
+Hold an arrow to move the ball. Press Space to change its color.
+
+```go
+x, y := 320, 240
+ink := graphics.Yellow
+err = screen.Animate(func(in graphics.Input) bool {
+    if in.KeyDown(graphics.KeyLeft)  { x = max(16, x-3) }
+    if in.KeyDown(graphics.KeyRight) { x = min(623, x+3) }
+    if in.KeyDown(graphics.KeyUp)    { y = max(16, y-3) }
+    if in.KeyDown(graphics.KeyDown)  { y = min(463, y+3) }
+    if in.KeyPressed(graphics.KeySpace) {
+        if ink == graphics.Yellow {
+            ink = graphics.LightCyan
+        } else {
+            ink = graphics.Yellow
+        }
+    }
+    screen.Clear(graphics.Black)
+    screen.FillCircle(x, y, 16, ink)
+    return true
+})
+if err != nil {
+    log.Fatal(err)
+}
+```
+
+Each focused display frame calls your function once. The rate depends on
+the display and the time you spend drawing. Keep the function short and
+draw only there. Returning `true` shows the complete frame. If nothing
+changed, you can return `true` without drawing. The previous picture stays
+visible and you keep receiving input. Remove `Clear` to leave a trail.
+Return `false` to close without showing another frame.
+For example, replace `return true` with `return !in.KeyPressed(graphics.KeyEnter)`.
+Run again to start over. Call one display method per program.
+
+`KeyDown` includes the first frame of a press. `KeyPressed` and `KeyReleased`
+are true for one frame each. Keys include the arrows, A–Z, 0–9, Space,
+Enter, left and right Shift, Tab and Backspace. Several changes in one
+frame are combined. Releasing and immediately pressing again can set both
+`KeyReleased` and `KeyPressed` in the same frame.
+
+For a paintbrush, replace the callback body with these lines.
+
+```go
+mx, my, inside := in.MousePosition()
+if inside && in.MouseDown(graphics.MouseLeft) {
+    screen.FillCircle(mx, my, 3, graphics.LightCyan)
+}
+return true
+```
+
+Remove the now unused `x, y` and `ink` declarations too. The mouse uses
+canvas pixels even on Retina displays. The four corner pixels count as
+inside. Outside the drawing, including any margins, `MousePosition` returns
+`0, 0, false`. A drag can continue outside until release. A press starting
+outside is ignored. Use `MousePressed` and `MouseReleased` for transitions
+with `MouseLeft`, `MouseMiddle` or `MouseRight`.
+
+Switching to the terminal pauses animation. Returning resumes without
+catching up. Held controls report a release on return. Release and press
+again to use them. **Esc** closes the focused graphics window.
+
+## Pixel art windows
+
+Draw directly on a 384×216 canvas
+and let the window enlarge it. Replace the call to `Show` with this code.
+
+```go
+options := graphics.WindowOptions{
+    Title:        "Emberfall — Mosswood Pass",
+    InitialScale: 3,
+    IntegerScale: true,
+}
+if err := screen.ShowWithOptions(options); err != nil {
+    log.Fatal(err)
+}
+```
+
+For animation, call `screen.AnimateWithOptions(next, options)` instead,
+where `next` is your usual frame callback. An empty title keeps
+**Turbo Graphics**. The options apply only to this window. Leave
+`IntegerScale` off for the usual smooth fit as the window changes size.
+
+*`InitialScale` selects the opening size.* Here 3 requests a 1152×648
+window in points, including on Retina displays. Zero and 1 both request
+384×216. A negative value returns an error. Large requests shrink to fit
+within 80% of the display. With `IntegerScale` on, a 1280×800 display
+allows 2× (768×432). With it off, the window can use 1024×576.
+
+*`IntegerScale` controls how the canvas fits the window.* You can use
+either option alone. Resize to 1280×720 with integer fitting on. The
+largest whole scale is 3×, leaving black margins of 64 points on each
+side and 36 above and below. Enlarge the window further and the picture
+can grow past 3×. Below 1× both settings shrink the picture proportionally
+to keep it all visible. Drawing, snapshots and mouse positions stay in
+384×216 canvas pixels. The pointer counts as outside in the margins.
+
+## Fixed-rate animation
+
+Use `Animate` or `AnimateWithOptions` for one callback per focused
+display frame. Use `AnimateFixed` when a game should advance at the same
+speed on different displays.
+
+Replace the body of `main` in the [standalone program](../README.md#first-drawing)
+with this code. The ball moves 60 canvas pixels per second. Tap Space to
+reverse direction.
+
+```go
+screen, err := graphics.New(320, 180)
+if err != nil {
+    log.Fatal(err)
+}
+x, dx := 160, 1
+update := func(in graphics.Input) bool {
+    if in.KeyPressed(graphics.KeySpace) {
+        dx = -dx
+    }
+    if x+dx < 8 || x+dx > 311 {
+        dx = -dx
+    }
+    x += dx
+    return true
+}
+draw := func() {
+    screen.Clear(graphics.Blue)
+    screen.FillCircle(x, 90, 8, graphics.Yellow)
+}
+draw()
+options := graphics.WindowOptions{InitialScale: 3, IntegerScale: true}
+if err := screen.AnimateFixed(60, update, draw, options); err != nil {
+    log.Fatal(err)
+}
+```
+
+- **Update** game state, input and sounds once per tick. Both callbacks
+  are required. Choose 1 through 240 ticks per second. Other rates return
+  an error. Return `false` from `update` to skip the rest of the batch and
+  close immediately. **Esc** and the close button also work between ticks.
+- **Draw** the initial picture before starting. The first focused frame
+  starts the clock. At 60 ticks per second a steady 30 Hz display runs
+  two updates per frame and draws once. At 120 Hz, every other frame
+  needs no update or draw. Fractional time carries forward. If the scene
+  looks the same, leave the canvas untouched in `draw` to reuse its pixels
+  without another upload.
+- **Read input** on each tick. The first tick of a batch gets presses and
+  releases observed since the last tick. A short tap can set both while
+  `Down` is false. Use `pad.Pressed(graphics.ButtonSouth)` to jump once
+  and `pad.Down(graphics.ButtonSouth)` to keep rising. For both quick
+  taps and continuous fire, use `Pressed` **or** `Down`. Later ticks in
+  that batch keep the latest held controls, mouse position and axes.
+  Repeated transitions coalesce. A tap entirely between display samples
+  can go unseen.
+- **Handle interruptions** in the game. A slow frame catches up at most
+  250 ms of simulation (15 ticks at 60 Hz). After a longer gap or a
+  return to focus, the clock discards the backlog and pending actions.
+  One immediate update reports `in.Interrupted()`. Previously held
+  controls report a release. Release buttons and recenter sticks before
+  using them again. The requested rate cannot guarantee evenly spaced
+  callbacks or make up lost time after an interruption.
+- **Check for disconnects** with `in.Gamepad().Disconnected()`. It reports
+  an observed loss once, even if `Connected()` is already true again.
+  For example, pause only if a battle is active and either signal is true.
+  Leave a paused game paused and let a demo continue.
+
+## Use a gamepad
+
+Both animation modes support one standard gamepad.
+Try these changes in [Animate a drawing](#animate-a-drawing).
+Replace the two horizontal movement checks with
+
+```go
+pad := in.Gamepad()
+axis, _ := pad.LeftStick()
+if in.KeyDown(graphics.KeyLeft) || pad.Down(graphics.ButtonDPadLeft) || axis < -0.35 {
+    x = max(16, x-3)
+}
+if in.KeyDown(graphics.KeyRight) || pad.Down(graphics.ButtonDPadRight) || axis > 0.35 {
+    x = min(623, x+3)
+}
+```
+
+Change the color test to
+`if in.KeyPressed(graphics.KeySpace) || pad.Pressed(graphics.ButtonSouth) {`.
+Hold a direction to move continuously. Tap the bottom face button to change
+color once. The keyboard and mouse still work in the same frame.
+
+- `Down` reports the latest held state. `Pressed` and `Released` each last one
+  callback. For a variable-height jump, start on `Pressed` and use `Down`
+  to keep rising. [Fixed-rate animation](#fixed-rate-animation) saves a
+  press for the first tick that can use it.
+- Face buttons use positions (`ButtonSouth`, `ButtonEast`, `ButtonWest`,
+  `ButtonNorth`). The D-pad, shoulders, stick clicks, triggers, Back, Start
+  and Guide depend on the controller and OS. On macOS, Turbo Graphics asks
+  for immediate Back/Select (`ButtonBack`) input on connected controllers.
+  This can disable system shortcuts tied to that button during play.
+  Start and other buttons keep their normal system gestures.
+- `LeftStick()` and `RightStick()` return X and Y from −1 to 1. Right and
+  down are positive. Center is (0, 0). The example ignores horizontal drift
+  within ±0.35. Choose your own dead zone. `Triggers()` returns left and
+  right pressure from 0 (released) to 1 (fully pressed). Digital triggers
+  can give just 0 and 1.
+
+`pad.Connected()` reports whether a standard controller is selected.
+The first mapped controller found at launch or during play keeps control
+until it disconnects or loses its mapping. On loss, held buttons report
+one release and axes and triggers return to zero. There is at least one
+disconnected display sample before another controller takes over. With
+no controller, all readings stay neutral after the release.
+
+On connection or return to the window, the first sample has neutral gamepad
+input and reports any releases from losing focus. Release held buttons
+and recenter each deflected stick before using it again. To allow for
+drift, a stick within 0.15 of center counts as centered and a released
+trigger at or below 0.05 counts as at rest. These thresholds apply only
+when resuming input.
+
+## Graphics examples
+
+Run `go run ./examples/circles` from the repository root. Substitute any
+directory below for `circles`. Each program has its own `main.go`.
+
+| Source | Example | What to try |
+| --- | --- | --- |
+| [`circles`](../examples/circles/main.go) | Hello Graphics | Draw ten rings. Swap `Yellow` for `LightCyan`. |
+| [`palette`](../examples/palette/main.go) | Color Palette | Compare the 16 VGA colors. Change `gap` between swatches. |
+| [`lines`](../examples/lines/main.go) | Random Lines | Run twice to see a new pattern. Double `count`. |
+| [`mandelbrot`](../examples/mandelbrot/main.go) | Mandelbrot | Increase `limit` to see more detail along the fractal boundary. |
+| [`bounce`](../examples/bounce/main.go) | Bouncing Ball | Increase `dx` to move faster between the side walls. |
+| [`starfield`](../examples/starfield/main.go) | Starfield | Increase `speed` to fly faster through the stars. |
+| [`paint`](../examples/paint/main.go) | Paint | Drag with the left button or hold arrows. Space changes color and C clears. Increase the radius in `FillCircle`. |
+| [`bricks`](../examples/bricks/main.go) | Brick Breaker | Move with ←/→. Space serves or restarts after a miss or win. Increase `paddleWidth` to make catches easier. |
+| [`sprites`](../examples/sprites/main.go) | Pixel Sprites | Change a palette color. Add a space to the beginning of every row and compare the shift at 1×, 2×, 4× and 8×. |
+| [`drawsprites`](../examples/drawsprites/main.go) | Drawing Sprites | Change the outline color before the first snapshot. Then change the fill color and compare the two rows. |
+| [`layers`](../examples/layers/main.go) | [Drawing Layers](#drawing-layers) | Change `LightRed` to `LightBlue` after the snapshot. Which flowers change when you run the program? |

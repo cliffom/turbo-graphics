@@ -1,4 +1,4 @@
-module github.com/cliffom/turbo-go/graphics
+module github.com/cliffom/turbo-graphics
 
 go 1.27.5
 
