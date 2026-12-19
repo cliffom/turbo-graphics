@@ -57,6 +57,13 @@ with Start before and after reconnecting. `TestGamepadBackGesture` checks
 the gesture preference on a controller snapshot. Only the physical check
 can confirm delivery timing.
 
+## Window geometry
+
+Keep launch sizing, integer fitting and pointer conversion in
+`internal/viewport`. It uses only the standard library. Drawing and input
+must use the same view from the last layout. The window backend handles
+fractional fitting and Retina scaling.
+
 ## Standalone window checks
 
 On an Apple Silicon Mac with a desktop, run these commands from the repository root.

@@ -4,11 +4,12 @@ import (
 	"bytes"
 	"fmt"
 	"image"
-	"math"
 	"sync/atomic"
 	"testing"
 
 	"github.com/hajimehoshi/ebiten/v2"
+
+	"github.com/cliffom/turbo-graphics/internal/viewport"
 )
 
 func TestWindowOptions(t *testing.T) {
@@ -38,27 +39,7 @@ func TestWindowOptions(t *testing.T) {
 	}
 }
 
-func TestInitialScale(t *testing.T) {
-	for _, tc := range []struct {
-		width, height, scale, displayW, displayH int
-		smooth, integer                          image.Point
-	}{
-		{900, 612, 0, 1920, 1080, image.Pt(900, 612), image.Pt(900, 612)},
-		{384, 216, 1, 1920, 1080, image.Pt(384, 216), image.Pt(384, 216)},
-		{480, 360, 2, 1920, 1080, image.Pt(960, 720), image.Pt(960, 720)},
-		{384, 216, 3, 1920, 1080, image.Pt(1152, 648), image.Pt(1152, 648)},
-		{384, 216, 3, 1280, 800, image.Pt(1024, 576), image.Pt(768, 432)},
-		{384, 216, 3, 1920, 675, image.Pt(960, 540), image.Pt(768, 432)},
-		{384, 216, 3, 240, 135, image.Pt(192, 108), image.Pt(192, 108)},
-		{384, 216, math.MaxInt, 1920, 1080, image.Pt(1536, 864), image.Pt(1536, 864)},
-	} {
-		for integer, want := range map[bool]image.Point{false: tc.smooth, true: tc.integer} {
-			options := WindowOptions{InitialScale: tc.scale, IntegerScale: integer}
-			if got := options.initialSize(image.Pt(tc.width, tc.height), tc.displayW, tc.displayH); got != want {
-				t.Errorf("%+v integer=%t: got %v, want %v", tc, integer, got, want)
-			}
-		}
-	}
+func TestInvalidInitialScale(t *testing.T) {
 	c := artCanvas(t, 1, 1)
 	options := WindowOptions{InitialScale: -1}
 	if c.ShowWithOptions(options) == nil || c.AnimateWithOptions(func(Input) bool { return true }, options) == nil || displayStarted.Load() {
@@ -73,7 +54,7 @@ func TestLaunchPointer(t *testing.T) {
 		c := artCanvas(t, tc.width, tc.height)
 		var in Input
 		w := window{canvas: *c, options: WindowOptions{InitialScale: tc.scale, IntegerScale: true}, next: func(i Input) bool { in = i; return true }}
-		size := w.options.initialSize(c.pixels.Bounds().Size(), 1920, 1080)
+		size := w.initialSize(1920, 1080)
 		w.Layout(size.X, size.Y)
 		if err := w.advance(true, sample{x: float64(tc.x), y: float64(tc.y)}); err != nil {
 			t.Fatal(err)
@@ -96,17 +77,17 @@ func TestIntegerScale(t *testing.T) {
 		{1151, 647, 2, 191, 107},
 		{768, 432, 2, 0, 0},
 		{384, 300, 1, 0, 42},
-		{192, 120, fitToWindowScale, 0, 0},
-		{1280, 215, fitToWindowScale, 0, 0},
+		{192, 120, viewport.FitScale, 0, 0},
+		{1280, 215, viewport.FitScale, 0, 0},
 		{1280, 720, 3, 64, 36},
 	} {
 		width, height := w.Layout(tc.width, tc.height)
-		if w.view.scale != tc.scale || w.view.offset != image.Pt(tc.left, tc.top) {
+		if w.view.Scale != tc.scale || w.view.Offset != image.Pt(tc.left, tc.top) {
 			t.Fatalf("%+v gave %+v", tc, w.view)
 		}
 		// CursorPositionF supplies canvas coordinates on the fractional
 		// fallback and window points for whole-number presentation.
-		if tc.scale == fitToWindowScale {
+		if tc.scale == viewport.FitScale {
 			if width != 384 || height != 216 {
 				t.Fatal("fallback lost aspect fit")
 			}
