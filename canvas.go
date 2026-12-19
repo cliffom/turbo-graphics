@@ -117,6 +117,18 @@ func (c *Canvas) GetPixel(x, y int) Color {
 	return RGB(p.R, p.G, p.B)
 }
 
+// ReadPixels copies the entire canvas into dst as tightly packed RGBA bytes,
+// left to right and top to bottom. Alpha is 0 for transparent pixels and 255
+// for opaque pixels, including black. The copy is independent of later drawing.
+// ReadPixels panics before copying unless len(dst) is exactly 4*width*height.
+func (c *Canvas) ReadPixels(dst []byte) {
+	src := c.pixels.Pix
+	if len(dst) != len(src) {
+		panic(fmt.Sprintf("graphics: ReadPixels got %d bytes, want %d", len(dst), len(src)))
+	}
+	copy(dst, src)
+}
+
 // FloodFill replaces pixels connected to the seed by horizontal and
 // vertical steps of the same color. Transparent pixels form a separate
 // region from opaque black. An off-canvas seed has no effect.

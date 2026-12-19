@@ -1,6 +1,7 @@
 package graphics_test
 
 import (
+	"bytes"
 	"fmt"
 	"image"
 	"math"
@@ -100,6 +101,58 @@ func TestPaletteAndBounds(t *testing.T) {
 	}
 	pixel(t, c, -1, 0, graphics.Black)
 	pixel(t, c, 0, 2, graphics.Black)
+}
+
+func TestReadPixels(t *testing.T) {
+	c := canvas(t, 3, 2)
+	c.ClearTransparent()
+	c.Pixel(0, 0, graphics.RGB(12, 34, 56))
+	c.Pixel(2, 0, graphics.Red)
+	c.Pixel(0, 1, graphics.Green)
+	c.Pixel(1, 1, graphics.Black)
+	c.Pixel(2, 1, graphics.Blue)
+	want := []byte{
+		12, 34, 56, 255, 0, 0, 0, 0, 170, 0, 0, 255,
+		0, 170, 0, 255, 0, 0, 0, 255, 0, 0, 170, 255,
+	}
+	dst := bytes.Repeat([]byte{0xff}, len(want))
+	c.ReadPixels(dst)
+	if !bytes.Equal(dst, want) {
+		t.Fatalf("pixels = %v, want %v", dst, want)
+	}
+
+	c.Pixel(0, 0, graphics.White)
+	if !bytes.Equal(dst, want) {
+		t.Fatal("drawing changed the previous copy")
+	}
+	clear(dst)
+	c.ReadPixels(dst)
+	copy(want, []byte{255, 255, 255, 255})
+	if !bytes.Equal(dst, want) {
+		t.Fatalf("pixels after buffer reuse = %v, want %v", dst, want)
+	}
+	if n := testing.AllocsPerRun(1000, func() { c.ReadPixels(dst) }); n != 0 {
+		t.Fatalf("ReadPixels allocated %v objects, want zero", n)
+	}
+}
+
+func TestReadPixelsInvalidLength(t *testing.T) {
+	c := canvas(t, 2, 1)
+	for _, n := range []int{0, 7, 9} {
+		t.Run(fmt.Sprint(n), func(t *testing.T) {
+			dst := bytes.Repeat([]byte{42}, 9)
+			before := bytes.Clone(dst)
+			defer func() {
+				if recover() == nil {
+					t.Errorf("accepted length %d, want 8", n)
+				}
+				if !bytes.Equal(dst, before) {
+					t.Error("modified destination before panic")
+				}
+			}()
+			c.ReadPixels(dst[:n])
+		})
+	}
 }
 
 func TestShapes(t *testing.T) {

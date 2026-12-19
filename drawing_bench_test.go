@@ -1,6 +1,7 @@
 package graphics_test
 
 import (
+	"image"
 	"testing"
 
 	graphics "github.com/cliffom/turbo-graphics"
@@ -53,6 +54,31 @@ func BenchmarkPixelFrame(b *testing.B) {
 			}
 		}
 	}
+}
+
+// Capture one opaque 960×720 frame into a reusable image. GetPixel cannot
+// distinguish transparent pixels from opaque black.
+func BenchmarkReadPixels(b *testing.B) {
+	c := canvas(b, spaceWidth, spaceHeight)
+	drawPlanet(c, 1)
+	frame := image.NewRGBA(image.Rect(0, 0, spaceWidth, spaceHeight))
+	b.Run("GetPixel", func(b *testing.B) {
+		for b.Loop() {
+			for y := range spaceHeight {
+				for x := range spaceWidth {
+					ink := c.GetPixel(x, y)
+					i := frame.PixOffset(x, y)
+					frame.Pix[i], frame.Pix[i+1], frame.Pix[i+2], frame.Pix[i+3] =
+						byte(ink>>16), byte(ink>>8), byte(ink), 255
+				}
+			}
+		}
+	})
+	b.Run("ReadPixels", func(b *testing.B) {
+		for b.Loop() {
+			c.ReadPixels(frame.Pix)
+		}
+	})
 }
 
 func BenchmarkShapes(b *testing.B) {
