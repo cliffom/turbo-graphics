@@ -139,6 +139,10 @@ func mouseBit(button MouseButton) animation.Controls {
 // with no button held. Later ticks see only the latest held state and positions.
 type Input animation.Input
 
+// Read the public method's value receiver in place. Converting the whole
+// snapshot by value for each query can copy it even after inlining.
+func (in *Input) snapshot() *animation.Input { return (*animation.Input)(in) }
+
 // Convert between named snapshot types at the callback boundary. Preserve
 // nil so the loop can distinguish static windows and missing updates.
 func wrapUpdate(update func(Input) bool) func(animation.Input) bool {
@@ -151,35 +155,35 @@ func wrapUpdate(update func(Input) bool) func(animation.Input) bool {
 // Interrupted reports a return to focus or, with [Canvas.AnimateFixed],
 // a gap longer than 250 ms. It lasts one callback. The program decides
 // whether to pause play.
-func (in Input) Interrupted() bool { return animation.Input(in).Interrupted() }
+func (in Input) Interrupted() bool { return in.snapshot().Interrupted() }
 
 // KeyDown reports whether key is held in the latest sample.
-func (in Input) KeyDown(key Key) bool { return animation.Input(in).KeyDown(animation.Key(key)) }
+func (in Input) KeyDown(key Key) bool { return in.snapshot().KeyDown(animation.Key(key)) }
 
 // KeyPressed reports a press once, even if the key has since been released.
-func (in Input) KeyPressed(key Key) bool { return animation.Input(in).KeyPressed(animation.Key(key)) }
+func (in Input) KeyPressed(key Key) bool { return in.snapshot().KeyPressed(animation.Key(key)) }
 
 // KeyReleased reports a release once, including after losing focus.
-func (in Input) KeyReleased(key Key) bool { return animation.Input(in).KeyReleased(animation.Key(key)) }
+func (in Input) KeyReleased(key Key) bool { return in.snapshot().KeyReleased(animation.Key(key)) }
 
 // MousePosition returns the logical pixel under the pointer, or (0, 0, false)
 // outside the canvas, including the margins of a resized window.
-func (in Input) MousePosition() (x, y int, inside bool) { return animation.Input(in).MousePosition() }
+func (in Input) MousePosition() (x, y int, inside bool) { return in.snapshot().MousePosition() }
 
 // MouseDown reports a held button, including during a drag outside the canvas.
 // A press that starts outside the canvas is ignored until release.
 func (in Input) MouseDown(button MouseButton) bool {
-	return animation.Input(in).MouseDown(animation.MouseButton(button))
+	return in.snapshot().MouseDown(animation.MouseButton(button))
 }
 
 // MousePressed reports a button press once, even if the button is now up.
 func (in Input) MousePressed(button MouseButton) bool {
-	return animation.Input(in).MousePressed(animation.MouseButton(button))
+	return in.snapshot().MousePressed(animation.MouseButton(button))
 }
 
 // MouseReleased reports a release once, including after losing focus.
 func (in Input) MouseReleased(button MouseButton) bool {
-	return animation.Input(in).MouseReleased(animation.MouseButton(button))
+	return in.snapshot().MouseReleased(animation.MouseButton(button))
 }
 
 func readControls(static bool) animation.Sample {

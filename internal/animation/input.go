@@ -100,32 +100,32 @@ type Input struct {
 // Interrupted reports a return to focus or, with fixed-rate animation,
 // a gap longer than 250 ms. It lasts one callback. The program decides
 // whether to pause play.
-func (in Input) Interrupted() bool { return in.interrupted }
+func (in *Input) Interrupted() bool { return in.interrupted }
 
 // KeyDown reports whether key is held in the latest sample.
-func (in Input) KeyDown(key Key) bool { return in.down&KeyBit(key) != 0 }
+func (in *Input) KeyDown(key Key) bool { return in.down&KeyBit(key) != 0 }
 
 // KeyPressed reports a press once, even if the key has since been released.
-func (in Input) KeyPressed(key Key) bool { return in.pressed&KeyBit(key) != 0 }
+func (in *Input) KeyPressed(key Key) bool { return in.pressed&KeyBit(key) != 0 }
 
 // KeyReleased reports a release once, including after losing focus.
-func (in Input) KeyReleased(key Key) bool { return in.released&KeyBit(key) != 0 }
+func (in *Input) KeyReleased(key Key) bool { return in.released&KeyBit(key) != 0 }
 
 // MousePosition returns the logical pixel under the pointer, or (0, 0, false)
 // outside the canvas, including the margins of a resized window.
-func (in Input) MousePosition() (x, y int, inside bool) { return in.x, in.y, in.inside }
+func (in *Input) MousePosition() (x, y int, inside bool) { return in.x, in.y, in.inside }
 
 // MouseDown reports a held button, including during a drag outside the canvas.
 // A press that starts outside the canvas is ignored until release.
-func (in Input) MouseDown(button MouseButton) bool { return in.down&MouseBit(button) != 0 }
+func (in *Input) MouseDown(button MouseButton) bool { return in.down&MouseBit(button) != 0 }
 
 // MousePressed reports a button press once, even if the button is now up.
-func (in Input) MousePressed(button MouseButton) bool {
+func (in *Input) MousePressed(button MouseButton) bool {
 	return in.pressed&MouseBit(button) != 0
 }
 
 // MouseReleased reports a release once, including after losing focus.
-func (in Input) MouseReleased(button MouseButton) bool {
+func (in *Input) MouseReleased(button MouseButton) bool {
 	return in.released&MouseBit(button) != 0
 }
 

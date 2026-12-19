@@ -26,7 +26,8 @@ func TestGamepadFrames(t *testing.T) {
 			step(true, held)
 			step(true, held)
 			press := frames[1]
-			if !press.KeyPressed(KeySpace) || !press.MousePressed(MouseLeft) || !press.Gamepad().Pressed(ButtonSouth) || !press.Gamepad().Down(ButtonWest) {
+			firstPad := press.Gamepad()
+			if !press.KeyPressed(KeySpace) || !press.MousePressed(MouseLeft) || !firstPad.Pressed(ButtonSouth) || !firstPad.Down(ButtonWest) {
 				t.Fatal("missing simultaneous inputs", press)
 			}
 			p := frames[2].Gamepad()
@@ -67,7 +68,7 @@ func TestGamepadFrames(t *testing.T) {
 			}
 			step(true, idle)
 			step(true, held)
-			if frames[len(frames)-1].Gamepad() != press.Gamepad() || !press.Gamepad().Pressed(ButtonSouth) {
+			if frames[len(frames)-1].Gamepad() != firstPad || press.Gamepad() != firstPad || !firstPad.Pressed(ButtonSouth) {
 				t.Fatal("lost fresh input or changed retained snapshot")
 			}
 		})

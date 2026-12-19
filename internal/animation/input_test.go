@@ -22,7 +22,8 @@ func TestLogicalPointer(t *testing.T) {
 		{math.NaN(), 4, 0, 0, false},
 	} {
 		var s inputState
-		x, y, ok := s.filter(Sample{X: tt.x, Y: tt.y}, size).MousePosition()
+		in := s.filter(Sample{X: tt.x, Y: tt.y}, size)
+		x, y, ok := in.MousePosition()
 		if x != tt.px || y != tt.py || ok != tt.ok {
 			t.Errorf("(%v, %v) mapped to (%d, %d, %t)", tt.x, tt.y, x, y, ok)
 		}
@@ -37,7 +38,7 @@ func TestDrag(t *testing.T) {
 		return s.filter(Sample{Down: buttons, X: x, Y: 4}, size)
 	}
 	for _, x := range []float64{-1, 2, 3} {
-		if at(left, x).MouseDown(MouseLeft) {
+		if in := at(left, x); in.MouseDown(MouseLeft) {
 			t.Fatal("press in the margin started a stroke")
 		}
 	}
@@ -49,7 +50,8 @@ func TestDrag(t *testing.T) {
 	if !start.MousePressed(MouseLeft) || !start.MouseDown(MouseLeft) || drag.MousePressed(MouseLeft) || !drag.MouseDown(MouseLeft) || !outside.MouseDown(MouseLeft) || !end.MouseReleased(MouseLeft) || end.MouseDown(MouseLeft) {
 		t.Fatal(start, drag, outside, end)
 	}
-	if _, _, inside := outside.MousePosition(); inside || at(0, 3).MouseReleased(MouseLeft) {
+	after := at(0, 3)
+	if _, _, inside := outside.MousePosition(); inside || after.MouseReleased(MouseLeft) {
 		t.Fatal("outside drag or repeated release")
 	}
 }
@@ -71,7 +73,7 @@ func TestRapidPress(t *testing.T) {
 		t.Fatal("re-press in margin", outside)
 	}
 	raw.X = 10
-	if !s.filter(raw, size).MousePressed(MouseLeft) {
+	if in := s.filter(raw, size); !in.MousePressed(MouseLeft) {
 		t.Fatal("suppressed new stroke")
 	}
 	s.paused = true

@@ -42,43 +42,46 @@ func buttonBit(b GamepadButton) animation.Buttons {
 // disconnected. A disconnect can still report releases for one callback.
 type Gamepad animation.Gamepad
 
+// As with Input, only the internal accessors borrow the receiver.
+func (p *Gamepad) snapshot() *animation.Gamepad { return (*animation.Gamepad)(p) }
+
 // Gamepad returns the first standard controller found. It stays selected
 // until lost, with one disconnected sample before selecting a replacement.
 // Controls held on connection or focus return must come back to neutral first.
-func (in Input) Gamepad() Gamepad { return Gamepad(animation.Input(in).Gamepad()) }
+func (in Input) Gamepad() Gamepad { return Gamepad(in.snapshot().Gamepad()) }
 
 // Connected reports whether a standard controller is selected.
-func (p Gamepad) Connected() bool { return animation.Gamepad(p).Connected() }
+func (p Gamepad) Connected() bool { return p.snapshot().Connected() }
 
 // Disconnected reports a loss of the selected controller once. With
 // [Canvas.AnimateFixed], Connected can also be true if a controller
 // reconnected before the next tick.
-func (p Gamepad) Disconnected() bool { return animation.Gamepad(p).Disconnected() }
+func (p Gamepad) Disconnected() bool { return p.snapshot().Disconnected() }
 
 // Down reports whether the button is held in the latest sample.
 func (p Gamepad) Down(b GamepadButton) bool {
-	return animation.Gamepad(p).Down(animation.GamepadButton(b))
+	return p.snapshot().Down(animation.GamepadButton(b))
 }
 
 // Pressed reports a press once, even if the button is now up.
 func (p Gamepad) Pressed(b GamepadButton) bool {
-	return animation.Gamepad(p).Pressed(animation.GamepadButton(b))
+	return p.snapshot().Pressed(animation.GamepadButton(b))
 }
 
 // Released reports a release once, including after disconnection or loss of focus.
 func (p Gamepad) Released(b GamepadButton) bool {
-	return animation.Gamepad(p).Released(animation.GamepadButton(b))
+	return p.snapshot().Released(animation.GamepadButton(b))
 }
 
 // LeftStick returns axes from -1 to 1, positive right and down. Center is
 // (0, 0). Allow for drift, e.g. move right only when x > 0.35.
-func (p Gamepad) LeftStick() (x, y float64) { return animation.Gamepad(p).LeftStick() }
+func (p Gamepad) LeftStick() (x, y float64) { return p.snapshot().LeftStick() }
 
 // RightStick uses the same range and directions as LeftStick.
-func (p Gamepad) RightStick() (x, y float64) { return animation.Gamepad(p).RightStick() }
+func (p Gamepad) RightStick() (x, y float64) { return p.snapshot().RightStick() }
 
 // Triggers returns pressures from 0 (released) to 1 (fully pressed).
-func (p Gamepad) Triggers() (left, right float64) { return animation.Gamepad(p).Triggers() }
+func (p Gamepad) Triggers() (left, right float64) { return p.snapshot().Triggers() }
 
 type gamepadReader struct {
 	ids []ebiten.GamepadID

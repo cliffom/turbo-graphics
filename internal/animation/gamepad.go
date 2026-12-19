@@ -58,34 +58,36 @@ type Gamepad struct {
 // Gamepad returns the first standard controller found. It stays selected
 // until lost, with one disconnected sample before selecting a replacement.
 // Controls held on connection or focus return must come back to neutral first.
-func (in Input) Gamepad() Gamepad { return in.pad }
+func (in *Input) Gamepad() Gamepad { return in.pad }
 
 // Connected reports whether a standard controller is selected.
-func (p Gamepad) Connected() bool { return p.sample.Connected }
+func (p *Gamepad) Connected() bool { return p.sample.Connected }
 
 // Disconnected reports a loss of the selected controller once. With
 // fixed-rate animation, Connected can also be true if a controller
 // reconnected before the next tick.
-func (p Gamepad) Disconnected() bool { return p.disconnected }
+func (p *Gamepad) Disconnected() bool { return p.disconnected }
 
 // Down reports whether the button is held in the latest sample.
-func (p Gamepad) Down(b GamepadButton) bool { return p.sample.Down&ButtonBit(b) != 0 }
+func (p *Gamepad) Down(b GamepadButton) bool { return p.sample.Down&ButtonBit(b) != 0 }
 
 // Pressed reports a press once, even if the button is now up.
-func (p Gamepad) Pressed(b GamepadButton) bool { return p.pressed&ButtonBit(b) != 0 }
+func (p *Gamepad) Pressed(b GamepadButton) bool { return p.pressed&ButtonBit(b) != 0 }
 
 // Released reports a release once, including after disconnection or loss of focus.
-func (p Gamepad) Released(b GamepadButton) bool { return p.released&ButtonBit(b) != 0 }
+func (p *Gamepad) Released(b GamepadButton) bool { return p.released&ButtonBit(b) != 0 }
 
 // LeftStick returns axes from -1 to 1, positive right and down. Center is
 // (0, 0). Allow for drift, e.g. move right only when x > 0.35.
-func (p Gamepad) LeftStick() (x, y float64) { return p.sample.Left.X, p.sample.Left.Y }
+func (p *Gamepad) LeftStick() (x, y float64) { return p.sample.Left.X, p.sample.Left.Y }
 
 // RightStick uses the same range and directions as LeftStick.
-func (p Gamepad) RightStick() (x, y float64) { return p.sample.Right.X, p.sample.Right.Y }
+func (p *Gamepad) RightStick() (x, y float64) { return p.sample.Right.X, p.sample.Right.Y }
 
 // Triggers returns pressures from 0 (released) to 1 (fully pressed).
-func (p Gamepad) Triggers() (left, right float64) { return p.sample.LeftTrigger, p.sample.RightTrigger }
+func (p *Gamepad) Triggers() (left, right float64) {
+	return p.sample.LeftTrigger, p.sample.RightTrigger
+}
 
 type gamepadState struct {
 	connected             bool

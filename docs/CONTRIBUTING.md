@@ -56,6 +56,11 @@ reset. The three-second replays count updates and draws at 30, 60 and
 Check for zero allocations after setup. Use the native checks below for
 window presentation and device input.
 
+Run `go test -run '^$' -bench BenchmarkInput -benchmem ./graphicstest`
+to measure public input queries on neutral and active snapshots. The
+combined case maps several devices to game actions once per tick. It
+excludes frame advancement so extra snapshot copies are easier to spot.
+
 ## Gamepad checks
 
 Run `go test -run Gamepad -bench Gamepad -benchmem . ./internal/animation`.
