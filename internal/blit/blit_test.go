@@ -40,5 +40,22 @@ func TestDrawWrites(t *testing.T) {
 		if !draw(1-scale, both, false) || dst.RGBAAt(0, 0) != ink {
 			t.Fatalf("%dx clipped the reflected edge incorrectly", scale)
 		}
+		// The odd final pixel follows a run of transparent pairs.
+		// With both flips its entire cell must land at the top left.
+		clear(dst.Pix)
+		if !draw(0, both, false) {
+			t.Fatalf("%dx missed the reflected tail", scale)
+		}
+		for y := range 2 * scale {
+			for x := range width * scale {
+				var want color.RGBA
+				if x < scale && y < scale {
+					want = ink
+				}
+				if dst.RGBAAt(x, y) != want {
+					t.Fatalf("%dx wrong reflected pixel at (%d,%d)", scale, x, y)
+				}
+			}
+		}
 	}
 }

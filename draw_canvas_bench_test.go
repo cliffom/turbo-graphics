@@ -226,6 +226,39 @@ func BenchmarkDrawCanvas(b *testing.B) {
 	}
 
 	screen := canvas(b, spaceWidth, spaceHeight)
+	// Split the Space Gophers artwork into a body and feet. Repeat the
+	// body for a wider strip. Each operation draws one source at 4×.
+	for _, tc := range []struct {
+		rows   []string
+		copies int
+	}{
+		{benchSpriteRows[:8], 1},
+		{benchSpriteRows[8:], 1},
+		{benchSpriteRows[:8], 4},
+	} {
+		tile := sprite(b, tc.rows, benchSpritePalette)
+		w, h := tile.Width()*tc.copies, tile.Height()
+		art := canvas(b, w, h)
+		draw := func(mask string) {
+			compare(fmt.Sprintf("%dx%d/%s", w, h, mask), screen, art, 1, 1, 4)
+		}
+		art.ClearTransparent()
+		draw("Transparent")
+		for y := range h {
+			for x := y; x < w; x += tile.Width() {
+				art.Pixel(x, y, graphics.Black)
+			}
+		}
+		draw("Sparse")
+		art.ClearTransparent()
+		for i := range tc.copies {
+			art.DrawSprite(i*tile.Width(), 0, tile, 1)
+		}
+		draw("Mixed")
+		art.Clear(graphics.Green)
+		draw("Opaque")
+	}
+
 	m := mountains{art: canvas(b, mountainWidth, mountainHeight)}
 	m.refresh(viewAt(0), false)
 	compare("Mountain", screen, m.art, 0, mountainY, mountainScale)
