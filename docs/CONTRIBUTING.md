@@ -86,6 +86,36 @@ the fixed-rate example and `MaxFPS` set to 0, 60 and 120. Bind a direction
 change to either Space or the bottom face button. Compare short taps and
 button-to-screen latency separately from the scripted benchmark.
 
+### Periodic redraw
+
+Run `sh scripts/bench-redraw.sh` on an Apple Silicon Mac with a desktop.
+Keep each of the 24 windows focused at its opening size. Each pair compares
+the original renderer (`stock=true`, automatic clearing and a submission
+every draw) with the current window adapter. The order alternates between
+pairs. Test both VSync settings at `MaxFPS` 120 and zero. Allow about three
+minutes. Pass `--reverse` to repeat with each pair in reverse order.
+
+| Mode | Canvas writes | What to check |
+| --- | --- | --- |
+| `show` | None after setup | Zero uploads and about one submission per four draws. |
+| `fixed` | One pixel every fourth 60 Hz tick | About 60 uploads in four seconds. Compare catch-up ticks and p99 tick intervals. |
+| `animate` | A pixel toggles every update | Every draw submits and uploads. Compare throughput and p99 frame intervals. |
+
+The two frame-paced modes count window updates as ticks. After two seconds
+of warm-up, compare four seconds of work. Divide `window_updates` by
+`seconds` for the polling rate and `bytes` by `window_draws` for Go heap
+traffic per frame. Also compare bytes per second, especially uncapped
+with VSync off, where a faster renderer can run more frames. `submits`
+counts calls to `DrawImage` on the offscreen target. The backend can
+still present a retained image on skipped draws.
+
+Recheck polling after Ebitengine upgrades. In v2.10.7 the fourth
+consecutive unmodified draw can suppress buffer swaps and introduce a
+60 Hz wait. On a display that sustains 120 Hz, expect about 480 samples
+in four seconds even while idle. Repeat the native pixel and physical
+checks below, including covering and restoring the window and moving
+it between displays.
+
 ## Gamepad checks
 
 Run `go test -run Gamepad -bench Gamepad -benchmem . ./internal/animation`.

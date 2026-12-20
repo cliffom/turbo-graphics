@@ -6,6 +6,7 @@ import (
 	"os"
 	"runtime"
 	"slices"
+	"strconv"
 	"testing"
 	"time"
 
@@ -20,14 +21,18 @@ const (
 	measuredTicks = 4 * benchHz
 )
 
-// Run once per process on the main thread. See scripts/bench-window.sh.
+// Run once per process on the main thread. See scripts/bench-window.sh
+// and scripts/bench-redraw.sh.
 func benchmarkWindow(mode string) error {
 	c, err := New(900, 612)
 	if err != nil {
 		return err
 	}
 	c.Text(8, 8, "Window pacing", White)
-	p := &windowBenchmark{idle: os.Getenv("TGO_BENCH_IDLE") == "1"}
+	p := &windowBenchmark{
+		idle:  os.Getenv("TGO_BENCH_IDLE") == "1",
+		stock: os.Getenv("TGO_BENCH_STOCK") == "1",
+	}
 	p.canvas = *c
 	switch mode {
 	case "baseline":
@@ -44,6 +49,16 @@ func benchmarkWindow(mode string) error {
 			p.paint()
 			return true
 		}
+	case "show", "animate":
+		p.perFrame = true
+		p.idle = mode == "show"
+		if !p.idle {
+			p.loop.Update = func(animation.Input) bool {
+				p.paints++
+				p.canvas.Pixel(0, 32, [2]Color{Black, White}[p.ticks%2])
+				return true
+			}
+		}
 	case "fixed", "unlimited":
 		p.loop, err = animation.NewFixed(benchHz, p.tick, p.paint)
 		if err != nil {
@@ -54,6 +69,12 @@ func benchmarkWindow(mode string) error {
 		}
 	default:
 		return fmt.Errorf("unknown window benchmark %q", mode)
+	}
+	if fps := os.Getenv("TGO_BENCH_FPS"); fps != "" {
+		p.options.MaxFPS, err = strconv.Atoi(fps)
+		if err != nil || (p.options.MaxFPS != 0 && (p.options.MaxFPS < animation.MinFPS || p.options.MaxFPS > animation.MaxFPS)) {
+			return fmt.Errorf("invalid benchmark frame limit %q", fps)
+		}
 	}
 	vsync := os.Getenv("TGO_BENCH_VSYNC") != "off"
 	ebiten.SetVsyncEnabled(vsync)
@@ -69,32 +90,40 @@ func benchmarkWindow(mode string) error {
 	}
 	slices.Sort(p.intervals)
 	p99 := p.intervals[(99*len(p.intervals)-1)/100]
-	fmt.Printf("mode=%s vsync=%t idle=%t seconds=%.4f ticks=%d ticks/s=%.2f p99_ms=%.3f game_draws=%d window_updates=%d window_draws=%d uploads=%d bytes=%d allocs=%d GCs=%d\n",
-		mode, vsync, p.idle, p.elapsed.Seconds(), len(p.intervals), float64(len(p.intervals))/p.elapsed.Seconds(),
-		float64(p99)/float64(time.Millisecond), p.paints, p.updates, p.draws, p.uploads,
+	fmt.Printf("mode=%s fps=%d stock=%t vsync=%t idle=%t seconds=%.4f ticks=%d ticks/s=%.2f p99_ms=%.3f catchup=%d game_draws=%d window_updates=%d window_draws=%d submits=%d uploads=%d bytes=%d allocs=%d GCs=%d\n",
+		mode, p.options.MaxFPS, p.stock, vsync, p.idle, p.elapsed.Seconds(), len(p.intervals), float64(len(p.intervals))/p.elapsed.Seconds(),
+		float64(p99)/float64(time.Millisecond), p.catchup, p.paints, p.updates, p.draws, p.submits, p.uploads,
 		p.after.TotalAlloc-p.before.TotalAlloc, p.after.Mallocs-p.before.Mallocs, p.after.NumGC-p.before.NumGC)
 	return nil
 }
 
 type windowBenchmark struct {
 	window
-	idle, done                             bool
-	timeout, start, last                   time.Time
+	idle, done, stock, perFrame            bool
+	timeout, warmup, start, last           time.Time
 	elapsed                                time.Duration
 	intervals                              []time.Duration
 	before, after                          runtime.MemStats
 	lastWrite                              int
 	ticks, paints, updates, draws, uploads int
+	submits, catchup                       int
 }
 
 func (p *windowBenchmark) tick(in animation.Input) bool {
+	p.recordTick()
+	return !in.Interrupted()
+}
+
+func (p *windowBenchmark) recordTick() {
 	now := time.Now()
+	if p.warmup.IsZero() {
+		p.warmup = now
+	}
 	if !p.start.IsZero() {
 		p.intervals = append(p.intervals, now.Sub(p.last))
 	}
 	p.last = now
 	p.ticks++
-	return !in.Interrupted()
 }
 
 func (p *windowBenchmark) paint() {
@@ -132,24 +161,53 @@ func (p *windowBenchmark) Update() error {
 		return errors.New("window benchmark timed out or lost focus")
 	}
 	p.updates++
-	return p.window.Update()
+	before := p.ticks
+	update := p.window.Update
+	if p.stock {
+		update = p.poll
+	}
+	if err := update(); err != nil {
+		return err
+	}
+	if p.perFrame && !p.loop.Paused() {
+		// Show has no callback. Time window updates for both frame-paced modes.
+		p.recordTick()
+	}
+	p.catchup += max(0, p.ticks-before-1)
+	return nil
 }
 
 func (p *windowBenchmark) Draw(dst *ebiten.Image) {
 	dirty := p.canvas.state.dirty
-	p.window.Draw(dst)
+	if p.stock {
+		// Original renderer with automatic clearing on every draw.
+		p.submit(dst)
+	} else {
+		p.window.Draw(dst)
+	}
+	if p.skipped == 0 {
+		p.submits++
+	}
 	p.draws++
 	if dirty && !p.canvas.state.dirty {
 		p.uploads++
 	}
+	warmed, measured := p.ticks >= warmupTicks, len(p.intervals) >= measuredTicks
+	capacity := measuredTicks + animation.MaxUpdateRate
+	if p.perFrame {
+		warmed = p.last.Sub(p.warmup) >= warmupTicks*time.Second/benchHz
+		measured = p.last.Sub(p.start) >= measuredTicks*time.Second/benchHz
+		capacity = 65536 // Allow uncapped runs without growing the slice during measurement.
+	}
 	if p.start.IsZero() {
-		if p.ticks >= warmupTicks {
+		if warmed {
 			p.paints, p.updates, p.draws, p.uploads = 0, 0, 0, 0
-			p.intervals = make([]time.Duration, 0, measuredTicks+animation.MaxUpdateRate)
+			p.submits, p.catchup = 0, 0
+			p.intervals = make([]time.Duration, 0, capacity)
 			runtime.ReadMemStats(&p.before)
 			p.start = time.Now()
 		}
-	} else if len(p.intervals) >= measuredTicks {
+	} else if measured {
 		p.elapsed = time.Since(p.start)
 		runtime.ReadMemStats(&p.after)
 		p.done = true
