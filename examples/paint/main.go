@@ -9,48 +9,62 @@ import (
 )
 
 func main() {
-	const width, height = 640, 480
-	screen, err := graphics.New(width, height)
+	screen, err := graphics.New(640, 480)
 	if err != nil {
 		log.Fatal(err)
 	}
+	paint := newBrush(screen)
+	options := graphics.WindowOptions{Title: "Paint"}
+	if err := screen.AnimateWithOptions(paint, options); err != nil {
+		log.Fatal(err)
+	}
+}
+
+// Start with a dot in the center and keep the brush position between frames.
+func newBrush(screen *graphics.Canvas) func(graphics.Input) bool {
+	size := screen.Size()
 	colors := []graphics.Color{graphics.Yellow, graphics.LightCyan, graphics.LightRed, graphics.LightGreen}
 	ink := 0
-	x, y := width/2, height/2
+	x, y := size.X/2, size.Y/2
 	dragging := false
-	err = screen.Animate(func(in graphics.Input) bool {
-		if in.KeyPressed(graphics.KeyC) {
+	const radius = 2
+	screen.FillCircle(x, y, radius, colors[ink])
+	return func(in graphics.Input) bool {
+		oldX, oldY := x, y
+		erase := in.KeyPressed(graphics.KeyC)
+		changeColor := in.KeyPressed(graphics.KeySpace)
+		if erase {
 			screen.Clear(graphics.Black)
 		}
-		if in.KeyPressed(graphics.KeySpace) {
+		if changeColor {
 			ink = (ink + 1) % len(colors)
 		}
 		mx, my, inside := in.MousePosition()
-		if inside && in.MouseDown(graphics.MouseLeft) {
-			if dragging && !in.MousePressed(graphics.MouseLeft) {
-				screen.Line(x, y, mx, my, colors[ink])
-			}
+		wasDragging := dragging
+		dragging = inside && in.MouseDown(graphics.MouseLeft)
+		if dragging {
 			x, y = mx, my
-			dragging = true
 		} else {
-			dragging = false
 			if in.KeyDown(graphics.KeyLeft) {
 				x = max(0, x-1)
 			}
 			if in.KeyDown(graphics.KeyRight) {
-				x = min(width-1, x+1)
+				x = min(size.X-1, x+1)
 			}
 			if in.KeyDown(graphics.KeyUp) {
 				y = max(0, y-1)
 			}
 			if in.KeyDown(graphics.KeyDown) {
-				y = min(height-1, y+1)
+				y = min(size.Y-1, y+1)
 			}
 		}
-		screen.FillCircle(x, y, 2, colors[ink])
+		moved := x != oldX || y != oldY
+		if moved && dragging && wasDragging && !in.MousePressed(graphics.MouseLeft) {
+			screen.Line(oldX, oldY, x, y, colors[ink])
+		}
+		if moved || erase || changeColor {
+			screen.FillCircle(x, y, radius, colors[ink])
+		}
 		return true
-	})
-	if err != nil {
-		log.Fatal(err)
 	}
 }

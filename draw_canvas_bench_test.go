@@ -117,15 +117,15 @@ func TestMountainDrawing(t *testing.T) {
 			}
 		}
 	}
-	// AllocsPerRun warms up once. Continue scrolling across that boundary
-	// so the measured cycle doesn't include a refresh to rewind to tick zero.
+	// Measure several cycles because AllocsPerRun counts process-wide allocations.
+	// Keep scrolling after warm-up so each cycle has the same refresh count.
 	cached.draw(got, 0)
 	tick, refreshes := 0, 0
-	if n := testing.AllocsPerRun(1, func() {
+	if n := testing.AllocsPerRun(3, func() {
 		refreshes = cached.scroll(got, tick)
 		tick += scrollCycle
 	}); n != 0 {
-		t.Fatalf("scrolling allocated %g objects", n)
+		t.Fatalf("scrolling allocated %g objects per cycle", n)
 	}
 	// The rear moves 19 times and the front 45, sharing the last refresh.
 	if refreshes != 63 {

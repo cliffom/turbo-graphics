@@ -30,7 +30,8 @@ func main() {
 		stars[i].depth = rand.Float64()
 	}
 	const speed = 0.007
-	err = screen.Animate(func(graphics.Input) bool {
+	options := graphics.WindowOptions{Title: "Starfield"}
+	err = screen.AnimateWithOptions(func(graphics.Input) bool {
 		screen.Clear(graphics.RGB(4, 6, 24))
 		for i := range stars {
 			s := &stars[i]
@@ -47,7 +48,7 @@ func main() {
 			screen.FillCircle(x, y, int(3*(1-s.depth)), graphics.RGB(light, light, 255))
 		}
 		return true
-	})
+	}, options)
 	if err != nil {
 		log.Fatal(err)
 	}

@@ -1,5 +1,24 @@
 # Contributing to Turbo Graphics
 
+## Design principles
+
+Turbo Graphics helps people draw pictures and build small interactive
+programs with ordinary Go.
+
+- Keep the [first drawing](../README.md#first-drawing) simple. A beginner
+  should be able to create a canvas, draw with loops and functions, and
+  call `Show` without learning how the window backend works.
+- Keep advanced features optional. A single `Animate` callback should be
+  enough to move a shape or respond to a mouse click.
+- Keep game rules in the program. Before adding a shared abstraction,
+  show how several programs solve the same problem and how the proposed
+  API would simplify their code.
+- Prefer straightforward code. When an optimization adds complexity,
+  measure its benefit in a representative program as well as a benchmark
+  of the public method.
+
+## Development checks
+
 Start with [the examples](USER_GUIDE.md#graphics-examples) and use the Go
 version in [go.mod](../go.mod). Run these checks from the repository root.
 
@@ -182,6 +201,7 @@ CGO_ENABLED=0 go run ./examples/circles
 CGO_ENABLED=0 go run -gcflags='all=-N -l' ./examples/circles
 CGO_ENABLED=0 go run ./examples/bounce
 CGO_ENABLED=0 go run ./examples/paint
+CGO_ENABLED=0 go run ./examples/bricks
 ```
 
 The native test compares every byte of the rendered image with the canvas
@@ -198,8 +218,10 @@ too. Check the requested opening size against 80% of the display. Compare
 The benchmark uses synthetic timestamps and excludes the window and device
 polling. Record physical controller latency separately. Switch away while
 holding a control and verify one interruption on return, with no catch-up
-burst. Check the Unicode title and
-the default title in circles. Resize through 3×, 2×, below 1× and back.
+burst. Check the Unicode title and the default **Turbo Graphics** title
+in the [first drawing](../README.md#first-drawing). Each gallery window
+should match its [example name](USER_GUIDE.md#graphics-examples), including
+**Hello Graphics** for `circles`. Resize through 3×, 2×, below 1× and back.
 Check the four corners and click just outside each edge in the margins.
 For the two circles commands, check that ten rings remain circular after
 covering the window and switching focus. Exit once with Esc and once with
@@ -212,7 +234,11 @@ resumes without a burst. In Paint, hold an arrow, tap Space to change ink,
 drag with the left button and clear with C. Resize to add margins. Check
 the corners and margins at normal and Retina scale. Switch to the terminal
 mid-drag, type, press Esc and return. Check for stray strokes or stuck
-keys. Test Esc and window close in the drawing. Keep physical observations separate from deterministic tests.
+keys. In Brick Breaker, check that the scoreboard and window both say
+**Brick Breaker**. Check that the ball starts on the paddle, follows
+it before the serve and launches on Space. Compare the speed of play at
+different display refresh rates. Test Esc and window close in the drawing.
+Keep physical observations separate from deterministic tests.
 
 For sprite changes, run the following benchmark from the repository root. Each
 SpriteRow operation scrolls a row of tiles across a 384-pixel canvas.

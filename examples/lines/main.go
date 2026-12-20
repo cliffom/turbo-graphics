@@ -20,7 +20,8 @@ func main() {
 		ink := inks[rand.IntN(len(inks))]
 		screen.Line(rand.IntN(width), rand.IntN(height), rand.IntN(width), rand.IntN(height), ink)
 	}
-	if err := screen.Show(); err != nil {
+	options := graphics.WindowOptions{Title: "Random Lines"}
+	if err := screen.ShowWithOptions(options); err != nil {
 		log.Fatal(err)
 	}
 }

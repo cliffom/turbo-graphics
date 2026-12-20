@@ -5,13 +5,9 @@ animate it at a fixed rate, and control it with a keyboard, mouse or
 gamepad. Turbo Graphics opens its own window and works independently of
 [Turbo Go](https://github.com/cliffom/turbo-go).
 
-[Turbo Graphics v0.11.2](https://github.com/cliffom/turbo-graphics/releases/tag/v0.11.2)
-reduces Go heap allocations when the canvas stays unchanged. The window
-can [reuse the previous picture](docs/USER_GUIDE.md#limit-window-work)
-while it keeps sampling input. You can
-[upgrade from v0.11.1](#upgrade-an-existing-project) without changing your code.
-
 ![Overlapping cyan and magenta rings on a black canvas](docs/assets/turbo-graphics.png)
+
+Start with [your first drawing](#first-drawing) or try a ready-to-run example.
 
 ## Try the examples
 
@@ -72,11 +68,12 @@ for r := 10; r <= 200; r += 10 {
 }
 ```
 
-Explore [sprites and layers](docs/USER_GUIDE.md#pixel-sprites),
-[animation and input](docs/USER_GUIDE.md#animate-a-drawing) and
-[fixed-rate animation](docs/USER_GUIDE.md#fixed-rate-animation).
-You can also [capture a frame](docs/USER_GUIDE.md#capture-a-frame) or
-[limit window frames](docs/USER_GUIDE.md#limit-window-work).
+Next, [animate a drawing](docs/USER_GUIDE.md#animate-a-drawing) and
+[control it with the keyboard or mouse](docs/USER_GUIDE.md#keyboard-and-mouse).
+The [user guide](docs/USER_GUIDE.md) also covers
+[sprites and layers](docs/USER_GUIDE.md#pixel-sprites),
+[fixed-rate animation](docs/USER_GUIDE.md#fixed-rate-animation) and
+[frame capture](docs/USER_GUIDE.md#capture-a-frame).
 Run `go doc -all github.com/cliffom/turbo-graphics` for the API.
 
 ## Moving from Turbo Go
@@ -89,6 +86,11 @@ Existing Turbo Go projects can keep their imports and vendored dependencies.
 To use the standalone release, follow the upgrade steps below.
 
 ## Upgrade an existing project
+
+[Turbo Graphics v0.11.2](https://github.com/cliffom/turbo-graphics/releases/tag/v0.11.2)
+reduces Go heap allocations when the canvas stays unchanged. The window
+can [reuse the previous picture](docs/USER_GUIDE.md#limit-window-work)
+while it keeps sampling input. Upgrading from v0.11.1 requires no code changes.
 
 Work in a copy of your project. If your source still imports
 `github.com/cliffom/turbo-go/graphics`, change that path to

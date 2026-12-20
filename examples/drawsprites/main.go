@@ -45,7 +45,8 @@ func main() {
 		screen.DrawSprite(x, 80-half, outline, scale)
 		screen.DrawSprite(x, 240-half, tile, scale)
 	}
-	if err := screen.Show(); err != nil {
+	options := graphics.WindowOptions{Title: "Drawing Sprites"}
+	if err := screen.ShowWithOptions(options); err != nil {
 		log.Fatal(err)
 	}
 }
