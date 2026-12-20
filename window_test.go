@@ -169,6 +169,9 @@ func TestPeriodicRedraw(t *testing.T) {
 // TestMain keeps the optional native check on the process's main thread.
 // Ordinary test runs do not require a desktop or open a window.
 func TestMain(m *testing.M) {
+	if mode := os.Getenv("TGO_TEST_GRAPHICS_POLLING"); mode != "" {
+		os.Exit(checkPolling(mode, os.Getenv("TGO_BENCH_VSYNC") != "off"))
+	}
 	if mode := os.Getenv("TGO_BENCH_GRAPHICS_WINDOW"); mode != "" {
 		if err := benchmarkWindow(mode); err != nil {
 			log.Fatal(err)
