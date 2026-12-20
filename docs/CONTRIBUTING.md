@@ -218,8 +218,10 @@ too. Check the requested opening size against 80% of the display. Compare
 The benchmark uses synthetic timestamps and excludes the window and device
 polling. Record physical controller latency separately. Switch away while
 holding a control and verify one interruption on return, with no catch-up
-burst. Check the Unicode title and
-the default title in circles. Resize through 3×, 2×, below 1× and back.
+burst. Check the Unicode title and the default **Turbo Graphics** title
+in the [first drawing](../README.md#first-drawing). Each gallery window
+should match its [example name](USER_GUIDE.md#graphics-examples), including
+**Hello Graphics** for `circles`. Resize through 3×, 2×, below 1× and back.
 Check the four corners and click just outside each edge in the margins.
 For the two circles commands, check that ten rings remain circular after
 covering the window and switching focus. Exit once with Esc and once with
@@ -232,7 +234,8 @@ resumes without a burst. In Paint, hold an arrow, tap Space to change ink,
 drag with the left button and clear with C. Resize to add margins. Check
 the corners and margins at normal and Retina scale. Switch to the terminal
 mid-drag, type, press Esc and return. Check for stray strokes or stuck
-keys. In Brick Breaker, check that the ball starts on the paddle, follows
+keys. In Brick Breaker, check that the scoreboard and window both say
+**Brick Breaker**. Check that the ball starts on the paddle, follows
 it before the serve and launches on Space. Compare the speed of play at
 different display refresh rates. Test Esc and window close in the drawing.
 Keep physical observations separate from deterministic tests.

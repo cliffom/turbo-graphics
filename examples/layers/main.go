@@ -21,7 +21,8 @@ func main() {
 	original := art.Sprite()
 
 	frame := 0
-	err = screen.Animate(func(graphics.Input) bool {
+	options := graphics.WindowOptions{Title: "Drawing Layers"}
+	err = screen.AnimateWithOptions(func(graphics.Input) bool {
 		// Redraw the small canvas only when the petals change color.
 		const season = 90
 		colors := [...]graphics.Color{graphics.LightRed, graphics.LightMagenta, graphics.White}
@@ -46,7 +47,7 @@ func main() {
 		screen.Pixel(x+6, 114, graphics.White)
 		frame++
 		return true
-	})
+	}, options)
 	if err != nil {
 		log.Fatal(err)
 	}

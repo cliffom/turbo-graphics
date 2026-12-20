@@ -9,6 +9,7 @@ import (
 )
 
 const (
+	title         = "Brick Breaker"
 	tickRate      = 60
 	width, height = 640, 480
 	paddleWidth   = 100
@@ -106,7 +107,7 @@ func (r *rally) move() {
 func (r *rally) draw(screen *graphics.Canvas) {
 	screen.Clear(graphics.RGB(10, 14, 35))
 	colors := [rows]graphics.Color{graphics.LightMagenta, graphics.LightRed, graphics.Yellow, graphics.LightGreen, graphics.LightCyan}
-	screen.Text(leftEdge, 23, "SPECTRUM RALLY", graphics.LightCyan)
+	screen.Text(leftEdge, 23, title, graphics.LightCyan)
 	screen.Text(480, 23, fmt.Sprintf("BRICKS %02d / %d", r.score, len(r.cleared)), graphics.White)
 	for i, gone := range r.cleared {
 		if gone {
@@ -137,7 +138,8 @@ func main() {
 	draw := func() { game.draw(screen) }
 	// Show the ready position before the first tick, even on a fast display.
 	draw()
-	if err := screen.AnimateFixed(tickRate, game.update, draw, graphics.WindowOptions{}); err != nil {
+	options := graphics.WindowOptions{Title: title}
+	if err := screen.AnimateFixed(tickRate, game.update, draw, options); err != nil {
 		log.Fatal(err)
 	}
 }

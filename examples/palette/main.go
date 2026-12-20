@@ -28,7 +28,8 @@ func main() {
 		screen.FillRectangle(x+gap, y+gap, x+159-gap, y+91, swatch.color)
 		screen.Text(x+gap, y+98, swatch.name, graphics.White)
 	}
-	if err := screen.Show(); err != nil {
+	options := graphics.WindowOptions{Title: "Color Palette"}
+	if err := screen.ShowWithOptions(options); err != nil {
 		log.Fatal(err)
 	}
 }

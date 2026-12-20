@@ -605,7 +605,8 @@ release and re-press that both happened between two samples.
 ## Graphics examples
 
 Run `go run ./examples/circles` from the repository root. Substitute any
-directory below for `circles`. Each program has its own `main.go`.
+directory below for `circles`. Each program has its own `main.go` and
+uses the example name below as its window title.
 
 | Source | Example | What to try |
 | --- | --- | --- |

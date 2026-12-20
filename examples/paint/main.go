@@ -14,7 +14,8 @@ func main() {
 		log.Fatal(err)
 	}
 	paint := newBrush(screen)
-	if err := screen.Animate(paint); err != nil {
+	options := graphics.WindowOptions{Title: "Paint"}
+	if err := screen.AnimateWithOptions(paint, options); err != nil {
 		log.Fatal(err)
 	}
 }

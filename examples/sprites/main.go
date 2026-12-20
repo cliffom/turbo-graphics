@@ -43,7 +43,8 @@ func main() {
 			screen.DrawSprite(32+column*144, 48+row*144, bug, scale)
 		}
 	}
-	if err := screen.Show(); err != nil {
+	options := graphics.WindowOptions{Title: "Pixel Sprites"}
+	if err := screen.ShowWithOptions(options); err != nil {
 		log.Fatal(err)
 	}
 }

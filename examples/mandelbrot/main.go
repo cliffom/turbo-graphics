@@ -28,7 +28,8 @@ func main() {
 			}
 		}
 	}
-	if err := screen.Show(); err != nil {
+	options := graphics.WindowOptions{Title: "Mandelbrot"}
+	if err := screen.ShowWithOptions(options); err != nil {
 		log.Fatal(err)
 	}
 }

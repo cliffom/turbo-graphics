@@ -8,6 +8,30 @@ import (
 	"github.com/cliffom/turbo-graphics/graphicstest"
 )
 
+func TestScoreboardTitle(t *testing.T) {
+	// The top left of the scoreboard should show the window title.
+	screen, err := graphics.New(width, height)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var game rally
+	game.resetBall()
+	game.draw(screen)
+	want, err := graphics.New(width/2, topEdge)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want.Clear(screen.GetPixel(0, 0))
+	want.Text(leftEdge, 23, title, graphics.LightCyan)
+	for y := range topEdge {
+		for x := range width / 2 {
+			if screen.GetPixel(x, y) != want.GetPixel(x, y) {
+				t.Fatalf("scoreboard differs from %q at (%d, %d)", title, x, y)
+			}
+		}
+	}
+}
+
 func TestServeAtDifferentFrameRates(t *testing.T) {
 	for _, fps := range []int{30, 60, 120} {
 		screen, err := graphics.New(width, height)

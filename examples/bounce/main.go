@@ -21,13 +21,14 @@ func main() {
 
 	x, y := width/2, height/2
 	dx, dy := 3, 2
-	err = screen.Animate(func(in graphics.Input) bool {
+	options := graphics.WindowOptions{Title: "Bouncing Ball"}
+	err = screen.AnimateWithOptions(func(in graphics.Input) bool {
 		screen.Clear(graphics.Black)
 		screen.FillCircle(x, y, radius, graphics.Yellow)
 		x, dx = step(x, dx, width)
 		y, dy = step(y, dy, height)
 		return true
-	})
+	}, options)
 	if err != nil {
 		log.Fatal(err)
 	}
