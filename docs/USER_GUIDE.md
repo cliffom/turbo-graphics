@@ -1,7 +1,7 @@
 # Drawing with Turbo Graphics
 
-This guide uses Turbo Graphics v0.11.2. Start with the
-[first drawing](../README.md#first-drawing) or
+This guide uses [Turbo Graphics v0.11.3](https://github.com/cliffom/turbo-graphics/releases/tag/v0.11.3).
+Start with the [first drawing](../README.md#first-drawing) or
 [upgrade an existing project](../README.md#upgrade-an-existing-project).
 You can also run the [examples](#graphics-examples) from the repository
 root. Press **Esc** in the drawing to close it.
@@ -486,9 +486,9 @@ to keep it all visible. Drawing, snapshots and mouse positions stay in
 
 ## Limit window work
 
-In v0.11.2, `Show`, `Animate` and `AnimateFixed` automatically reuse the
-previous picture between periodic redraws when you leave the canvas
-untouched. The window keeps sampling input. For example,
+In v0.11.2 and later, `Show`, `Animate` and `AnimateFixed` automatically
+reuse the previous picture between periodic redraws when you leave the
+canvas untouched. The window keeps sampling input. For example,
 [Paint](../examples/paint/main.go) leaves the canvas untouched while
 the brush stays still, unless you change color or clear the drawing.
 Writing a pixel counts as a change even if you use

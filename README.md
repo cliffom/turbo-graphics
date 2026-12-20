@@ -32,7 +32,7 @@ With Go 1.27.5 or later, create a project and install Turbo Graphics.
 ```sh
 mkdir first-drawing && cd first-drawing
 go mod init drawing
-go get github.com/cliffom/turbo-graphics@v0.11.2
+go get github.com/cliffom/turbo-graphics@v0.11.3
 ```
 
 Save this as `main.go`. The package name is `graphics`.
@@ -87,10 +87,12 @@ To use the standalone release, follow the upgrade steps below.
 
 ## Upgrade an existing project
 
-[Turbo Graphics v0.11.2](https://github.com/cliffom/turbo-graphics/releases/tag/v0.11.2)
-reduces Go heap allocations when the canvas stays unchanged. The window
-can [reuse the previous picture](docs/USER_GUIDE.md#limit-window-work)
-while it keeps sampling input. Upgrading from v0.11.1 requires no code changes.
+[Turbo Graphics v0.11.3](https://github.com/cliffom/turbo-graphics/releases/tag/v0.11.3)
+updates the [user guide](docs/USER_GUIDE.md) and all 11 examples. Brick Breaker
+now runs at [60 ticks per second](docs/USER_GUIDE.md#fixed-rate-animation),
+and Paint [skips drawing when idle](docs/USER_GUIDE.md#limit-window-work).
+The public API and dependencies are unchanged. Upgrading from v0.11.2
+requires no code changes.
 
 Work in a copy of your project. If your source still imports
 `github.com/cliffom/turbo-go/graphics`, change that path to
@@ -106,7 +108,7 @@ keep the previous window pacing.
 Run these commands from your project directory.
 
 ```sh
-go get github.com/cliffom/turbo-graphics@v0.11.2
+go get github.com/cliffom/turbo-graphics@v0.11.3
 go mod tidy
 ```
 
