@@ -178,8 +178,14 @@ func TestFixedExit(t *testing.T) {
 
 func TestFixedUploads(t *testing.T) {
 	f := newFixedTrial(t)
-	creates, uploads := 0, 0
+	creates, uploads, submits := 0, 0, 0
+	screen := new(ebiten.Image)
 	present := func() {
+		if f.skipDraw(screen, f.canvas.state.dirty) {
+			return
+		}
+		f.target = screen
+		submits++
 		f.syncFrame(func(image.Image) *ebiten.Image { creates++; return new(ebiten.Image) }, func(*ebiten.Image, []byte) { uploads++ })
 	}
 	f.canvas.Pixel(0, 0, White)
@@ -188,12 +194,13 @@ func TestFixedUploads(t *testing.T) {
 			f.canvas.Pixel(1, 1, Yellow)
 		}
 	}
-	for _, ms := range []time.Duration{0, 8, 50, 58, 67, 100} {
+	// Submit at launch, on the change at 50 ms and on the fourth clean draw.
+	for _, ms := range []time.Duration{0, 8, 50, 58, 67, 100, 108} {
 		f.frame(t, ms*time.Millisecond, animation.Sample{})
 		present()
 	}
-	if creates != 1 || uploads != 1 || f.draws != 3 || f.canvas.GetPixel(0, 0) != White || f.canvas.GetPixel(1, 1) != Yellow {
-		t.Fatal(creates, uploads, f.draws)
+	if creates != 1 || uploads != 1 || submits != 3 || f.draws != 3 || f.canvas.GetPixel(0, 0) != White || f.canvas.GetPixel(1, 1) != Yellow {
+		t.Fatal(creates, uploads, submits, f.draws)
 	}
 }
 

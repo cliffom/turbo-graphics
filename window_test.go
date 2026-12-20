@@ -111,6 +111,61 @@ func TestAnimate(t *testing.T) {
 	}
 }
 
+func TestPeriodicRedraw(t *testing.T) {
+	c := artCanvas(t, 8, 6)
+	w := window{canvas: *c, options: WindowOptions{IntegerScale: true}}
+	w.Layout(16, 12)
+	screen := new(ebiten.Image)
+	// Model a synchronized texture and an already painted target.
+	w.frame, w.target = new(ebiten.Image), screen
+	c.state.dirty = false
+	check := func(reason string, wantSkip bool) {
+		t.Helper()
+		if got := w.skipDraw(screen, false); got != wantSkip {
+			t.Fatalf("%s: skip = %t, want %t", reason, got, wantSkip)
+		}
+	}
+	if w.skipDraw(screen, true) {
+		t.Fatal("skipped a cleared target")
+	}
+	for range 2 {
+		for range 3 {
+			w.Layout(16, 12)
+			check("unchanged", true)
+		}
+		check("fourth draw", false)
+	}
+	check("idle before write", true)
+	c.Pixel(0, 0, Yellow)
+	check("write through canvas copy", false)
+	if !c.state.dirty {
+		t.Fatal("lost pending upload")
+	}
+	c.state.dirty = false
+	for range 3 {
+		check("fresh skip budget after write", true)
+	}
+	check("periodic repaint", false)
+	w.frame = nil
+	check("lost texture", false)
+	w.frame = new(ebiten.Image)
+	screen = new(ebiten.Image)
+	check("new target", false)
+	w.target = screen
+	w.Layout(18, 14)
+	check("moved viewport", false)
+	w.target = screen
+	for _, focused := range []bool{false, true} {
+		if err := w.advance(time.Time{}, focused, animation.Sample{}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	check("focus return", false)
+	if c.state.dirty {
+		t.Fatal("repainting a clean frame requested another upload")
+	}
+}
+
 // TestMain keeps the optional native check on the process's main thread.
 // Ordinary test runs do not require a desktop or open a window.
 func TestMain(m *testing.M) {
@@ -191,7 +246,7 @@ func checkWindow() error {
 	return nil
 }
 
-const staticDraws = 2
+const staticDraws = 2 * (maxSkippedDraws + 1)
 
 type renderCheck struct {
 	window
@@ -207,6 +262,10 @@ func (p *renderCheck) Draw(dst *ebiten.Image) {
 		}
 	}
 	p.window.Draw(dst)
+	if p.draws < staticDraws && p.skipped != p.draws%(maxSkippedDraws+1) {
+		p.err = fmt.Errorf("static draw %d skipped %d consecutive draws", p.draws, p.skipped)
+		return
+	}
 	got := make([]byte, len(p.canvas.pixels.Pix))
 	dst.ReadPixels(got)
 	if !bytes.Equal(got, p.canvas.pixels.Pix) {
@@ -221,7 +280,10 @@ func (p *renderCheck) Update() error {
 	}
 	// Wait for readback before advancing to another picture.
 	if p.draws >= staticDraws+p.updates {
-		return p.advance(time.Time{}, true, animation.Sample{})
+		if err := p.advance(time.Time{}, true, animation.Sample{}); err != nil {
+			return err
+		}
 	}
+	ebiten.SetScreenClearedEveryFrame(p.canvas.state.dirty)
 	return nil
 }

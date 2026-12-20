@@ -130,6 +130,8 @@ func TestIntegerScale(t *testing.T) {
 // Run on the native graphics driver during checkWindow. Compare the actual
 // scaled texture against the extra DrawCanvas pass it replaces.
 func checkIntegerScale() error {
+	defer ebiten.SetScreenClearedEveryFrame(ebiten.IsScreenClearedEveryFrame())
+	ebiten.SetScreenClearedEveryFrame(false)
 	c, err := New(384, 216)
 	if err != nil {
 		return err
@@ -151,7 +153,9 @@ func checkIntegerScale() error {
 		want.ClearTransparent()
 		want.DrawCanvas(tc.left, tc.top, c, tc.scale)
 		dst := ebiten.NewImage(width, height)
+		dst.Fill(White.rgba()) // A replacement target can have stale margins.
 		w.Draw(dst)
+		w.Draw(dst) // An unchanged draw must retain the scaled picture.
 		got := make([]byte, width*height*pixelBytes)
 		dst.ReadPixels(got)
 		dst.Deallocate()

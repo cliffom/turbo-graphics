@@ -18,6 +18,11 @@ var displayStarted atomic.Bool
 
 const defaultWindowTitle = "Turbo Graphics"
 
+// Ebitengine v2.10.7 starts pacing skipped swaps at 60 Hz after four
+// unmodified draws (internal/ui/context.go, drawGame). Repaint before
+// then so SyncWithFPS keeps sampling input even on an idle canvas.
+const maxSkippedDraws = 3
+
 // WindowOptions configures one display attempt. Its zero value matches
 // [Canvas.Show] and [Canvas.Animate].
 type WindowOptions struct {
@@ -99,6 +104,8 @@ type window struct {
 	view    viewport.View
 	canvas  Canvas
 	frame   *ebiten.Image
+	target  *ebiten.Image
+	skipped int
 	loop    animation.Loop
 	pacer   animation.Pacer
 	pad     gamepadReader
@@ -126,11 +133,25 @@ func (w *window) initialSize(width, height int) image.Point {
 }
 
 func (w *window) Layout(width, height int) (int, int) {
-	w.view = viewport.Layout(w.canvas.Size(), image.Pt(width, height), w.options.IntegerScale)
+	view := viewport.Layout(w.canvas.Size(), image.Pt(width, height), w.options.IntegerScale)
+	if view != w.view {
+		w.target = nil
+		w.view = view
+	}
 	return w.view.Size.X, w.view.Size.Y
 }
 
 func (w *window) Update() error {
+	if err := w.poll(); err != nil {
+		return err
+	}
+	// Keep the backend's normal clear on frames with new pixels. On idle
+	// frames retain the previous target so Draw can skip the submission.
+	ebiten.SetScreenClearedEveryFrame(w.canvas.state.dirty)
+	return nil
+}
+
+func (w *window) poll() error {
 	focused := ebiten.IsFocused()
 	var raw animation.Sample
 	if focused {
@@ -157,6 +178,9 @@ func (w *window) frameTime(focused bool, clock func() time.Time, sleep func(time
 }
 
 func (w *window) advance(now time.Time, focused bool, raw animation.Sample) error {
+	if focused && w.loop.Paused() {
+		w.target = nil
+	}
 	raw.X, raw.Y = w.view.CanvasPoint(raw.X, raw.Y)
 	if !w.loop.Frame(now, focused, raw, w.canvas.Size()) {
 		return ebiten.Termination
@@ -165,6 +189,18 @@ func (w *window) advance(now time.Time, focused bool, raw animation.Sample) erro
 }
 
 func (w *window) Draw(screen *ebiten.Image) {
+	cleared := ebiten.IsScreenClearedEveryFrame()
+	if w.skipDraw(screen, cleared) {
+		return
+	}
+	if !cleared {
+		screen.Clear()
+	}
+	w.target = screen
+	w.submit(screen)
+}
+
+func (w *window) submit(screen *ebiten.Image) {
 	w.syncFrame(ebiten.NewImageFromImage, (*ebiten.Image).WritePixels)
 	var op ebiten.DrawImageOptions
 	if v := w.view; v.Scale != viewport.FitScale {
@@ -172,6 +208,15 @@ func (w *window) Draw(screen *ebiten.Image) {
 		op.GeoM.Translate(float64(v.Offset.X), float64(v.Offset.Y))
 	}
 	screen.DrawImage(w.frame, &op)
+}
+
+func (w *window) skipDraw(screen *ebiten.Image, cleared bool) bool {
+	if !cleared && w.frame != nil && !w.canvas.state.dirty && w.target == screen && w.skipped < maxSkippedDraws {
+		w.skipped++
+		return true
+	}
+	w.skipped = 0
+	return false
 }
 
 // Update and Draw are serialized. Keep pending writes across updates until
