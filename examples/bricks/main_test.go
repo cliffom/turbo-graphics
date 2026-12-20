@@ -1,6 +1,42 @@
 package main
 
-import "testing"
+import (
+	"testing"
+	"time"
+
+	graphics "github.com/cliffom/turbo-graphics"
+	"github.com/cliffom/turbo-graphics/graphicstest"
+)
+
+func TestServeAtDifferentFrameRates(t *testing.T) {
+	for _, fps := range []int{30, 60, 120} {
+		screen, err := graphics.New(width, height)
+		if err != nil {
+			t.Fatal(err)
+		}
+		game := rally{paddle: (width - paddleWidth) / 2}
+		game.resetBall()
+		x, y := game.x, game.y
+		draw := func() { game.draw(screen) }
+		draw()
+		if x != game.paddle+paddleWidth/2 || y != paddleY-radius-1 || screen.GetPixel(x, y) != graphics.White {
+			t.Fatal("ball must start on the paddle before the first tick")
+		}
+		driver, err := graphicstest.NewFixed(screen, tickRate, game.update, draw)
+		if err != nil {
+			t.Fatal(err)
+		}
+		// Tap Space for one display frame. Half a second advances 30 ticks.
+		start := time.Unix(1, 0)
+		driver.Frame(start, graphicstest.Sample{Keys: []graphics.Key{graphics.KeySpace}})
+		for frame := 1; frame <= fps/2; frame++ {
+			driver.Frame(start.Add(time.Second*time.Duration(frame)/time.Duration(fps)), graphicstest.Sample{})
+		}
+		if !game.playing || game.x != x+60 || game.y != y-90 || screen.GetPixel(game.x, game.y) != graphics.White {
+			t.Errorf("at %d FPS ball at (%d, %d), want (%d, %d) on screen", fps, game.x, game.y, x+60, y-90)
+		}
+	}
+}
 
 func TestRally(t *testing.T) {
 	r := rally{x: width / 2, y: paddleY - radius - 1, dx: 2, dy: -3, playing: true}

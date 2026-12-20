@@ -9,6 +9,7 @@ import (
 )
 
 const (
+	tickRate      = 60
 	width, height = 640, 480
 	paddleWidth   = 100
 	paddleY       = 442
@@ -33,7 +34,11 @@ func brick(i int) (int, int) {
 	return leftEdge + i%columns*(brickWidth+gap), topEdge + i/columns*(brickHeight+gap)
 }
 
-func (r *rally) update(in graphics.Input) {
+func (r *rally) resetBall() {
+	r.x, r.y = r.paddle+paddleWidth/2, paddleY-radius-1
+}
+
+func (r *rally) update(in graphics.Input) bool {
 	if in.KeyDown(graphics.KeyLeft) {
 		r.paddle = max(0, r.paddle-5)
 	}
@@ -41,9 +46,9 @@ func (r *rally) update(in graphics.Input) {
 		r.paddle = min(width-paddleWidth, r.paddle+5)
 	}
 	if !r.playing {
-		r.x, r.y = r.paddle+paddleWidth/2, paddleY-radius-1
+		r.resetBall()
 		if !in.KeyPressed(graphics.KeySpace) {
-			return
+			return true
 		}
 		r.cleared = [rows * columns]bool{}
 		r.score = 0
@@ -51,6 +56,7 @@ func (r *rally) update(in graphics.Input) {
 		r.playing = true
 	}
 	r.move()
+	return true
 }
 
 func (r *rally) move() {
@@ -127,12 +133,11 @@ func main() {
 		log.Fatal(err)
 	}
 	game := rally{paddle: (width - paddleWidth) / 2}
-	err = screen.Animate(func(in graphics.Input) bool {
-		game.update(in)
-		game.draw(screen)
-		return true
-	})
-	if err != nil {
+	game.resetBall()
+	draw := func() { game.draw(screen) }
+	// Show the ready position before the first tick, even on a fast display.
+	draw()
+	if err := screen.AnimateFixed(tickRate, game.update, draw, graphics.WindowOptions{}); err != nil {
 		log.Fatal(err)
 	}
 }
