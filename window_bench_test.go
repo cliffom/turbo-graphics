@@ -21,18 +21,13 @@ const (
 	measuredTicks = 4 * benchHz
 )
 
-// Run once per process on the main thread. See scripts/bench-window.sh
-// and scripts/bench-redraw.sh.
-func benchmarkWindow(mode string) error {
+func newWindowBenchmark(mode string, idle, stock bool) (*windowBenchmark, error) {
 	c, err := New(900, 612)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	c.Text(8, 8, "Window pacing", White)
-	p := &windowBenchmark{
-		idle:  os.Getenv("TGO_BENCH_IDLE") == "1",
-		stock: os.Getenv("TGO_BENCH_STOCK") == "1",
-	}
+	p := &windowBenchmark{idle: idle, stock: stock}
 	p.canvas = *c
 	switch mode {
 	case "baseline":
@@ -49,26 +44,47 @@ func benchmarkWindow(mode string) error {
 			p.paint()
 			return true
 		}
-	case "show", "animate":
+	case "show":
 		p.perFrame = true
-		p.idle = mode == "show"
-		if !p.idle {
-			p.loop.Update = func(animation.Input) bool {
-				p.paints++
+		p.idle = true
+	case "animate":
+		p.perFrame = true
+		p.loop.Update = func(animation.Input) bool {
+			p.paints++
+			if !p.idle {
 				p.canvas.Pixel(0, 32, [2]Color{Black, White}[p.ticks%2])
-				return true
 			}
+			return true
 		}
 	case "fixed", "unlimited":
 		p.loop, err = animation.NewFixed(benchHz, p.tick, p.paint)
 		if err != nil {
-			return err
+			return nil, err
 		}
 		if mode == "fixed" {
 			p.options.MaxFPS = benchHz
 		}
 	default:
-		return fmt.Errorf("unknown window benchmark %q", mode)
+		return nil, fmt.Errorf("unknown window benchmark %q", mode)
+	}
+	p.timeout = time.Now().Add(20 * time.Second)
+	return p, nil
+}
+
+func (p *windowBenchmark) configureWindow(vsync bool) {
+	ebiten.SetVsyncEnabled(vsync)
+	size := p.canvas.Size()
+	ebiten.SetWindowSize(size.X, size.Y)
+	ebiten.SetRunnableOnUnfocused(true)
+	ebiten.SetTPS(ebiten.SyncWithFPS)
+}
+
+// Run once per process on the main thread. See scripts/bench-window.sh
+// and scripts/bench-redraw.sh.
+func benchmarkWindow(mode string) error {
+	p, err := newWindowBenchmark(mode, os.Getenv("TGO_BENCH_IDLE") == "1", os.Getenv("TGO_BENCH_STOCK") == "1")
+	if err != nil {
+		return err
 	}
 	if fps := os.Getenv("TGO_BENCH_FPS"); fps != "" {
 		p.options.MaxFPS, err = strconv.Atoi(fps)
@@ -77,24 +93,23 @@ func benchmarkWindow(mode string) error {
 		}
 	}
 	vsync := os.Getenv("TGO_BENCH_VSYNC") != "off"
-	ebiten.SetVsyncEnabled(vsync)
-	ebiten.SetWindowSize(c.Size().X, c.Size().Y)
-	ebiten.SetRunnableOnUnfocused(true)
-	ebiten.SetTPS(ebiten.SyncWithFPS)
-	p.timeout = time.Now().Add(20 * time.Second)
+	p.configureWindow(vsync)
 	if err := ebiten.RunGame(p); err != nil {
 		return err
 	}
 	if !p.done {
 		return errors.New("window closed before benchmark completed")
 	}
-	slices.Sort(p.intervals)
-	p99 := p.intervals[(99*len(p.intervals)-1)/100]
 	fmt.Printf("mode=%s fps=%d stock=%t vsync=%t idle=%t seconds=%.4f ticks=%d ticks/s=%.2f p99_ms=%.3f catchup=%d game_draws=%d window_updates=%d window_draws=%d submits=%d uploads=%d bytes=%d allocs=%d GCs=%d\n",
 		mode, p.options.MaxFPS, p.stock, vsync, p.idle, p.elapsed.Seconds(), len(p.intervals), float64(len(p.intervals))/p.elapsed.Seconds(),
-		float64(p99)/float64(time.Millisecond), p.catchup, p.paints, p.updates, p.draws, p.submits, p.uploads,
+		p99Millis(p.intervals), p.catchup, p.paints, p.updates, p.draws, p.submits, p.uploads,
 		p.after.TotalAlloc-p.before.TotalAlloc, p.after.Mallocs-p.before.Mallocs, p.after.NumGC-p.before.NumGC)
 	return nil
+}
+
+func p99Millis(intervals []time.Duration) float64 {
+	slices.Sort(intervals)
+	return float64(intervals[(99*len(intervals)-1)/100]) / float64(time.Millisecond)
 }
 
 type windowBenchmark struct {
@@ -160,6 +175,10 @@ func (p *windowBenchmark) Update() error {
 	if time.Now().After(p.timeout) || (p.ticks > 0 && !ebiten.IsFocused()) {
 		return errors.New("window benchmark timed out or lost focus")
 	}
+	return p.sample()
+}
+
+func (p *windowBenchmark) sample() error {
 	p.updates++
 	before := p.ticks
 	update := p.window.Update

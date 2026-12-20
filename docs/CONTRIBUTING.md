@@ -109,12 +109,41 @@ with VSync off, where a faster renderer can run more frames. `submits`
 counts calls to `DrawImage` on the offscreen target. The backend can
 still present a retained image on skipped draws.
 
-Recheck polling after Ebitengine upgrades. In v2.10.7 the fourth
-consecutive unmodified draw can suppress buffer swaps and introduce a
-60 Hz wait. On a display that sustains 120 Hz, expect about 480 samples
-in four seconds even while idle. Repeat the native pixel and physical
-checks below, including covering and restoring the window and moving
-it between displays.
+#### Idle polling regression check
+
+Run `sh scripts/check-polling.sh` after Ebitengine upgrades or changes
+to drawing, pacing or input. In v2.10.7 the fourth consecutive unmodified
+draw can suppress buffer swaps and introduce a 60 Hz wait. The check
+is opt-in and requires a desktop. Use a display capable of 120 Hz, keep
+each window focused on the same display and prevent sleep. Allow about
+75 seconds, longer if a comparison repeats.
+
+The script prints the Ebitengine version and opens six windows. It tests
+`Show`, an idle `Animate` callback and `AnimateFixed(60, …)` with VSync
+on and off. In each window the stock renderer runs first, then periodic
+redraw. Both use an unchanged canvas and `MaxFPS: 120`.
+Each renderer warms up for about two seconds before measuring four seconds.
+
+Read `polls/s` as focused window updates divided by elapsed seconds.
+Expect about 480 polls, zero uploads and roughly one submission per four
+draws with periodic redraw. Only fixed animation reports simulation ticks
+(about 240) and catch-up ticks. The p99 columns show the 99th percentile
+of polling and simulation intervals in milliseconds, respectively.
+
+| Result | Interpretation |
+| --- | --- |
+| `PASS` | Stock reaches 114 Hz (within 5% of 120) and periodic redraw reaches 108 Hz (within 10%). |
+| `REPEAT` | Stock reaches 114 Hz but periodic redraw falls below 108 Hz. The same window repeats in reverse order to check for a transient slowdown. |
+| `FAIL` | Both stock runs reach 114 Hz and both periodic runs fall below 108 Hz. Investigate the backend swap behavior and the draw skip limit. |
+| `INCONCLUSIVE` | Either control falls below 114 Hz, the repeat recovers, or the comparison is interrupted. Rerun under stable conditions on a capable display. |
+
+Focus loss, a display change, a timeout, early exit or a gap over 250 ms
+invalidates the comparison. The script exits 0 if all six cases pass,
+1 for a regression or execution error, and 2 for incomplete coverage
+without a failure. This measures polling cadence only. Check physical
+input latency separately and repeat the native pixel and physical checks
+below, including covering and restoring the window and moving it between
+displays.
 
 ## Gamepad checks
 
