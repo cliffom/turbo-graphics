@@ -5,12 +5,11 @@ animate it at a fixed rate, and control it with a keyboard, mouse or
 gamepad. Turbo Graphics opens its own window and works independently of
 [Turbo Go](https://github.com/cliffom/turbo-go).
 
-[Turbo Graphics v0.11.1](https://github.com/cliffom/turbo-graphics/releases/tag/v0.11.1)
-speeds up drawing small [sprites](docs/USER_GUIDE.md#pixel-sprites) and
-[canvas layers](docs/USER_GUIDE.md#drawing-layers) at 2×. Artwork with
-solid areas can also draw faster at 1×. You can
-[upgrade from v0.11.0](#upgrade-an-existing-project) without changing
-your code.
+[Turbo Graphics v0.11.2](https://github.com/cliffom/turbo-graphics/releases/tag/v0.11.2)
+reduces Go heap allocations when the canvas stays unchanged. The window
+can [reuse the previous picture](docs/USER_GUIDE.md#limit-window-work)
+while it keeps sampling input. You can
+[upgrade from v0.11.1](#upgrade-an-existing-project) without changing your code.
 
 ![Overlapping cyan and magenta rings on a black canvas](docs/assets/turbo-graphics.png)
 
@@ -37,7 +36,7 @@ With Go 1.27.5 or later, create a project and install Turbo Graphics.
 ```sh
 mkdir first-drawing && cd first-drawing
 go mod init drawing
-go get github.com/cliffom/turbo-graphics@v0.11.1
+go get github.com/cliffom/turbo-graphics@v0.11.2
 ```
 
 Save this as `main.go`. The package name is `graphics`.
@@ -105,7 +104,7 @@ keep the previous window pacing.
 Run these commands from your project directory.
 
 ```sh
-go get github.com/cliffom/turbo-graphics@v0.11.1
+go get github.com/cliffom/turbo-graphics@v0.11.2
 go mod tidy
 ```
 

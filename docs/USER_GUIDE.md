@@ -1,6 +1,6 @@
 # Drawing with Turbo Graphics
 
-This guide uses Turbo Graphics v0.11.1. Start with the
+This guide uses Turbo Graphics v0.11.2. Start with the
 [first drawing](../README.md#first-drawing) or
 [upgrade an existing project](../README.md#upgrade-an-existing-project).
 You can also run the [examples](#graphics-examples) from the repository
@@ -434,10 +434,16 @@ if err := screen.AnimateFixed(60, update, draw, options); err != nil {
 
 ### Limit window work
 
-On a fast display or with VSync off, the window can draw the retained
-picture many times per tick, even when you leave the canvas untouched.
-To target 60 window frames per second, add this line just before the
-`AnimateFixed` call above.
+In v0.11.2, `Show`, `Animate` and `AnimateFixed` automatically reuse the
+previous picture between periodic redraws when you leave the canvas
+untouched. The window keeps sampling input. For example, the
+[paintbrush](#animate-a-drawing) keeps its strokes visible while it waits
+for the next drag. Writing a pixel counts as a change even if you use
+the same color, so skip both clearing and drawing when nothing has changed.
+
+On a fast display or with VSync off, the window can still process many
+frames per tick. To target 60 window frames per second, add this line
+just before the `AnimateFixed` call above.
 
 ```go
 options.MaxFPS = 60
