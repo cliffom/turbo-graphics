@@ -1,0 +1,58 @@
+name: DrawCanvas 2x alignment
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  benchmark:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-26
+            arch: arm64
+          - runner: macos-26-intel
+            arch: amd64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    env:
+      GOWORK: "off"
+      RESULTS: alignment-results
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Record benchmark environment
+        run: |
+          mkdir "$RESULTS"
+          {
+            echo "Runner ${{ matrix.runner }}"
+            git rev-parse HEAD
+            sw_vers
+            sysctl machdep.cpu.brand_string hw.ncpu
+            go version
+          } > "$RESULTS/environment.txt"
+          cat "$RESULTS/environment.txt"
+          test "$(go env GOARCH)" = "${{ matrix.arch }}"
+      - name: Run six interleaved rounds
+        run: sh scripts/bench-alignment.sh > "$RESULTS/raw.txt"
+      - name: Compare medians
+        run: |
+          {
+            echo '## DrawCanvas 2x on ${{ matrix.runner }}'
+            echo '```'
+            cat "$RESULTS/environment.txt"
+            echo '```'
+            python3 scripts/summarize-alignment.py < "$RESULTS/raw.txt"
+          } > "$RESULTS/summary.md"
+          cat "$RESULTS/summary.md" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: alignment-${{ matrix.runner }}-${{ github.run_attempt }}
+          path: ${{ env.RESULTS }}
+          if-no-files-found: error
