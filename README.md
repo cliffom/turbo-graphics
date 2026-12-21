@@ -51,8 +51,7 @@ go run ./examples/roadmap
 ```
 
 Try [patterned fills](docs/USER_GUIDE.md#patterned-fills) in
-[Patchwork Quilt](examples/quilt/main.go). This example needs the
-current checkout until the next release. Change the first diamond row
+[Patchwork Quilt](examples/quilt/main.go). Change the first diamond row
 to `0b00111100` and watch the yellow tips widen.
 
 ```sh
@@ -68,7 +67,7 @@ With Go 1.27.5 or later, create a project and install Turbo Graphics.
 ```sh
 mkdir first-drawing && cd first-drawing
 go mod init drawing
-go get github.com/cliffom/turbo-graphics@v0.14.0
+go get github.com/cliffom/turbo-graphics@v0.15.0
 ```
 
 Save this as `main.go`. The package name is `graphics`.
@@ -123,6 +122,12 @@ To use the standalone release, follow the upgrade steps below.
 
 ## Upgrade an existing project
 
+[Turbo Graphics v0.15.0](https://github.com/cliffom/turbo-graphics/releases/tag/v0.15.0)
+adds [patterned fills](docs/USER_GUIDE.md#patterned-fills) for seven shapes.
+Use `graphics.FillStyle` to choose stripes, hatching or a checkerboard,
+or design your own 8×8 tile. Existing programs can upgrade from v0.14.0
+without code changes. Solid fills draw the same pixels as before.
+
 [Turbo Graphics v0.14.0](https://github.com/cliffom/turbo-graphics/releases/tag/v0.14.0)
 adds `Canvas.LineWithStyle` and `Canvas.PolylineWithStyle` for
 [wide, dashed and dotted lines](docs/USER_GUIDE.md#line-styles).
@@ -162,7 +167,7 @@ keep the previous window pacing.
 Run these commands from your project directory.
 
 ```sh
-go get github.com/cliffom/turbo-graphics@v0.14.0
+go get github.com/cliffom/turbo-graphics@v0.15.0
 go mod tidy
 ```
 

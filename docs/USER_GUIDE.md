@@ -1,6 +1,6 @@
 # Drawing with Turbo Graphics
 
-Except for [patterned fills](#patterned-fills) and Patchwork Quilt, this guide uses [Turbo Graphics v0.14.0](https://github.com/cliffom/turbo-graphics/releases/tag/v0.14.0).
+This guide uses [Turbo Graphics v0.15.0](https://github.com/cliffom/turbo-graphics/releases/tag/v0.15.0).
 Start with the [first drawing](../README.md#first-drawing) or
 [upgrade an existing project](../README.md#upgrade-an-existing-project).
 You can also run the [16 examples](#graphics-examples) from the repository
@@ -48,13 +48,12 @@ drawing methods and coordinate limits.
 
 ### Patterned fills
 
-**Checkout only until the next release.** From the repository root,
-create a temporary subdirectory and copy the [first drawing](../README.md#first-drawing)
-into it as `main.go`. Leave out the installation commands and use the
-checkout’s go.mod. For each experiment replace the circle in that copy
-and run `go run .` from the subdirectory.
+Start with the [first drawing](../README.md#first-drawing).
+To experiment without changing an existing project, follow its setup
+steps in a new directory. For each experiment, replace the circle
+and run `go run .`.
 
-Start with just the blue rectangle. Add the yellow hatching, then draw
+Draw just the blue rectangle. Add the yellow hatching, then draw
 a white frame last.
 
 ```go
@@ -970,7 +969,7 @@ In [Road Map](../examples/roadmap/main.go), change
 white center. Restore 9, then change `center` from `LineDashed` to
 `LineDotted`. The yellow walking trail stays in place both times.
 
-In [Patchwork Quilt](../examples/quilt/main.go) (checkout only), change
+In [Patchwork Quilt](../examples/quilt/main.go), change
 just the first row of `diamond` from `0b00011000` to `0b00111100`.
 Run again. The yellow tips widen at (26,32) and (34,40). The white
 frame and the other patches stay put. Restore that row and switch
@@ -994,4 +993,4 @@ frame and the other patches stay put. Restore that row and switch
 | [`pie`](../examples/pie/main.go) | Pie Chart | Change the shared angle and compare the yellow slices. |
 | [`scoreboard`](../examples/scoreboard/main.go) | [Text Scoreboard](#scale-and-align-text) | Change the heading and grow the first score to four digits. |
 | [`roadmap`](../examples/roadmap/main.go) | [Road Map](#line-styles) | Narrow the road and try dots down the center. |
-| [`quilt`](../examples/quilt/main.go) | [Patchwork Quilt](#patterned-fills) (checkout only) | Widen the yellow tips or turn the stripes vertical. |
+| [`quilt`](../examples/quilt/main.go) | [Patchwork Quilt](#patterned-fills) | Widen the yellow tips or turn the stripes vertical. |
