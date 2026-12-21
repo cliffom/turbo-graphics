@@ -1,11 +1,10 @@
 # Drawing with Turbo Graphics
 
-This guide uses [Turbo Graphics v0.16.0](https://github.com/cliffom/turbo-graphics/releases/tag/v0.16.0).
+This guide uses [Turbo Graphics v0.17.0](https://github.com/cliffom/turbo-graphics/releases/tag/v0.17.0).
 Start with the [first drawing](../README.md#first-drawing) or
 [upgrade an existing project](../README.md#upgrade-an-existing-project).
 You can also run the [18 examples](#graphics-examples) from the repository
-root. The Viewports section and Split-Screen Dashboard require the
-checkout until release. Press **Esc** in the drawing to close it.
+root. Press **Esc** in the drawing to close it.
 
 ## Draw on a canvas
 
@@ -636,12 +635,10 @@ Which copies change if you edit only the fill color instead?
 
 ## Viewports
 
-**Checkout only until release.** Make a temporary subdirectory in this
-checkout and copy the [first drawing](../README.md#first-drawing) into
-`main.go` there. Use the checkout's module without running `go mod init`
-or changing your own project. Add `"image"` to the imports and replace
+Start with the [first drawing](../README.md#first-drawing) using
+Turbo Graphics v0.17.0 or later. Add `"image"` to the imports and replace
 the circle with these lines. Keep `screen.Show()` and run `go run .`
-from the temporary directory.
+from your project directory.
 
 ```go
 panel, err := screen.View(image.Rect(40, 40, 200, 140))
@@ -1146,8 +1143,8 @@ The old midpoint turns back to sky. Restore 48, then change `gap` from
 instead of 68 and the last ends at x = 296. Look for sky between the
 white walls. Restore 12 when you finish.
 
-Try [Split-Screen Dashboard](../examples/dashboard/main.go) with
-[viewports](#viewports) in this checkout only until release.
+In [Split-Screen Dashboard](../examples/dashboard/main.go), one function
+draws both graphs using [viewports](#viewports).
 
 ```sh
 go run ./examples/dashboard
@@ -1179,4 +1176,4 @@ Restore 44 when you finish.
 | [`roadmap`](../examples/roadmap/main.go) | [Road Map](#line-styles) | Narrow the road and try dots down the center. |
 | [`quilt`](../examples/quilt/main.go) | [Patchwork Quilt](#patterned-fills) | Widen the yellow tips or turn the stripes vertical. |
 | [`skyline`](../examples/skyline/main.go) | [Skyline](#pen-drawing) | Raise the first roof or widen the gaps. |
-| [`dashboard`](../examples/dashboard/main.go) | [Split-Screen Dashboard](#viewports) | Lower one peak or move the other panel. Checkout only until release. |
+| [`dashboard`](../examples/dashboard/main.go) | [Split-Screen Dashboard](#viewports) | Lower one peak or move the other panel. |
