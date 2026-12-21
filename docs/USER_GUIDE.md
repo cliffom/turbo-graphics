@@ -82,6 +82,14 @@ vertical := graphics.FillStyle{Pattern: graphics.FillVertical}
 screen.FillPolygonWithStyle(triangle, vertical, graphics.Yellow)
 ```
 
+Use crosshatching on a circular slice and an oval wedge.
+
+```go
+cross := graphics.FillStyle{Pattern: graphics.FillCrossHatch}
+screen.PieSliceWithStyle(48, 56, 31, 0, 270, cross, graphics.Yellow)
+screen.SectorWithStyle(124, 56, 31, 20, 300, 60, cross, graphics.Yellow)
+```
+
 ### Measure a label
 
 Start with the [first drawing](../README.md#first-drawing).

@@ -92,7 +92,11 @@ func (c *Canvas) fillBox(x0, y0, x1, y1 int, tile fillTile, ink Color) {
 
 // Boundary samples can lie outside the canvas. Pixel clips after selection.
 func (c *Canvas) fillPixel(x, y int, tile fillTile, ink Color) {
-	if tile == solidTile || byte(tile>>(8*(y&7)))&(0x80>>(x&7)) != 0 {
+	if tile.selected(x, y) {
 		c.Pixel(x, y, ink)
 	}
+}
+
+func (tile fillTile) selected(x, y int) bool {
+	return tile == solidTile || byte(tile>>(8*(y&7)))&(0x80>>(x&7)) != 0
 }

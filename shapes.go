@@ -19,12 +19,12 @@ func (c *Canvas) Line(x0, y0, x1, y1 int, ink Color) {
 	c.line(x0, y0, x1, y1, ink)
 }
 
-// line also accepts radii from a validated ellipse center. In that case
-// the longer distance is at most MaxCoordinate, even for a far endpoint.
 func (c *Canvas) line(x0, y0, x1, y1 int, ink Color) {
 	c.tileLine(x0, y0, x1, y1, solidTile, ink)
 }
 
+// tileLine also accepts radii from a validated ellipse center. In that case
+// the longer distance is at most MaxCoordinate, even for a far endpoint.
 func (c *Canvas) tileLine(x0, y0, x1, y1 int, tile fillTile, ink Color) {
 	// Walk the longer axis, clipped before iteration. Compute each minor
 	// coordinate from the original line so clipping does not change its slope.
@@ -45,17 +45,29 @@ func (c *Canvas) tileLine(x0, y0, x1, y1 int, tile fillTile, ink Color) {
 	// division rounds consistently on both sides of the canvas edge.
 	width := int64(x1 - x0)
 	base := (int64(y0)+MaxCoordinate)*width + width/2
-	for x := max(0, x0); x <= min(limit-1, x1); x++ {
+	minor := func(x int) int {
 		step := int64(x-x0) * int64(y1-y0)
-		y := int((base+step)/width) - MaxCoordinate
-		px, py := x, y
-		if steep {
-			px, py = y, x
+		return int((base+step)/width) - MaxCoordinate
+	}
+	first, last := max(0, x0), min(limit-1, x1)
+	// Keep pattern selection out of the ordinary line loop.
+	if tile == solidTile {
+		for x := first; x <= last; x++ {
+			y := minor(x)
+			if steep {
+				c.Pixel(y, x, ink)
+			} else {
+				c.Pixel(x, y, ink)
+			}
 		}
-		if tile == solidTile {
-			c.Pixel(px, py, ink)
+		return
+	}
+	for x := first; x <= last; x++ {
+		y := minor(x)
+		if steep {
+			c.fillPixel(y, x, tile, ink)
 		} else {
-			c.fillPixel(px, py, tile, ink)
+			c.fillPixel(x, y, tile, ink)
 		}
 	}
 }
