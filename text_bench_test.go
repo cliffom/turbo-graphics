@@ -1,6 +1,7 @@
 package graphics_test
 
 import (
+	"math"
 	"strings"
 	"testing"
 
@@ -39,4 +40,37 @@ func BenchmarkTextSize(b *testing.B) {
 			}
 		})
 	}
+}
+
+func BenchmarkTextScaled(b *testing.B) {
+	for _, tc := range textCases {
+		b.Run("1x/"+tc.name, func(b *testing.B) {
+			c := canvas(b, 320, 180)
+			for b.Loop() {
+				c.TextScaled(tc.x, 10, tc.text, 1, graphics.White)
+			}
+		})
+	}
+	b.Run("ChangingScore", func(b *testing.B) {
+		c := canvas(b, 320, 180)
+		scores := []string{"9", "10", "100"}
+		i := 0
+		for b.Loop() {
+			c.TextScaled(240, 10, scores[i], 2, graphics.White)
+			i = (i + 1) % len(scores)
+		}
+	})
+	b.Run("Heading", func(b *testing.B) {
+		c := canvas(b, 320, 180)
+		for b.Loop() {
+			c.TextScaled(97, 10, "SCORES", 3, graphics.Yellow)
+		}
+	})
+	b.Run("LargeScale", func(b *testing.B) {
+		c := canvas(b, 2, 2)
+		const s = math.MaxInt / 13
+		for b.Loop() {
+			c.TextScaled(-3*s, -2*s, "!", s, graphics.White)
+		}
+	})
 }

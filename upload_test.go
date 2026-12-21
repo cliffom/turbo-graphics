@@ -179,6 +179,12 @@ func TestCanvasWrites(t *testing.T) {
 		{"fill ellipse", func(c *Canvas) { c.FillEllipse(4, 4, 3, 2, White) }, true},
 		{"flood fill", func(c *Canvas) { c.FloodFill(0, 0, White) }, true},
 		{"text", func(c *Canvas) { c.Text(-2, 0, "Go", White) }, true},
+		{"scaled same color", func(c *Canvas) { c.TextScaled(0, 0, "!", 2, Black) }, true},
+		{"scaled spaces", func(c *Canvas) { c.TextScaled(0, 0, "  ", 1, White) }, false},
+		{"scaled clipped ink", func(c *Canvas) { c.TextScaled(-8, 0, "!", 2, White) }, false},
+		{"scaled empty", func(c *Canvas) { c.TextScaled(0, 0, "", 1, White) }, false},
+		{"scaled invalid", func(c *Canvas) { c.TextScaled(0, 0, "!", 0, White) }, false},
+		{"scaled overflow", func(c *Canvas) { const s = math.MaxInt / 13; c.TextScaled(-3*s, -2*s, "!!", s, White) }, false},
 		{"opaque black sprite", func(c *Canvas) { c.DrawSprite(0, 0, s, 1) }, true},
 		{"transparent sprite", func(c *Canvas) { c.DrawSprite(0, 0, blank, 1) }, false},
 		{"scaled black sprite", func(c *Canvas) { c.DrawSprite(8, 12, s, 4) }, true},
@@ -211,6 +217,11 @@ func TestCanvasWrites(t *testing.T) {
 			tc.draw(&alias)
 			if c.state.dirty != tc.dirty {
 				t.Fatalf("dirty = %t, want %t", c.state.dirty, tc.dirty)
+			}
+			c.Pixel(0, 0, White)
+			tc.draw(&alias)
+			if !c.state.dirty {
+				t.Fatal("lost pending write")
 			}
 		})
 	}

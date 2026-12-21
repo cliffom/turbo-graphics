@@ -76,3 +76,62 @@ func TestTextSize(t *testing.T) {
 		}
 	}
 }
+
+func TestTextScaled(t *testing.T) {
+	var ascii strings.Builder
+	for r := ' '; r <= '~'; r++ {
+		ascii.WriteRune(r)
+	}
+	for _, ink := range []graphics.Color{graphics.Yellow, graphics.Black} {
+		got, want := textBackground(t, 735, 13, ink), textBackground(t, 735, 13, ink)
+		line := ascii.String() + "\t\n界\xff\uFFFD!"
+		got.TextScaled(0, 0, line, 1, ink)
+		want.Text(0, 0, line, ink)
+		samePixels(t, got, want)
+
+		const label = "! Ag界\n\xff!"
+		src := canvas(t, 56, 13)
+		src.ClearTransparent()
+		src.Text(0, 0, label, ink)
+		for _, scale := range []int{1, 2, 3, 4} {
+			w, h := 56*scale, 13*scale
+			for _, p := range []image.Point{
+				{0, 0}, {-3*scale - 1, 0}, {0, -2*scale - 1}, {4, 0}, {0, 5},
+				{-5, -5}, {5, -5}, {-5, 5}, {5, 5}, {-21 * scale, 0}, {-w, 0},
+			} {
+				got, want := textBackground(t, w, h, ink), textBackground(t, w, h, ink)
+				got.TextScaled(p.X, p.Y, label, scale, ink)
+				want.DrawCanvas(p.X, p.Y, src, scale)
+				samePixels(t, got, want)
+			}
+		}
+	}
+}
+
+func TestTextScaledBlack(t *testing.T) {
+	got, want := textBackground(t, 14, 26, graphics.Black), textBackground(t, 14, 26, graphics.Black)
+	got.TextScaled(0, 0, "!", 2, graphics.Black)
+	want.FillRectangle(6, 4, 7, 17, graphics.Black)
+	want.FillRectangle(6, 20, 7, 21, graphics.Black)
+	samePixels(t, got, want)
+}
+
+func TestTextScaledLimits(t *testing.T) {
+	const s = math.MaxInt / 13
+	got, want := canvas(t, 2, 2), canvas(t, 2, 2)
+	for _, p := range []image.Point{{math.MinInt, -2 * s}, {math.MaxInt, -2 * s}, {-3 * s, math.MinInt}, {-3 * s, math.MaxInt}} {
+		got.TextScaled(p.X, p.Y, "!", s, graphics.White)
+	}
+	for _, scale := range []int{0, -1, math.MinInt, math.MaxInt, s + 1} {
+		got.TextScaled(-3, -2, "!", scale, graphics.White)
+	}
+	got.TextScaled(-3*s, -2*s, "!!", s, graphics.White)
+	got.TextScaled(0, 0, "", 1, graphics.White)
+	samePixels(t, got, want)
+	got.TextScaled(-3*s, -2*s, "!", s, graphics.White)
+	want.Clear(graphics.White)
+	samePixels(t, got, want)
+	got.TextScaled(-7003, -2, strings.Repeat(" ", 1000)+"!", 1, graphics.Red)
+	want.Text(-3, -2, "!", graphics.Red)
+	samePixels(t, got, want)
+}

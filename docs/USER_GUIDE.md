@@ -60,6 +60,15 @@ screen.Text((screen.Size().X-size.X)/2, 40, label, graphics.Yellow)
 Each character reserves a 7×13 cell. The width includes spaces and the
 gap after the last character. Try adding a space before the G.
 
+To enlarge the label in the checkout, replace all three lines above.
+Use the same scale for measuring and drawing.
+
+```go
+label, scale := "Go", 3
+size := graphics.TextSize(label, scale)
+screen.TextScaled((screen.Size().X-size.X)/2, 40, label, scale, graphics.Yellow)
+```
+
 ### Paths and polygons
 
 Add `"image"` to the imports in the first drawing.
