@@ -3,8 +3,9 @@
 This guide uses [Turbo Graphics v0.13.0](https://github.com/cliffom/turbo-graphics/releases/tag/v0.13.0).
 Start with the [first drawing](../README.md#first-drawing) or
 [upgrade an existing project](../README.md#upgrade-an-existing-project).
-You can also run the [14 examples](#graphics-examples) from the repository
-root. Press **Esc** in the drawing to close it.
+You can also run the [15 examples](#graphics-examples) from the repository
+root. [Line styles](#line-styles) and Road Map require this checkout.
+Press **Esc** in the drawing to close it.
 
 ## Draw on a canvas
 
@@ -107,6 +108,9 @@ same arithmetic with changing numbers. Try the [gallery edits](#graphics-example
 
 ### Paths and polygons
 
+For a wider path or a dashed route, try [line styles](#line-styles)
+in this checkout.
+
 Add `"image"` to the imports in the first drawing.
 Replace the circle with a roof. Move the peak by changing the second point.
 
@@ -130,6 +134,76 @@ screen.Polygon(roof, graphics.White)
 
 The fill includes the boundary. Where sides cross, each crossing
 switches between outside and inside (the even–odd rule).
+
+### Line styles
+
+**Checkout only.** Line styles are unreleased. To experiment without changing
+an existing project, save a copy of the [first drawing](../README.md#first-drawing)
+as `main.go` in a new directory under this checkout. Run `go run .` there
+after each edit. The copy uses the checkout's module.
+
+Replace the circle with an ordinary one-pixel road.
+
+```go
+screen.Line(24, 112, 146, 112, graphics.DarkGray)
+```
+
+Replace that line with a wider road and paint a dashed center on top.
+Each style belongs to its call. The next ordinary `Line` still draws
+a single pixel wide.
+
+```go
+surface := graphics.LineStyle{Width: 9}
+center := graphics.LineStyle{Pattern: graphics.LineDashed}
+screen.LineWithStyle(24, 112, 146, 112, surface, graphics.DarkGray)
+screen.LineWithStyle(24, 112, 146, 112, center, graphics.White)
+```
+
+Each `#` below marks a center that gets ink. Each dot skips a center.
+These are the first 12 centers at width 1.
+
+```text
+LineSolid   ############
+LineDashed  ####....####
+LineDotted  #...#...#...
+```
+
+Count from the first endpoint, starting at zero. One step moves one pixel
+along the longer axis, even on a diagonal. Dashes paint four widths of
+centers and skip four widths. Dots start every four widths. Reversing
+the endpoints starts the pattern at the other end. The last endpoint
+can fall in a gap.
+
+Each selected center paints a square, giving square ends and joins.
+Even widths extend one pixel farther right and down. At width 2 the
+dots start eight steps apart, but each covers a 2×2 square. On a
+horizontal trail that leaves six empty columns between squares.
+
+To turn the road, add `"image"` to the imports. Keep the two style
+declarations and replace the two drawing calls with these lines.
+
+```go
+road := []image.Point{{24, 112}, {146, 112}, {146, 48}, {296, 48}}
+screen.PolylineWithStyle(road, surface, graphics.DarkGray)
+screen.PolylineWithStyle(road, center, graphics.White)
+```
+
+Separate `LineWithStyle` calls would restart the dashes at every bend.
+One open path counts each corner once. The first turn comes after 122
+steps, leaving two white centers including the corner before the next
+gap. Repeated points add no steps. Distance outside the canvas still
+counts, and a square centered just outside can reach the drawing.
+
+- `graphics.LineStyle{}` gives an ordinary solid line. Width 0 means 1.
+  Use widths from 0 through `graphics.MaxDimension`. A zero-length line
+  or a path of identical points paints one square.
+- An invalid width, unknown pattern or coordinate outside
+  ±`graphics.MaxCoordinate` cancels the entire call. A path needs at
+  least two entries.
+
+Open [Road Map](../examples/roadmap/main.go) and try the
+[two gallery edits](#graphics-examples). The yellow walking trail has
+its own endpoints and style, so neither road edit changes it.
 
 ### Arcs
 
@@ -738,12 +812,13 @@ Run `go run ./examples/circles` from the repository root. Substitute any
 directory below for `circles`. Each program has its own `main.go` and
 uses the example name below as its window title.
 
-Try these examples from the repository root.
+Try these selections from the 15 examples in this checkout.
 
 ```sh
 go run ./examples/house
 go run ./examples/pie
 go run ./examples/scoreboard
+go run ./examples/roadmap
 ```
 
 In [Draw a House](#paths-and-polygons), move the second
@@ -758,6 +833,11 @@ In [Text Scoreboard](../examples/scoreboard/main.go), change "SCORES"
 to "TOP SCORES" and run again. Reduce the heading scale from 3 to 2.
 Does it stay centered? Replace "9" with "1000". Which edge of the
 score stays fixed?
+
+In [Road Map](../examples/roadmap/main.go) (checkout only), change
+`surface` from width 9 to 5. The edges move inward around the same
+white center. Restore 9, then change `center` from `LineDashed` to
+`LineDotted`. The yellow walking trail stays in place both times.
 
 | Source | Example | What to try |
 | --- | --- | --- |
@@ -775,3 +855,4 @@ score stays fixed?
 | [`house`](../examples/house/main.go) | Draw a House | Move the peak and round the window corners. |
 | [`pie`](../examples/pie/main.go) | Pie Chart | Change the shared angle and compare the yellow slices. |
 | [`scoreboard`](../examples/scoreboard/main.go) | [Text Scoreboard](#scale-and-align-text) | Change the heading and grow the first score to four digits. |
+| [`roadmap`](../examples/roadmap/main.go) | [Road Map](#line-styles) | Narrow the road and try dots down the center (checkout only). |

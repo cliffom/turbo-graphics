@@ -118,3 +118,74 @@ func BenchmarkShapes(b *testing.B) {
 		})
 	}
 }
+
+func BenchmarkLineBaseline(b *testing.B) {
+	const m = graphics.MaxCoordinate
+	road := []image.Point{{24, 112}, {146, 112}, {146, 48}, {296, 48}}
+	c := canvas(b, 320, 180)
+	b.Run("ReversedSteep", func(b *testing.B) {
+		for b.Loop() {
+			c.Line(90, 179, 10, 0, graphics.White)
+		}
+	})
+	b.Run("Far", func(b *testing.B) {
+		for b.Loop() {
+			c.Line(-m, -m, m, m, graphics.White)
+		}
+	})
+	b.Run("Road", func(b *testing.B) {
+		for b.Loop() {
+			c.Polyline(road, graphics.White)
+		}
+	})
+}
+
+func BenchmarkLineWithStyle(b *testing.B) {
+	const m = graphics.MaxCoordinate
+	for _, tc := range []struct {
+		name           string
+		x0, y0, x1, y1 int
+		style          graphics.LineStyle
+	}{
+		{"Dashes", 0, 0, 899, 611, graphics.LineStyle{Pattern: graphics.LineDashed}},
+		{"ReversedDots", 899, 611, 0, 0, graphics.LineStyle{Width: 2, Pattern: graphics.LineDotted}},
+		{"Hidden", -m, 0, -8, 12, graphics.LineStyle{Pattern: graphics.LineDashed}},
+		{"FarDots", -m, 0, m, 0, graphics.LineStyle{Pattern: graphics.LineDotted}},
+		{"One", 0, 0, 899, 611, graphics.LineStyle{Width: 1}},
+		{"Even", 0, 0, 899, 611, graphics.LineStyle{Width: 2}},
+		{"Odd", 0, 0, 899, 611, graphics.LineStyle{Width: 9}},
+		{"Road", 0, 112, 899, 112, graphics.LineStyle{Width: 9}},
+		{"Far", -m, -m, m, m, graphics.LineStyle{Width: 3}},
+	} {
+		b.Run(tc.name, func(b *testing.B) {
+			c := canvas(b, benchWidth, benchHeight)
+			for b.Loop() {
+				c.LineWithStyle(tc.x0, tc.y0, tc.x1, tc.y1, tc.style, graphics.White)
+			}
+		})
+	}
+}
+
+func BenchmarkPolylineWithStyle(b *testing.B) {
+	const m = graphics.MaxCoordinate
+	road := []image.Point{{24, 112}, {146, 112}, {146, 48}, {296, 48}}
+	center := graphics.LineStyle{Pattern: graphics.LineDashed}
+	for _, tc := range []struct {
+		name   string
+		points []image.Point
+		style  graphics.LineStyle
+	}{
+		{"Road", road, graphics.LineStyle{Width: 9}},
+		{"Center", road, center},
+		{"Dots", road, graphics.LineStyle{Width: 2, Pattern: graphics.LineDotted}},
+		{"Repeated", []image.Point{{24, 112}, {146, 112}, {146, 112}, {146, 48}, {146, 48}, {296, 48}}, center},
+		{"Far", []image.Point{{-m, -1}, {-m, 112}, {146, 112}, {146, 48}, {296, 48}}, center},
+	} {
+		b.Run(tc.name, func(b *testing.B) {
+			c := canvas(b, 320, 180)
+			for b.Loop() {
+				c.PolylineWithStyle(tc.points, tc.style, graphics.White)
+			}
+		})
+	}
+}

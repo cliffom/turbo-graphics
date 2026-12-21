@@ -41,7 +41,16 @@ Change the first score from 9 to 1000. Which edge stays fixed?
 go run ./examples/scoreboard
 ```
 
-See all [14 examples](docs/USER_GUIDE.md#graphics-examples).
+Try [line styles](docs/USER_GUIDE.md#line-styles) in
+[Road Map](examples/roadmap/main.go) (unreleased, checkout only).
+Change the road width from 9 to 5. Restore 9 and switch the white
+center from `LineDashed` to `LineDotted`. Watch the yellow trail.
+
+```sh
+go run ./examples/roadmap
+```
+
+See all [15 examples](docs/USER_GUIDE.md#graphics-examples).
 
 ## First drawing
 

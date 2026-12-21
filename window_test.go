@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"image"
 	"log"
 	"os"
 	"sync/atomic"
@@ -213,6 +214,10 @@ func checkWindow() error {
 		func() { c.Pixel(1, 1, Red) },
 		func() {},
 		func() { alias.TextScaled(20, 40, "Score 100", 3, Yellow) },
+		func() {},
+		func() {
+			alias.PolylineWithStyle([]image.Point{{20, 100}, {70, 100}, {70, 140}}, LineStyle{Width: 3, Pattern: LineDashed}, LightCyan)
+		},
 		func() {},
 		func() { alias.DrawSprite(1, 10, s, 2) },
 		func() { alias.DrawSprite(-1, 10, s, 4) },
