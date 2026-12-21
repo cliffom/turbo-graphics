@@ -206,3 +206,19 @@ func BenchmarkSkylineLines(b *testing.B) {
 		}
 	}
 }
+
+func BenchmarkPenAbsolute(b *testing.B) {
+	p := canvas(b, 320, 180).Pen(graphics.White)
+	b.ReportAllocs()
+	for b.Loop() {
+		p.MoveTo(24, 144)
+		x := 24
+		for _, height := range skylineHeights {
+			p.LineTo(x, 144-height)
+			p.LineTo(x+32, 144-height)
+			p.LineTo(x+32, 144)
+			x += 32 + 12
+			p.MoveTo(x, 144)
+		}
+	}
+}

@@ -265,6 +265,24 @@ screen.Polygon(roof, graphics.White)
 The fill includes the boundary. Where sides cross, each crossing
 switches between outside and inside (the even–odd rule).
 
+### Pen drawing
+
+Pens are available only in the checkout. In a new folder inside the
+checkout, copy the [first drawing](../README.md#first-drawing) into
+`main.go`, replace the circle with this code and run `go run .`.
+
+```go
+pen := screen.Pen(graphics.Yellow)
+pen.MoveTo(1, 4)
+pen.LineTo(1, 1)
+pen.LineTo(4, 1)
+pen.LineTo(4, 4)
+pen.MoveTo(7, 4) // Cross the gap without drawing.
+```
+
+The pen starts at (0,0). Both calls save the destination, even offscreen.
+Only `LineTo` draws. Read the current point with `pen.Position()`.
+
 ### Line styles
 
 Start with the [first drawing](../README.md#first-drawing).
