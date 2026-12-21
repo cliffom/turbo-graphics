@@ -204,6 +204,64 @@ func benchmarkDrawPair(b *testing.B, name string, screen, art *graphics.Canvas, 
 	})
 }
 
+// BenchmarkDrawCanvas2xAlignment compares writes to the same backing pixels
+// through a view and directly on its parent. Only the destination moves.
+func BenchmarkDrawCanvas2xAlignment(b *testing.B) {
+	m := mountains{art: canvas(b, mountainWidth, mountainHeight)}
+	m.refresh(viewAt(0), false)
+	const y = 9
+	for _, width := range []int{982, 981, 983, 992} {
+		root := canvas(b, width, 743)
+		first, last := 7, 8
+		if width == 982 {
+			first, last = 0, 15
+		}
+		for x := first; x <= last; x++ {
+			panel := view(b, root, image.Rect(x, y, x+spaceWidth, y+spaceHeight))
+			name := fmt.Sprintf("w%d/x%d/", width, x)
+			b.Run(name+"View", func(b *testing.B) {
+				for b.Loop() {
+					panel.DrawCanvas(0, mountainY, m.art, mountainScale)
+				}
+			})
+			b.Run(name+"Root", func(b *testing.B) {
+				for b.Loop() {
+					root.DrawCanvas(x, y+mountainY, m.art, mountainScale)
+				}
+			})
+		}
+	}
+}
+
+// A 992-pixel row has a 3968-byte stride. With every other source
+// column opaque, each store starts at the same offset modulo 16.
+func BenchmarkDrawCanvas2xStores(b *testing.B) {
+	root := canvas(b, 992, 743)
+	art := canvas(b, mountainWidth, mountainHeight)
+	for _, pattern := range []string{"Transparent", "Even", "Odd", "Opaque"} {
+		art.ClearTransparent()
+		switch pattern {
+		case "Even", "Odd":
+			first := 0
+			if pattern == "Odd" {
+				first = 1
+			}
+			for x := first; x < mountainWidth; x += 2 {
+				art.FillRectangle(x, 0, x, mountainHeight-1, graphics.Yellow)
+			}
+		case "Opaque":
+			art.Clear(graphics.Yellow)
+		}
+		for x := 4; x < 12; x++ {
+			b.Run(fmt.Sprintf("%s/x%d", pattern, x), func(b *testing.B) {
+				for b.Loop() {
+					root.DrawCanvas(x, 9+mountainY, art, mountainScale)
+				}
+			})
+		}
+	}
+}
+
 func BenchmarkDrawCanvas(b *testing.B) {
 	for _, tc := range []struct {
 		name                string
