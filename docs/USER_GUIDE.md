@@ -1,7 +1,6 @@
 # Drawing with Turbo Graphics
 
-Except for the checkout-only [text tutorial](#measure-a-label) and Text Scoreboard,
-this guide uses [Turbo Graphics v0.12.0](https://github.com/cliffom/turbo-graphics/releases/tag/v0.12.0).
+This guide uses [Turbo Graphics v0.13.0](https://github.com/cliffom/turbo-graphics/releases/tag/v0.13.0).
 Start with the [first drawing](../README.md#first-drawing) or
 [upgrade an existing project](../README.md#upgrade-an-existing-project).
 You can also run the [14 examples](#graphics-examples) from the repository
@@ -49,17 +48,9 @@ drawing methods and coordinate limits.
 
 ### Measure a label
 
-Until release, `TextSize`, `TextScaled` and Text Scoreboard require the
-repository checkout. To experiment without changing an existing project,
-open a terminal at the checkout root. Save the [first drawing](../README.md#first-drawing)
-as `main.go` in a new temporary directory and run it from the checkout.
-
-```sh
-demo=$(mktemp -d)
-echo "$demo/main.go"
-# Save the program at the printed path, then run it here.
-GOWORK=off go run "$demo/main.go"
-```
+Start with the [first drawing](../README.md#first-drawing).
+To experiment without changing an existing project, follow its setup
+steps in a new directory.
 
 Replace the circle with these three lines. Subtract the label width
 from the canvas width and split the remaining space between the two sides.
@@ -747,7 +738,7 @@ Run `go run ./examples/circles` from the repository root. Substitute any
 directory below for `circles`. Each program has its own `main.go` and
 uses the example name below as its window title.
 
-Try these examples from the repository root. Text Scoreboard is checkout-only until release.
+Try these examples from the repository root.
 
 ```sh
 go run ./examples/house
