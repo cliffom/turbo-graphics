@@ -46,6 +46,18 @@ display attempt, even if it fails. In a new project, run
 `go doc -all github.com/cliffom/turbo-graphics` for the palette,
 drawing methods and coordinate limits.
 
+### Patterned fills (checkout only)
+
+Use a copy of the first drawing in a temporary directory inside this
+checkout, without a separate go.mod. Replace the circle and run `go run .`.
+
+```go
+screen.FillRectangle(16, 24, 79, 87, graphics.Blue)
+hatch := graphics.FillStyle{Pattern: graphics.FillHatch}
+screen.FillRectangleWithStyle(16, 24, 79, 87, hatch, graphics.Yellow)
+screen.Rectangle(16, 24, 79, 87, graphics.White)
+```
+
 ### Measure a label
 
 Start with the [first drawing](../README.md#first-drawing).
