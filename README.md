@@ -59,8 +59,8 @@ go run ./examples/quilt
 ```
 
 Try [pen drawing](docs/USER_GUIDE.md#pen-drawing) in
-[Skyline](examples/skyline/main.go). Pens and Skyline are checkout-only
-until release. Change the first height from 48 to 72 to raise one roof.
+[Skyline](examples/skyline/main.go). Change the first height from 48 to 72
+to raise one roof.
 Restore 48 and change the gap from 12 to 16 to spread the buildings apart.
 
 ```sh
@@ -76,7 +76,7 @@ With Go 1.27.5 or later, create a project and install Turbo Graphics.
 ```sh
 mkdir first-drawing && cd first-drawing
 go mod init drawing
-go get github.com/cliffom/turbo-graphics@v0.15.0
+go get github.com/cliffom/turbo-graphics@v0.16.0
 ```
 
 Save this as `main.go`. The package name is `graphics`.
@@ -131,6 +131,13 @@ To use the standalone release, follow the upgrade steps below.
 
 ## Upgrade an existing project
 
+[Turbo Graphics v0.16.0](https://github.com/cliffom/turbo-graphics/releases/tag/v0.16.0)
+adds [pen drawing](docs/USER_GUIDE.md#pen-drawing). Each call to
+`Canvas.Pen` gives you a pen with its own position and ink. Draw to a
+point with `LineTo` or take a relative step with `LineBy`. Use `MoveTo`
+or `MoveBy` to cross a gap without drawing. Existing programs can upgrade
+from v0.15.0 without code changes.
+
 [Turbo Graphics v0.15.0](https://github.com/cliffom/turbo-graphics/releases/tag/v0.15.0)
 adds [patterned fills](docs/USER_GUIDE.md#patterned-fills) for seven shapes.
 Use `graphics.FillStyle` to choose stripes, hatching or a checkerboard,
@@ -176,7 +183,7 @@ keep the previous window pacing.
 Run these commands from your project directory.
 
 ```sh
-go get github.com/cliffom/turbo-graphics@v0.15.0
+go get github.com/cliffom/turbo-graphics@v0.16.0
 go mod tidy
 ```
 

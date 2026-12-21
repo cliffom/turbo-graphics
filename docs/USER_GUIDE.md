@@ -1,11 +1,10 @@
 # Drawing with Turbo Graphics
 
-This guide uses [Turbo Graphics v0.15.0](https://github.com/cliffom/turbo-graphics/releases/tag/v0.15.0).
+This guide uses [Turbo Graphics v0.16.0](https://github.com/cliffom/turbo-graphics/releases/tag/v0.16.0).
 Start with the [first drawing](../README.md#first-drawing) or
 [upgrade an existing project](../README.md#upgrade-an-existing-project).
 You can also run the [17 examples](#graphics-examples) from the repository
-root. [Pen drawing](#pen-drawing) and Skyline are checkout-only until
-release. Press **Esc** in the drawing to close it.
+root. Press **Esc** in the drawing to close it.
 
 ## Draw on a canvas
 
@@ -268,12 +267,9 @@ switches between outside and inside (the even–odd rule).
 
 ### Pen drawing
 
-Pens and [Skyline](../examples/skyline/main.go) are checkout-only until
-release. From the repository root, make a new folder called `practice`.
-Copy the [first drawing](../README.md#first-drawing) into
-`practice/main.go`. Skip the install steps so Go uses the checkout’s
-module. Replace the circle with these lines and run `go run ./practice`
-from the root.
+Start with the [first drawing](../README.md#first-drawing) using
+Turbo Graphics v0.16.0 or later. Replace the circle with these lines
+and run `go run .` from your project directory.
 
 ```go
 pen := screen.Pen(graphics.Yellow)
@@ -1043,7 +1039,7 @@ frame and the other patches stay put. Restore that row and switch
 `stripes` from `FillHorizontal` to `FillVertical`. In the second patch,
 (105,32) turns teal and (104,33) turns cyan. What happens to the diamonds?
 
-In [Skyline](../examples/skyline/main.go) (checkout-only), try two
+In [Skyline](../examples/skyline/main.go), try two
 [pen drawing](#pen-drawing) edits. Change the first height from 48 to 72.
 Only the first roof rises, from (40,96) at its midpoint to (40,72).
 The old midpoint turns back to sky. Restore 48, then change `gap` from
@@ -1069,4 +1065,4 @@ white walls. Restore 12 when you finish.
 | [`scoreboard`](../examples/scoreboard/main.go) | [Text Scoreboard](#scale-and-align-text) | Change the heading and grow the first score to four digits. |
 | [`roadmap`](../examples/roadmap/main.go) | [Road Map](#line-styles) | Narrow the road and try dots down the center. |
 | [`quilt`](../examples/quilt/main.go) | [Patchwork Quilt](#patterned-fills) | Widen the yellow tips or turn the stripes vertical. |
-| [`skyline`](../examples/skyline/main.go) | [Skyline](#pen-drawing) | Raise the first roof or widen the gaps (checkout-only). |
+| [`skyline`](../examples/skyline/main.go) | [Skyline](#pen-drawing) | Raise the first roof or widen the gaps. |
