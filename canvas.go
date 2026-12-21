@@ -12,6 +12,8 @@ import (
 	"golang.org/x/image/font"
 	"golang.org/x/image/font/basicfont"
 	"golang.org/x/image/math/fixed"
+
+	"github.com/cliffom/turbo-graphics/internal/blit"
 )
 
 // Color is an opaque RGB color in 0xRRGGBB order.
@@ -93,7 +95,16 @@ func (c *Canvas) Clear(ink Color) {
 // pixels appear black in Show and Animate.
 func (c *Canvas) ClearTransparent() {
 	c.state.dirty = true
-	clear(c.pixels.Pix)
+	p := c.pixels
+	row := p.Rect.Dx() * pixelBytes
+	if row == p.Stride {
+		clear(p.Pix[:row*p.Rect.Dy()])
+		return
+	}
+	for y := range p.Rect.Dy() {
+		i := y * p.Stride
+		clear(p.Pix[i : i+row])
+	}
 }
 
 // Pixel sets one pixel. Writes outside the canvas are ignored.
@@ -122,11 +133,12 @@ func (c *Canvas) GetPixel(x, y int) Color {
 // for opaque pixels, including black. The copy is independent of later drawing.
 // ReadPixels panics before copying unless len(dst) is exactly 4*width*height.
 func (c *Canvas) ReadPixels(dst []byte) {
-	src := c.pixels.Pix
-	if len(dst) != len(src) {
-		panic(fmt.Sprintf("graphics: ReadPixels got %d bytes, want %d", len(dst), len(src)))
+	size := c.pixels.Rect.Size()
+	want := size.X * size.Y * pixelBytes
+	if len(dst) != want {
+		panic(fmt.Sprintf("graphics: ReadPixels got %d bytes, want %d", len(dst), want))
 	}
-	copy(dst, src)
+	blit.Pack(dst, c.pixels)
 }
 
 // FloodFill replaces pixels connected to the seed by horizontal and

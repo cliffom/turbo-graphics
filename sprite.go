@@ -1,7 +1,6 @@
 package graphics
 
 import (
-	"bytes"
 	"fmt"
 	"image"
 	"unicode/utf8"
@@ -78,8 +77,8 @@ func MustNewSprite(rows []string, palette map[rune]Color) *Sprite {
 // margins and gaps. Later drawing and clearing leave the snapshot unchanged.
 // Each snapshot stores four bytes per pixel. Keep it for repeated draws.
 func (c *Canvas) Sprite() *Sprite {
-	size := c.pixels.Bounds().Size()
-	return &Sprite{width: size.X, height: size.Y, pixels: bytes.Clone(c.pixels.Pix)}
+	size := c.pixels.Rect.Max
+	return &Sprite{width: size.X, height: size.Y, pixels: blit.Clone(c.pixels)}
 }
 
 // Width returns the unscaled width including transparent columns.
