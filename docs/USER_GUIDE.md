@@ -46,6 +46,20 @@ display attempt, even if it fails. In a new project, run
 `go doc -all github.com/cliffom/turbo-graphics` for the palette,
 drawing methods and coordinate limits.
 
+### Measure a label
+
+In the repository checkout, replace the circle in the first drawing
+with these lines. `TextSize` is available in the checkout only until release.
+
+```go
+label := "Go"
+size := graphics.TextSize(label, 1)
+screen.Text((screen.Size().X-size.X)/2, 40, label, graphics.Yellow)
+```
+
+Each character reserves a 7×13 cell. The width includes spaces and the
+gap after the last character. Try adding a space before the G.
+
 ### Paths and polygons
 
 Add `"image"` to the imports in the first drawing.

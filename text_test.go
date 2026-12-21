@@ -3,6 +3,7 @@ package graphics_test
 import (
 	"image"
 	"math"
+	"strings"
 	"testing"
 
 	graphics "github.com/cliffom/turbo-graphics"
@@ -54,6 +55,24 @@ func TestBitmapTextClip(t *testing.T) {
 			got.Text(p.X, p.Y, label, ink)
 			want.DrawCanvas(p.X, p.Y, src, 1)
 			samePixels(t, got, want)
+		}
+	}
+}
+
+func TestTextSize(t *testing.T) {
+	const s = math.MaxInt / 13
+	for _, tc := range []struct {
+		line        string
+		scale, w, h int
+	}{
+		{"", 1, 0, 0}, {" ", 1, 7, 13}, {" Go ", 1, 28, 13}, {"Go", 2, 28, 26},
+		{"A界!", 1, 21, 13}, {"A界!", 2, 42, 26}, {"A\nB", 3, 63, 39},
+		{"\xff\xfe\t", 2, 42, 26}, {strings.Repeat("a", 1000), 1, 7000, 13},
+		{"!", 0, 0, 0}, {"!", -1, 0, 0}, {"!", math.MinInt, 0, 0}, {"!", math.MaxInt, 0, 0},
+		{"!", s, 7 * s, 13 * s}, {"!", s + 1, 0, 0}, {"!!", s, 0, 0},
+	} {
+		if got, want := graphics.TextSize(tc.line, tc.scale), image.Pt(tc.w, tc.h); got != want {
+			t.Errorf("TextSize(%q, %d) = %v, want %v", tc.line, tc.scale, got, want)
 		}
 	}
 }
