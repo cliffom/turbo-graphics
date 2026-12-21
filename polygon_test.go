@@ -59,3 +59,72 @@ func TestPaths(t *testing.T) {
 		}
 	}
 }
+
+func TestFillPolygon(t *testing.T) {
+	const m = graphics.MaxCoordinate
+	corner := []image.Point{{1, 1}, {7, 1}, {7, 3}, {3, 3}, {3, 7}, {1, 7}}
+	c := canvas(t, 9, 9)
+	c.FillPolygon(corner, graphics.Green)
+	pixel(t, c, 5, 2, graphics.Green)
+	pixel(t, c, 2, 5, graphics.Green)
+	pixel(t, c, 3, 3, graphics.Green)
+	pixel(t, c, 5, 5, graphics.Black)
+	c.Polygon(corner, graphics.White)
+	pixel(t, c, 3, 3, graphics.White)
+	pixel(t, c, 2, 5, graphics.Green)
+	for _, points := range [][]image.Point{corner, {{1, 1}, {7, 1}, {7, 1}, {7, 3}, {3, 3}, {3, 7}, {1, 7}, {1, 1}}} {
+		original := slices.Clone(points)
+		for range 2 {
+			got, want := canvas(t, 9, 9), canvas(t, 9, 9)
+			got.FillPolygon(points, graphics.Green)
+			want.FillRectangle(1, 1, 7, 3, graphics.Green)
+			want.FillRectangle(1, 1, 3, 7, graphics.Green)
+			samePixels(t, got, want)
+			slices.Reverse(points)
+		}
+		if !slices.Equal(original, points) {
+			t.Fatal("modified vertices")
+		}
+	}
+	for _, r := range []image.Rectangle{image.Rect(1, 2, 7, 6), image.Rect(-m, -m, m, m), image.Rect(-3, 1, 5, 12), image.Rect(-9, -8, -3, -1)} {
+		a, b := r.Min, r.Max
+		pts := []image.Point{a, {b.X, a.Y}, b, {a.X, b.Y}}
+		for range 2 {
+			got, want := canvas(t, 9, 9), canvas(t, 9, 9)
+			got.ClearTransparent()
+			want.ClearTransparent()
+			got.FillPolygon(pts, graphics.Black)
+			want.FillRectangle(a.X, a.Y, b.X, b.Y, graphics.Black)
+			samePixels(t, got, want)
+			slices.Reverse(pts)
+		}
+	}
+	for _, pts := range [][]image.Point{nil, corner[:2], {{1, 1}, {3, 1}, {2, 4}, {m + 1, 0}}, {{1, 1}, {4, 3}, {7, 5}}} {
+		got, want := canvas(t, 9, 9), canvas(t, 9, 9)
+		got.FillPolygon(pts, graphics.White)
+		want.Polygon(pts, graphics.White)
+		samePixels(t, got, want)
+	}
+}
+
+func TestPolygonCrossings(t *testing.T) {
+	for _, p := range [][]image.Point{
+		{{1, 1}, {7, 1}, {4, 4}},
+		{{1, 1}, {7, 1}, {1, 7}, {7, 7}},
+	} {
+		c := canvas(t, 9, 9)
+		c.FillPolygon(p, graphics.White)
+		pixel(t, c, 4, 2, graphics.White)
+		pixel(t, c, 4, 4, graphics.White)
+		pixel(t, c, 2, 4, graphics.Black)
+		if len(p) == 4 {
+			pixel(t, c, 4, 6, graphics.White)
+		}
+	}
+	// Traversing the same loop twice cancels the interior.
+	c := canvas(t, 9, 9)
+	triangle := []image.Point{{1, 1}, {7, 1}, {4, 7}}
+	c.FillPolygon(slices.Concat(triangle, triangle), graphics.White)
+	pixel(t, c, 4, 2, graphics.Black)
+	pixel(t, c, 4, 1, graphics.White)
+}

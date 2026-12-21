@@ -94,6 +94,9 @@ func BenchmarkShapes(b *testing.B) {
 		{"Polygon", func(c *graphics.Canvas, ink graphics.Color) {
 			c.Polygon([]image.Point{{50, 250}, {250, 50}, {450, 250}}, ink)
 		}},
+		{"FillPolygon", func(c *graphics.Canvas, ink graphics.Color) {
+			c.FillPolygon([]image.Point{{50, 250}, {250, 50}, {450, 250}}, ink)
+		}},
 		{"Circle", func(c *graphics.Canvas, ink graphics.Color) { c.Circle(benchWidth/2, benchHeight/2, 100, ink) }},
 		{"Ellipse", func(c *graphics.Canvas, ink graphics.Color) { c.Ellipse(benchWidth/2, benchHeight/2, 160, 80, ink) }},
 		{"FillCircle", func(c *graphics.Canvas, ink graphics.Color) { c.FillCircle(benchWidth/2, benchHeight/2, 100, ink) }},

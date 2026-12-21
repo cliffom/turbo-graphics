@@ -62,6 +62,16 @@ them in white and adds the base. A path needs two entries and a polygon
 needs three. A coordinate outside ±`graphics.MaxCoordinate` cancels
 the whole call.
 
+To paint the roof, keep the same points and replace both calls with
+
+```go
+screen.FillPolygon(roof, graphics.LightRed)
+screen.Polygon(roof, graphics.White)
+```
+
+The fill includes the boundary. Where sides cross, each crossing
+switches between outside and inside (the even–odd rule).
+
 ## Animate a drawing
 
 In the [first drawing](../README.md#first-drawing), keep the call to
