@@ -633,6 +633,24 @@ Which copies change if you edit only the fill color instead?
   1 KiB of pixels. Save the result and call `DrawSprite` each frame.
   Take another snapshot when you need a different picture.
 
+## Viewports
+
+**Checkout only until release.** Make a temporary subdirectory in this
+checkout and copy the [first drawing](../README.md#first-drawing) into
+`main.go` there. Use the checkout's module without running `go mod init`
+or changing your own project. Add `"image"` to the imports and replace
+the circle with these lines. Keep `screen.Show()` and run `go run .`
+from the temporary directory.
+
+```go
+panel, err := screen.View(image.Rect(40, 40, 200, 140))
+if err != nil {
+    log.Fatal(err)
+}
+panel.Clear(graphics.Blue)
+panel.Line(-20, 50, 180, 50, graphics.Yellow)
+```
+
 ## Drawing layers
 
 Choose **Drawing Layers** in the [graphics examples](#graphics-examples).

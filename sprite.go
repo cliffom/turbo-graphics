@@ -136,15 +136,20 @@ func (c *Canvas) DrawSpriteRegion(x, y int, s *Sprite, src image.Rectangle, scal
 }
 
 // DrawCanvas draws the current pixels of source with its top left at (x,y).
-// As with DrawSprite, each opaque pixel fills a clipped scale by scale square.
-// Transparent pixels leave the destination unchanged. Drawing neither changes
-// nor retains source. Later edits affect only future draws.
 //
-// A nil source, a nonpositive scale or a source sharing the destination's
-// pixels (including a shallow copy) draws nothing. To draw a canvas onto
-// itself, take a snapshot with Sprite and use DrawSprite.
+// DrawCanvas does nothing when source and destination share backing storage,
+// even for disjoint sibling views. This includes root and child, shallow
+// copies, nested views and overlapping views. To copy within one canvas:
+//
+//	snap := src.Sprite()
+//	dst.DrawSprite(x, y, snap, 1)
+//
+// Each opaque pixel fills a clipped scale by scale square. Transparent
+// pixels leave the destination unchanged. Drawing neither changes nor
+// retains source. Later edits affect only future draws. A nil source or
+// nonpositive scale draws nothing.
 func (c *Canvas) DrawCanvas(x, y int, source *Canvas, scale int) {
-	if source == nil || source.pixels == nil || source.pixels == c.pixels {
+	if source == nil || source.pixels == nil || source.state == c.state {
 		return
 	}
 	size := source.pixels.Rect.Max

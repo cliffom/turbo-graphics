@@ -55,9 +55,10 @@ const MaxDimension = 4096
 type Canvas struct {
 	pixels *image.RGBA
 	state  *canvasState
+	view   bool
 }
 
-// Shallow copies share the pixels and pending writes.
+// Views and shallow copies share the pixels and pending writes.
 type canvasState struct {
 	dirty bool
 }
@@ -82,6 +83,36 @@ func (c *Canvas) Size() image.Point {
 		return image.Point{}
 	}
 	return c.pixels.Bounds().Size()
+}
+
+// View returns a canvas that shares pixels with c. Drawing on either canvas
+// changes the other immediately.
+//
+// DrawCanvas does nothing when source and destination share backing storage,
+// even for disjoint sibling views. This includes root and child, shallow
+// copies, nested views and overlapping views. To copy within one canvas:
+//
+//	snap := src.Sprite()
+//	dst.DrawSprite(x, y, snap, 1)
+//
+// Bounds must be nonempty and entirely inside c, with Min inclusive and
+// Max exclusive. An invalid rectangle or uninitialized canvas returns an
+// error. Local (0,0) maps to bounds.Min in c. Drawing clips to the view.
+// Nested bounds are local to their immediate parent. Even a small view
+// keeps the backing pixels alive. Draw on one goroutine and call Show or
+// Animate (including their variants) only on the original canvas.
+func (c *Canvas) View(bounds image.Rectangle) (*Canvas, error) {
+	if c == nil || c.pixels == nil || c.state == nil {
+		return nil, fmt.Errorf("graphics: create a canvas with New before taking a view")
+	}
+	p := c.pixels
+	if bounds.Empty() || !bounds.In(p.Rect) {
+		return nil, fmt.Errorf("graphics: view %v must be nonempty and inside %v", bounds, p.Rect)
+	}
+	start := p.PixOffset(bounds.Min.X, bounds.Min.Y)
+	end := p.PixOffset(bounds.Max.X, bounds.Max.Y-1)
+	local := &image.RGBA{Pix: p.Pix[start:end:end], Stride: p.Stride, Rect: bounds.Sub(bounds.Min)}
+	return &Canvas{pixels: local, state: c.state, view: true}, nil
 }
 
 // Clear replaces every pixel with opaque ink, even for Black.

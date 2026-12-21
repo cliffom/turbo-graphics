@@ -17,9 +17,13 @@ func TestStride(t *testing.T) {
 			for i := range len(p.Pix) / 4 {
 				root.Pixel(i%9, i/9, RGB(byte(i), 33, 77))
 			}
-			sub := p.SubImage(r).(*image.RGBA)
-			sub.Rect = r.Sub(r.Min)
-			c := &Canvas{pixels: sub, state: root.state}
+			c, err := root.View(r)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if c.pixels.Stride != p.Stride || c.state != root.state || c.pixels.Rect != r.Sub(r.Min) || &c.pixels.Pix[0] != &p.Pix[p.PixOffset(r.Min.X, r.Min.Y)] {
+				t.Fatal("view does not share the selected storage")
+			}
 			want := bytes.Clone(p.Pix)
 			buf := make([]byte, 4*r.Dx()*r.Dy())
 			for _, op := range []struct {
