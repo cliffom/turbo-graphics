@@ -88,6 +88,12 @@ func BenchmarkShapes(b *testing.B) {
 	}{
 		{"ShortLine", func(c *graphics.Canvas, ink graphics.Color) { c.Line(10, 10, 25, 18, ink) }},
 		{"LongLine", func(c *graphics.Canvas, ink graphics.Color) { c.Line(0, 0, benchWidth-1, benchHeight-1, ink) }},
+		{"Polyline", func(c *graphics.Canvas, ink graphics.Color) {
+			c.Polyline([]image.Point{{50, 250}, {250, 50}, {450, 250}}, ink)
+		}},
+		{"Polygon", func(c *graphics.Canvas, ink graphics.Color) {
+			c.Polygon([]image.Point{{50, 250}, {250, 50}, {450, 250}}, ink)
+		}},
 		{"Circle", func(c *graphics.Canvas, ink graphics.Color) { c.Circle(benchWidth/2, benchHeight/2, 100, ink) }},
 		{"Ellipse", func(c *graphics.Canvas, ink graphics.Color) { c.Ellipse(benchWidth/2, benchHeight/2, 160, 80, ink) }},
 		{"FillCircle", func(c *graphics.Canvas, ink graphics.Color) { c.FillCircle(benchWidth/2, benchHeight/2, 100, ink) }},

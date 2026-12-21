@@ -46,6 +46,22 @@ display attempt, even if it fails. In a new project, run
 `go doc -all github.com/cliffom/turbo-graphics` for the palette,
 drawing methods and coordinate limits.
 
+### Paths and polygons (checkout only)
+
+In the checkout, add `"image"` to the imports in the first drawing.
+Replace the circle with a roof. Move the peak by changing the second point.
+
+```go
+roof := []image.Point{{120, 300}, {320, 100}, {520, 300}}
+screen.Polyline(roof, graphics.Yellow)
+screen.Polygon(roof, graphics.White)
+```
+
+Run with just the first call to see the open sides. The second traces
+them in white and adds the base. A path needs two entries and a polygon
+needs three. A coordinate outside ±`graphics.MaxCoordinate` cancels
+the whole call.
+
 ## Animate a drawing
 
 In the [first drawing](../README.md#first-drawing), keep the call to
