@@ -209,10 +209,30 @@ func checkWindow() error {
 	art.Pixel(1, 0, Yellow)
 	probe := &renderCheck{window: window{canvas: *c}}
 	alias := *c
+	panel, err := alias.View(image.Rect(2, 1, 9, 6))
+	if err != nil {
+		return err
+	}
+	child, err := panel.View(image.Rect(1, 1, 6, 4))
+	if err != nil {
+		return err
+	}
+	local := *child
 	pen := alias.Pen(Yellow)
 	pen.MoveTo(30, 180)
 	steps := []func(){
 		func() {}, // Keep presenting the static picture during an idle callback.
+		func() {
+			want := bytes.Clone(c.pixels.Pix)
+			for x := 3; x < 8; x++ {
+				copy(want[c.pixels.PixOffset(x, 3):], []byte{0, 170, 170, 255})
+			}
+			local.Line(-2, 1, 8, 1, Cyan)
+			if !bytes.Equal(c.pixels.Pix, want) {
+				probe.err = errors.New("clipped child write differs from expected root")
+			}
+		},
+		func() {},
 		func() { c.Pixel(1, 1, Red) },
 		func() {},
 		func() { alias.TextScaled(20, 40, "Score 100", 3, Yellow) },
@@ -302,4 +322,32 @@ func (p *renderCheck) Update() error {
 	}
 	ebiten.SetScreenClearedEveryFrame(p.canvas.state.dirty)
 	return nil
+}
+
+func TestViewDisplay(t *testing.T) {
+	root := artCanvas(t, 9, 7)
+	options := WindowOptions{}
+	next := func(Input) bool { return false }
+	for _, r := range []image.Rectangle{image.Rect(2, 1, 7, 5), root.pixels.Rect} {
+		v, err := root.View(r)
+		if err != nil {
+			t.Fatal(err)
+		}
+		alias := *v
+		for _, c := range []*Canvas{v, &alias} {
+			if c.Show() == nil || c.ShowWithOptions(options) == nil || c.Animate(next) == nil || c.AnimateWithOptions(next, options) == nil || c.AnimateFixed(60, next, func() {}, options) == nil || displayStarted.Load() {
+				t.Fatal("view accepted or claimed display")
+			}
+			var started atomic.Bool
+			calls := 0
+			run := func(*window) error { calls++; return nil }
+			if err := options.show(c, animation.Loop{}, &started, run); err == nil || started.Load() || calls != 0 {
+				t.Fatal("view started display")
+			}
+			copyRoot := *root
+			if err := options.show(&copyRoot, animation.Loop{}, &started, run); err != nil || calls != 1 {
+				t.Fatal("root copy could not start", err)
+			}
+		}
+	}
 }

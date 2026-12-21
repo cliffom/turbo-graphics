@@ -81,6 +81,9 @@ func (options WindowOptions) show(c *Canvas, loop animation.Loop, started *atomi
 	if c.Size() == (image.Point{}) {
 		return errors.New("graphics: create a canvas with New before displaying it")
 	}
+	if c.view {
+		return errors.New("graphics: display the original canvas instead of a view")
+	}
 	if options.InitialScale < 0 {
 		return errors.New("graphics: InitialScale cannot be negative")
 	}

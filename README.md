@@ -69,7 +69,17 @@ Restore 48 and change the gap from 12 to 16 to spread the buildings apart.
 go run ./examples/skyline
 ```
 
-See all [17 examples](docs/USER_GUIDE.md#graphics-examples).
+Try [viewports](docs/USER_GUIDE.md#viewports) in
+[Split-Screen Dashboard](examples/dashboard/main.go) from this checkout
+only until release. Change `leftPeak` from 24 to 48 to lower the yellow
+peak. Restore 24 and change `rightTop` from 44 to 56 to move the whole
+cyan graph down 12 pixels.
+
+```sh
+go run ./examples/dashboard
+```
+
+See all [18 examples](docs/USER_GUIDE.md#graphics-examples).
 
 ## First drawing
 

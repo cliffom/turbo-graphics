@@ -171,3 +171,24 @@ func ExampleCanvas_Pen() {
 	// yellow endpoint true
 	// blue gap true
 }
+
+// A line can cross both panel edges without touching its neighbors.
+func ExampleCanvas_View() {
+	screen, err := graphics.New(9, 7)
+	if err != nil {
+		panic(err)
+	}
+	panel, err := screen.View(image.Rect(2, 1, 7, 5))
+	if err != nil {
+		panic(err)
+	}
+	panel.Clear(graphics.Blue)
+	panel.Line(-2, 2, 8, 2, graphics.Yellow)
+	fmt.Println(panel.Size())
+	fmt.Println(screen.GetPixel(2, 3) == graphics.Yellow)
+	fmt.Println(screen.GetPixel(1, 3) == graphics.Black, screen.GetPixel(7, 3) == graphics.Black)
+	// Output:
+	// (5,4)
+	// true
+	// true true
+}

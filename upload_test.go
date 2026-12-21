@@ -1,6 +1,7 @@
 package graphics
 
 import (
+	"bytes"
 	"image"
 	"math"
 	"sync/atomic"
@@ -110,8 +111,18 @@ func TestAnimationUploads(t *testing.T) {
 		present(2, 5)
 		update(func() { alias.DrawCanvas(9, 0, art, 2) })
 		present(2, 6)
-		if callbacks != 14 {
-			t.Fatalf("got %d callbacks, want 14", callbacks)
+		child := mustChild(t, mustChild(t, &alias, image.Rect(1, 1, 10, 7)), image.Rect(2, 1, 6, 5))
+		copyChild := *child
+		update(func() { copyChild.Pixel(0, 0, Yellow) })
+		update(func() { child.Pixel(3, 3, Red) })
+		present(2, 7)
+		update(nil)
+		present(2, 7)
+		if c.GetPixel(3, 2) != Yellow || c.GetPixel(6, 5) != Red {
+			t.Fatal("missing nested writes")
+		}
+		if callbacks != 17 {
+			t.Fatalf("got %d callbacks, want 17", callbacks)
 		}
 		return nil
 	})
@@ -141,6 +152,7 @@ func TestCanvasWrites(t *testing.T) {
 	}{
 		{"clear", func(c *Canvas) { c.Clear(Blue) }, true},
 		{"clear transparent", (*Canvas).ClearTransparent, true},
+		{"read pixels", func(c *Canvas) { c.ReadPixels(make([]byte, 16*16*4)) }, false},
 		{"snapshot", func(c *Canvas) { c.Sprite() }, false},
 		{"new pen", func(c *Canvas) { c.Pen(Black) }, false},
 		{"position", func(c *Canvas) { c.Pen(Black).Position() }, false},
@@ -300,20 +312,25 @@ func TestCanvasWrites(t *testing.T) {
 		{"clipped text", func(c *Canvas) { c.Text(-20, 0, "Go", White) }, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			c, err := New(16, 16)
-			if err != nil {
-				t.Fatal(err)
-			}
-			alias := *c
-			c.state.dirty = false
-			tc.draw(&alias)
-			if c.state.dirty != tc.dirty {
-				t.Fatalf("dirty = %t, want %t", c.state.dirty, tc.dirty)
-			}
-			c.Pixel(0, 0, White)
-			tc.draw(&alias)
-			if !c.state.dirty {
-				t.Fatal("lost pending write")
+			for _, nested := range []bool{false, true} {
+				root := artCanvas(t, 16, 16)
+				c := root
+				if nested {
+					root = artCanvas(t, 23, 21)
+					c = mustChild(t, mustChild(t, root, image.Rect(1, 1, 22, 20)), image.Rect(2, 1, 18, 17))
+				}
+				alias := *c
+				for _, pending := range []bool{false, true} {
+					if pending {
+						c.Pixel(0, 0, White)
+					} else {
+						root.state.dirty = false
+					}
+					tc.draw(&alias)
+					if root.state.dirty != (pending || tc.dirty) {
+						t.Fatalf("nested=%t pending=%t dirty=%t, write=%t", nested, pending, root.state.dirty, tc.dirty)
+					}
+				}
 			}
 		})
 	}
@@ -334,5 +351,53 @@ func TestPixelAndSyncAllocations(t *testing.T) {
 	})
 	if allocs != 0 {
 		t.Fatalf("pixel writes and synchronization allocated %v objects, want zero", allocs)
+	}
+}
+
+func mustChild(t *testing.T, root *Canvas, r image.Rectangle) *Canvas {
+	t.Helper()
+	c, err := root.View(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return c
+}
+
+func TestViewBackingWrites(t *testing.T) {
+	root := artCanvas(t, 15, 8)
+	for y := range 8 {
+		for x := range 15 {
+			root.Pixel(x, y, RGB(byte(x), byte(y), 17))
+		}
+	}
+	a := mustChild(t, root, image.Rect(1, 1, 7, 6))
+	alias := *a
+	overlap := mustChild(t, root, image.Rect(4, 2, 9, 6))
+	separate := mustChild(t, root, image.Rect(8, 1, 14, 6))
+	child := mustChild(t, a, image.Rect(1, 1, 4, 4))
+	handles := []*Canvas{root, a, &alias, overlap, separate, child}
+	before := bytes.Clone(root.pixels.Pix)
+	for _, pending := range []bool{false, true} {
+		root.state.dirty = pending
+		mustChild(t, child, image.Rect(0, 0, 1, 1))
+		if root.state.dirty != pending {
+			t.Fatal("view creation changed pending state")
+		}
+		if _, err := child.View(image.Rect(0, 0, 4, 4)); err == nil || root.state.dirty != pending {
+			t.Fatal("invalid view accepted or changed pending state")
+		}
+		for i, dst := range handles {
+			for j, src := range handles {
+				dst.DrawCanvas(1, 0, src, 2)
+				if root.state.dirty != pending || !bytes.Equal(before, root.pixels.Pix) {
+					t.Fatalf("alias %d to %d changed root", j, i)
+				}
+			}
+		}
+		other := artCanvas(t, 10, 8)
+		other.DrawCanvas(0, 0, child, 2)
+		if root.state.dirty != pending || !bytes.Equal(before, root.pixels.Pix) {
+			t.Fatal("unrelated draw changed source")
+		}
 	}
 }

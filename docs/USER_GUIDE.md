@@ -3,8 +3,9 @@
 This guide uses [Turbo Graphics v0.16.0](https://github.com/cliffom/turbo-graphics/releases/tag/v0.16.0).
 Start with the [first drawing](../README.md#first-drawing) or
 [upgrade an existing project](../README.md#upgrade-an-existing-project).
-You can also run the [17 examples](#graphics-examples) from the repository
-root. Press **Esc** in the drawing to close it.
+You can also run the [18 examples](#graphics-examples) from the repository
+root. The Viewports section and Split-Screen Dashboard require the
+checkout until release. Press **Esc** in the drawing to close it.
 
 ## Draw on a canvas
 
@@ -633,6 +634,104 @@ Which copies change if you edit only the fill color instead?
   1 KiB of pixels. Save the result and call `DrawSprite` each frame.
   Take another snapshot when you need a different picture.
 
+## Viewports
+
+**Checkout only until release.** Make a temporary subdirectory in this
+checkout and copy the [first drawing](../README.md#first-drawing) into
+`main.go` there. Use the checkout's module without running `go mod init`
+or changing your own project. Add `"image"` to the imports and replace
+the circle with these lines. Keep `screen.Show()` and run `go run .`
+from the temporary directory.
+
+```go
+panel, err := screen.View(image.Rect(40, 40, 200, 140))
+if err != nil {
+    log.Fatal(err)
+}
+panel.Clear(graphics.Blue)
+panel.Line(-20, 50, 180, 50, graphics.Yellow)
+```
+
+The blue panel is 160×100. Its (0,0) is screen pixel (40,40). The line
+runs past both edges, but only screen columns 40 through 199 turn yellow
+on row 90. Change the rectangle to `image.Rect(60, 40, 220, 140)`.
+The panel moves 20 pixels right without changing the line. Restore the
+original rectangle before continuing.
+
+- A view uses canvas pixels one for one. The rectangle includes `Min`
+  and excludes `Max`. Drawing endpoints include both ends. An empty,
+  inverted or overhanging rectangle returns a nil view and an error.
+  For example, `panel.View(image.Rect(0, 0, 161, 100))` fails even
+  though there is room on the screen.
+- Nested views start from their immediate parent. In
+  `panel.View(image.Rect(5, 8, 25, 18))`, the child's (0,0) is
+  panel pixel (5,8) and screen pixel (45,48). Check each error.
+  Every view starts patterns at its own (0,0) and has independent pens.
+- The pixels are live in both directions, including overlapping areas.
+  `panel.ClearTransparent()` zeros all four channels in the screen region.
+  `panel.Clear(graphics.Black)` restores opaque black there.
+  [ReadPixels](#capture-a-frame) copies only tightly packed local rows,
+  here 160 × 100 × 4 bytes. A small view keeps the entire backing
+  storage alive.
+- Draw from one goroutine. Call `Show` or any animation method on the
+  original canvas or a shallow copy of it. Even a full-size view returns
+  an error before using the program's display attempt.
+
+### Copy between panels
+
+Use `View` to draw directly on the screen. Use `New` and
+[`DrawCanvas`](#drawing-layers) to keep an independent layer you can
+redraw and place elsewhere. Use [`Sprite`](#drawing-sprites) for a
+frozen copy of the current pixels.
+
+**`DrawCanvas` does nothing when both canvases share storage, even for
+disjoint sibling views.** This includes shallow copies, a parent and
+child, nested views and overlapping views. Add this after the yellow line
+to try two separate regions of the same screen.
+
+```go
+src, err := screen.View(image.Rect(40, 40, 200, 140))
+if err != nil {
+    log.Fatal(err)
+}
+dst, err := screen.View(image.Rect(240, 40, 400, 140))
+if err != nil {
+    log.Fatal(err)
+}
+src.ClearTransparent()
+src.Line(0, 50, 159, 50, graphics.Yellow)
+dst.Clear(graphics.Green)
+dst.DrawCanvas(0, 0, src, 1) // Still green.
+snap := src.Sprite()
+dst.DrawSprite(0, 0, snap, 1)
+```
+
+The yellow line appears on green. Transparent gaps leave the green
+alone. Remove the last two lines to see the untouched destination.
+
+### Mouse input in a panel
+
+Return to the first panel and leave out the copy experiment. Replace
+the entire `Show` block with this code. The mouse reports screen
+coordinates. Check both the window and panel before subtracting the
+panel origin.
+
+```go
+bounds := image.Rect(40, 40, 200, 140)
+err = screen.Animate(func(in graphics.Input) bool {
+    x, y, inside := in.MousePosition()
+    point := image.Pt(x, y)
+    if inside && point.In(bounds) && in.MouseDown(graphics.MouseLeft) {
+        local := point.Sub(bounds.Min)
+        panel.FillCircle(local.X, local.Y, 3, graphics.White)
+    }
+    return true
+})
+if err != nil {
+    log.Fatal(err)
+}
+```
+
 ## Drawing layers
 
 Choose **Drawing Layers** in the [graphics examples](#graphics-examples).
@@ -1047,6 +1146,20 @@ The old midpoint turns back to sky. Restore 48, then change `gap` from
 instead of 68 and the last ends at x = 296. Look for sky between the
 white walls. Restore 12 when you finish.
 
+Try [Split-Screen Dashboard](../examples/dashboard/main.go) with
+[viewports](#viewports) in this checkout only until release.
+
+```sh
+go run ./examples/dashboard
+```
+
+Both traces extend past the plots. Look for the untouched gap and
+divider. Change `leftPeak` from 24 to 48 and run again. The yellow peak
+drops from (68,68) to (68,92). Restore 24, then change `rightTop` from
+44 to 56. The entire right panel moves down 12 pixels, taking the cyan
+line at (188,116) to (188,128). The labels and left panel stay fixed.
+Restore 44 when you finish.
+
 | Source | Example | What to try |
 | --- | --- | --- |
 | [`circles`](../examples/circles/main.go) | Hello Graphics | Draw ten rings. Swap `Yellow` for `LightCyan`. |
@@ -1066,3 +1179,4 @@ white walls. Restore 12 when you finish.
 | [`roadmap`](../examples/roadmap/main.go) | [Road Map](#line-styles) | Narrow the road and try dots down the center. |
 | [`quilt`](../examples/quilt/main.go) | [Patchwork Quilt](#patterned-fills) | Widen the yellow tips or turn the stripes vertical. |
 | [`skyline`](../examples/skyline/main.go) | [Skyline](#pen-drawing) | Raise the first roof or widen the gaps. |
+| [`dashboard`](../examples/dashboard/main.go) | [Split-Screen Dashboard](#viewports) | Lower one peak or move the other panel. Checkout only until release. |
