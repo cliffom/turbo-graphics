@@ -22,8 +22,18 @@ go run ./examples/bricks
 ```
 
 In Paint, drag to draw and press Space to change color. In Brick Breaker,
-press Space to serve and use the arrow keys to move. See all
-[11 examples](docs/USER_GUIDE.md#graphics-examples).
+press Space to serve and use the arrow keys to move.
+
+Two more programs use drawing methods available only in this checkout.
+Move the roof peak in [Draw a House](examples/house/main.go) or change
+one angle in [Pie Chart](examples/pie/main.go).
+
+```sh
+go run ./examples/house
+go run ./examples/pie
+```
+
+See all [13 examples](docs/USER_GUIDE.md#graphics-examples).
 
 ## First drawing
 
