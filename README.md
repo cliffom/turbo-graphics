@@ -1,5 +1,7 @@
 # Turbo Graphics
 
+[![Go checks](https://github.com/cliffom/turbo-graphics/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/cliffom/turbo-graphics/actions/workflows/check.yml)
+
 Draw with pixels, shapes and text in Go. Turn a drawing into a sprite,
 animate it at a fixed rate, and control it with a keyboard, mouse or
 gamepad. Turbo Graphics opens its own window and works independently of

@@ -17,4 +17,11 @@ jobs:
         with:
           go-version-file: go.mod
       - run: make check
+      - name: Compare native rendering with canvas pixels
+        env:
+          TGO_TEST_GRAPHICS_WINDOW: "1"
+        # TestMain runs the window probe before ordinary tests.
+        run: |
+          CGO_ENABLED=0 go test -count=1 -run '^$' .
+          go test -race -count=1 -run '^$' .
       - run: make integration
