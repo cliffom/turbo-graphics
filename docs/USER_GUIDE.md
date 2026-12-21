@@ -1,9 +1,10 @@
 # Drawing with Turbo Graphics
 
-This guide uses [Turbo Graphics v0.12.0](https://github.com/cliffom/turbo-graphics/releases/tag/v0.12.0).
+Except for the checkout-only [text tutorial](#measure-a-label) and Text Scoreboard,
+this guide uses [Turbo Graphics v0.12.0](https://github.com/cliffom/turbo-graphics/releases/tag/v0.12.0).
 Start with the [first drawing](../README.md#first-drawing) or
 [upgrade an existing project](../README.md#upgrade-an-existing-project).
-You can also run the [13 examples](#graphics-examples) from the repository
+You can also run the [14 examples](#graphics-examples) from the repository
 root. Press **Esc** in the drawing to close it.
 
 ## Draw on a canvas
@@ -48,8 +49,20 @@ drawing methods and coordinate limits.
 
 ### Measure a label
 
-In the repository checkout, replace the circle in the first drawing
-with these lines. `TextSize` is available in the checkout only until release.
+Until release, `TextSize`, `TextScaled` and Text Scoreboard require the
+repository checkout. To experiment without changing an existing project,
+open a terminal at the checkout root. Save the [first drawing](../README.md#first-drawing)
+as `main.go` in a new temporary directory and run it from the checkout.
+
+```sh
+demo=$(mktemp -d)
+echo "$demo/main.go"
+# Save the program at the printed path, then run it here.
+GOWORK=off go run "$demo/main.go"
+```
+
+Replace the circle with these three lines. Subtract the label width
+from the canvas width and split the remaining space between the two sides.
 
 ```go
 label := "Go"
@@ -57,17 +70,49 @@ size := graphics.TextSize(label, 1)
 screen.Text((screen.Size().X-size.X)/2, 40, label, graphics.Yellow)
 ```
 
-Each character reserves a 7×13 cell. The width includes spaces and the
-gap after the last character. Try adding a space before the G.
+At 1× each character reserves a 7×13 cell. The width includes spaces and
+the gap after the last glyph. Try adding a space before the G. The whole
+line stays centered while the letters move to the right.
 
-To enlarge the label in the checkout, replace all three lines above.
-Use the same scale for measuring and drawing.
+### Scale and align text
+
+Replace the three lines above with this sign. Use the same label and
+scale for measurement and drawing. At 2×, "Go" measures 28×26 pixels.
+Each ink pixel becomes a 2×2 square. [Enlarging the window](#pixel-art-windows)
+magnifies the whole picture and leaves those canvas measurements alone.
 
 ```go
-label, scale := "Go", 3
+label, scale := "Go", 2
 size := graphics.TextSize(label, scale)
-screen.TextScaled((screen.Size().X-size.X)/2, 40, label, scale, graphics.Yellow)
+left, right := 20, 120
+xLeft := left
+xCenter := left + (right-left-size.X)/2
+xRight := right - size.X
+
+rowHeight := 48
+for row, x := range []int{xLeft, xCenter, xRight} {
+    top := 40 + row*rowHeight
+    screen.FillRectangle(left, top, right-1, top+rowHeight-1, graphics.Blue)
+    y := top + (rowHeight-size.Y)/2
+    screen.TextScaled(x, y, label, scale, graphics.Yellow)
+}
 ```
+
+The sign spans columns 20 through 119. Its right edge is exclusive, so
+120 is the first column outside. The three rows start their text at
+20, 56 and 92. The last row ends its cells at the right edge even when
+the last letter leaves a gap. Each row uses the measured height to
+center the label vertically. Try "Go!" at 3×.
+
+Text stays on one line. A tab, newline, unsupported character or invalid
+UTF-8 byte takes one replacement cell. Empty text, a scale of zero or
+less, or a width or height too large for a Go `int` gives a zero size.
+`TextScaled` then draws nothing. A valid line can be wider than the canvas.
+Only the part inside the canvas appears. Keep the label small enough
+to fit the sign because the sign itself does not clip the text.
+
+Open [Text Scoreboard](../examples/scoreboard/main.go) to see the
+same arithmetic with changing numbers. Try the [gallery edits](#graphics-examples).
 
 ### Paths and polygons
 
@@ -702,11 +747,12 @@ Run `go run ./examples/circles` from the repository root. Substitute any
 directory below for `circles`. Each program has its own `main.go` and
 uses the example name below as its window title.
 
-Try the two new examples from the repository root.
+Try these examples from the repository root. Text Scoreboard is checkout-only until release.
 
 ```sh
 go run ./examples/house
 go run ./examples/pie
+go run ./examples/scoreboard
 ```
 
 In [Draw a House](#paths-and-polygons), move the second
@@ -716,6 +762,11 @@ In [Pie Chart](#filled-slices), the yellow slice starts
 at the right and ends at the top. Set `angle` to 60. The red slice grows
 as the yellow slice shrinks. Compare the white [arcs](#arcs)
 on the circle and oval.
+
+In [Text Scoreboard](../examples/scoreboard/main.go), change "SCORES"
+to "TOP SCORES" and run again. Reduce the heading scale from 3 to 2.
+Does it stay centered? Replace "9" with "1000". Which edge of the
+score stays fixed?
 
 | Source | Example | What to try |
 | --- | --- | --- |
@@ -732,3 +783,4 @@ on the circle and oval.
 | [`layers`](../examples/layers/main.go) | [Drawing Layers](#drawing-layers) | Change `LightRed` to `LightBlue` after the snapshot. Which flowers change when you run the program? |
 | [`house`](../examples/house/main.go) | Draw a House | Move the peak and round the window corners. |
 | [`pie`](../examples/pie/main.go) | Pie Chart | Change the shared angle and compare the yellow slices. |
+| [`scoreboard`](../examples/scoreboard/main.go) | [Text Scoreboard](#scale-and-align-text) | Change the heading and grow the first score to four digits. |

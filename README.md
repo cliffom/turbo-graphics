@@ -33,7 +33,16 @@ go run ./examples/house
 go run ./examples/pie
 ```
 
-See all [13 examples](docs/USER_GUIDE.md#graphics-examples).
+In this checkout, try [Text Scoreboard](examples/scoreboard/main.go).
+Change the first score from 9 to 1000. Which edge stays fixed?
+[Measuring and scaling text](docs/USER_GUIDE.md#measure-a-label) requires
+the checkout until the next release.
+
+```sh
+go run ./examples/scoreboard
+```
+
+See all [14 examples](docs/USER_GUIDE.md#graphics-examples).
 
 ## First drawing
 
