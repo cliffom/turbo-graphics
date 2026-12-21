@@ -222,3 +222,17 @@ func BenchmarkPenAbsolute(b *testing.B) {
 		}
 	}
 }
+
+func BenchmarkPenRelative(b *testing.B) {
+	p := canvas(b, 320, 180).Pen(graphics.White)
+	b.ReportAllocs()
+	for b.Loop() {
+		p.MoveTo(24, 144)
+		for _, height := range skylineHeights {
+			p.LineBy(0, -height)
+			p.LineBy(32, 0)
+			p.LineBy(0, height)
+			p.MoveBy(12, 0)
+		}
+	}
+}

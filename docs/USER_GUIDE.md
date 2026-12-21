@@ -283,6 +283,18 @@ pen.MoveTo(7, 4) // Cross the gap without drawing.
 The pen starts at (0,0). Both calls save the destination, even offscreen.
 Only `LineTo` draws. Read the current point with `pen.Position()`.
 
+Replace the code above with steps from the current point. Positive steps
+go right and down. A negative second step takes the pen up to the roof.
+
+```go
+pen := screen.Pen(graphics.White)
+pen.MoveTo(1, 4)
+pen.LineBy(0, -3)
+pen.LineBy(3, 0)
+pen.LineBy(0, 3)
+pen.MoveBy(3, 0) // Now at (7,4). No line crosses the gap.
+```
+
 ### Line styles
 
 Start with the [first drawing](../README.md#first-drawing).

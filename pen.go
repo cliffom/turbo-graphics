@@ -40,3 +40,27 @@ func (p *Pen) LineTo(x, y int) {
 	p.canvas.line(p.point.X, p.point.Y, x, y, p.ink)
 	p.point = image.Pt(x, y)
 }
+
+// MoveBy moves without drawing by dx pixels right and dy pixels down.
+// Negative steps go left or up. A destination outside ±MaxCoordinate
+// on either axis leaves the pen in place.
+func (p *Pen) MoveBy(dx, dy int) {
+	if p.canStep(dx, dy) {
+		p.MoveTo(p.point.X+dx, p.point.Y+dy)
+	}
+}
+
+// LineBy draws like [Pen.LineTo] using a step from the current point.
+// Positive steps go right and down. A step of (0,0) paints the current
+// point. A destination outside ±MaxCoordinate cancels the stroke.
+func (p *Pen) LineBy(dx, dy int) {
+	if p.canStep(dx, dy) {
+		p.LineTo(p.point.X+dx, p.point.Y+dy)
+	}
+}
+
+// Check both axes before adding. Even twice MaxCoordinate fits in int32.
+func (p *Pen) canStep(dx, dy int) bool {
+	return -MaxCoordinate-p.point.X <= dx && dx <= MaxCoordinate-p.point.X &&
+		-MaxCoordinate-p.point.Y <= dy && dy <= MaxCoordinate-p.point.Y
+}

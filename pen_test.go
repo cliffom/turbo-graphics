@@ -2,6 +2,7 @@ package graphics_test
 
 import (
 	"image"
+	"math"
 	"testing"
 
 	graphics "github.com/cliffom/turbo-graphics"
@@ -18,6 +19,10 @@ func TestPenInert(t *testing.T) {
 	var missing *graphics.Canvas
 	for _, p := range []*graphics.Pen{{}, missing.Pen(graphics.White), new(graphics.Canvas).Pen(graphics.White)} {
 		p.MoveTo(1, 2)
+		checkPosition(t, p, 0, 0)
+		p.MoveBy(2, 1)
+		checkPosition(t, p, 0, 0)
+		p.LineBy(1, 2)
 		checkPosition(t, p, 0, 0)
 		p.LineTo(3, 4)
 		checkPosition(t, p, 0, 0)
@@ -114,5 +119,82 @@ func TestPenAbsolute(t *testing.T) {
 			p.LineTo(4, 3)
 			check(4, 3, true)
 		})
+	}
+}
+
+func TestPenRelativeSkyline(t *testing.T) {
+	for _, mixed := range []bool{false, true} {
+		penRoute(t, 11, 6, func(p *graphics.Pen, check func(int, int, bool)) {
+			p.MoveBy(1, 4)
+			check(1, 4, false)
+			p.LineBy(0, -3)
+			check(1, 1, true)
+			if mixed {
+				p.LineTo(4, 1)
+			} else {
+				p.LineBy(3, 0)
+			}
+			check(4, 1, true)
+			p.LineBy(0, 3)
+			check(4, 4, true)
+			if mixed {
+				p.MoveTo(7, 4)
+			} else {
+				p.MoveBy(3, 0)
+			}
+			check(7, 4, false)
+			p.LineBy(0, -2)
+			check(7, 2, true)
+			p.LineBy(2, 0)
+			check(9, 2, true)
+			p.LineBy(0, 2)
+			check(9, 4, true)
+		})
+	}
+}
+
+func TestPenSteps(t *testing.T) {
+	const m = graphics.MaxCoordinate
+	penRoute(t, 5, 5, func(p *graphics.Pen, check func(int, int, bool)) {
+		p.MoveBy(0, 0)
+		check(0, 0, false)
+		p.LineBy(0, 0)
+		check(0, 0, true)
+		p.MoveBy(-3, -1)
+		check(-3, -1, false)
+		p.LineBy(-1, -1)
+		check(-4, -2, true)
+		p.LineBy(7, 5)
+		check(3, 3, true)
+	})
+	penRoute(t, 5, 5, func(p *graphics.Pen, check func(int, int, bool)) {
+		p.MoveBy(-m, 1)
+		check(-m, 1, false)
+		p.LineBy(2*m, 0)
+		check(m, 1, true)
+		p.MoveBy(-2*m, m-1)
+		check(-m, m, false)
+		p.LineBy(2*m, -2*m)
+		check(m, -m, true)
+		p.MoveBy(0, 2*m)
+		check(m, m, false)
+	})
+}
+
+func TestPenRejectedSteps(t *testing.T) {
+	const m = graphics.MaxCoordinate
+	for _, bad := range []int{math.MinInt, -m - 3, m - 1, math.MaxInt} {
+		for _, delta := range []image.Point{{bad, 1}, {1, bad}} {
+			for _, step := range []func(*graphics.Pen, int, int){(*graphics.Pen).MoveBy, (*graphics.Pen).LineBy} {
+				penRoute(t, 5, 5, func(p *graphics.Pen, check func(int, int, bool)) {
+					p.MoveTo(2, 2)
+					check(2, 2, false)
+					step(p, delta.X, delta.Y)
+					check(2, 2, false)
+					p.LineBy(2, 1)
+					check(4, 3, true)
+				})
+			}
+		}
 	}
 }
