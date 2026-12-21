@@ -118,3 +118,24 @@ func BenchmarkShapes(b *testing.B) {
 		})
 	}
 }
+
+func BenchmarkLineBaseline(b *testing.B) {
+	const m = graphics.MaxCoordinate
+	road := []image.Point{{24, 112}, {146, 112}, {146, 48}, {296, 48}}
+	c := canvas(b, 320, 180)
+	b.Run("ReversedSteep", func(b *testing.B) {
+		for b.Loop() {
+			c.Line(90, 179, 10, 0, graphics.White)
+		}
+	})
+	b.Run("Far", func(b *testing.B) {
+		for b.Loop() {
+			c.Line(-m, -m, m, m, graphics.White)
+		}
+	})
+	b.Run("Road", func(b *testing.B) {
+		for b.Loop() {
+			c.Polyline(road, graphics.White)
+		}
+	})
+}
