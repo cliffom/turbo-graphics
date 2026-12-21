@@ -3,6 +3,7 @@ package graphics_test
 import (
 	"image"
 	"math"
+	"slices"
 	"testing"
 
 	graphics "github.com/cliffom/turbo-graphics"
@@ -14,25 +15,30 @@ func segment(a, b image.Point, s graphics.LineStyle) lineDrawing {
 
 // Enumerate every center on short, unclipped test segments using floating
 // point, then paint individual pixels. Ties go toward positive infinity.
-func referenceStroke(a, b image.Point, s graphics.LineStyle) lineDrawing {
+func referenceStroke(path []image.Point, s graphics.LineStyle) lineDrawing {
 	return func(c *graphics.Canvas, ink graphics.Color) {
 		w := max(s.Width, 1)
-		d := b.Sub(a)
-		n := max(d.X, -d.X, d.Y, -d.Y)
-		for k := 0; k <= n; k++ {
-			if s.Pattern == graphics.LineDashed && k/(4*w)%2 == 1 {
-				continue
-			}
-			if s.Pattern == graphics.LineDotted && k%(4*w) != 0 {
-				continue
-			}
-			offset := func(delta int) int { return int(math.Floor(float64(k*delta)/float64(max(n, 1)) + 0.5)) }
-			x, y := a.X+offset(d.X), a.Y+offset(d.Y)
-			for i := range w {
-				for j := range w {
-					c.Pixel(x+i-(w-1)/2, y+j-(w-1)/2, ink)
+		steps := 0
+		for i, b := range path[1:] {
+			a := path[i]
+			d := b.Sub(a)
+			n := max(d.X, -d.X, d.Y, -d.Y)
+			for k := 0; k <= n; k++ {
+				if s.Pattern == graphics.LineDashed && (k+steps)/(4*w)%2 == 1 {
+					continue
+				}
+				if s.Pattern == graphics.LineDotted && (k+steps)%(4*w) != 0 {
+					continue
+				}
+				offset := func(delta int) int { return int(math.Floor(float64(k*delta)/float64(max(n, 1)) + 0.5)) }
+				x, y := a.X+offset(d.X), a.Y+offset(d.Y)
+				for i := range w {
+					for j := range w {
+						c.Pixel(x+i-(w-1)/2, y+j-(w-1)/2, ink)
+					}
 				}
 			}
+			steps += n
 		}
 	}
 }
@@ -47,8 +53,11 @@ func checkSegments(t *testing.T, pattern graphics.LinePattern) {
 					a := image.Pt(6, 6)
 					b := a.Add(image.Pt(sx*d.X, sy*d.Y))
 					for range 2 {
-						compareLines(t, 13, 13, segment(a, b, s), referenceStroke(a, b, s))
+						compareLines(t, 13, 13, segment(a, b, s), referenceStroke([]image.Point{a, b}, s))
+						path := []image.Point{a, b}
+						compareLines(t, 13, 13, styledPath(t, path, s), segment(a, b, s))
 						if width <= 1 && pattern == graphics.LineSolid {
+							compareLines(t, 13, 13, styledPath(t, path, s), func(c *graphics.Canvas, ink graphics.Color) { c.Polyline(path, ink) })
 							compareLines(t, 13, 13, segment(a, b, s), func(c *graphics.Canvas, ink graphics.Color) { c.Line(a.X, a.Y, b.X, b.Y, ink) })
 						}
 						a, b = b, a
@@ -133,5 +142,53 @@ func TestLinePatterns(t *testing.T) {
 		for _, x := range []int{0, 8, 16} {
 			c.FillRectangle(x, 0, x+1, 1, ink)
 		}
+	})
+}
+
+func styledPath(t *testing.T, p []image.Point, s graphics.LineStyle) lineDrawing {
+	return func(c *graphics.Canvas, ink graphics.Color) {
+		original := slices.Clone(p)
+		c.PolylineWithStyle(p, s, ink)
+		if !slices.Equal(original, p) {
+			t.Fatal("modified path")
+		}
+	}
+}
+
+func TestPolylineWithStyle(t *testing.T) {
+	const m = graphics.MaxCoordinate
+	dash := graphics.LineStyle{Pattern: graphics.LineDashed}
+	dot := graphics.LineStyle{Pattern: graphics.LineDotted}
+	for _, path := range [][]image.Point{{{1, 1}, {4, 1}, {4, 6}}, {{1, 1}, {4, 1}, {4, 1}, {4, 6}}} {
+		compareLines(t, 7, 7, styledPath(t, path, dash), marks(image.Pt(1, 1), image.Pt(2, 1), image.Pt(3, 1), image.Pt(4, 1), image.Pt(4, 6)))
+		compareLines(t, 7, 7, styledPath(t, path, dot), marks(image.Pt(1, 1), image.Pt(4, 2), image.Pt(4, 6)))
+	}
+	compareLines(t, 9, 3, styledPath(t, []image.Point{{-m, -1}, {-m, 1}, {8, 1}}, dot), marks(image.Pt(3, 1), image.Pt(7, 1)))
+	for _, s := range []graphics.LineStyle{{}, dash, dot, {Width: 2, Pattern: graphics.LineDotted}, {Width: 3, Pattern: graphics.LineDashed}, {Width: 3}} {
+		lineCrops(t, func(c *graphics.Canvas, p []image.Point, ink graphics.Color) { c.PolylineWithStyle(p, s, ink) })
+		for _, p := range [][]image.Point{
+			{{3, 3}, {3, 3}, {3, 3}}, {{0, 0}, {4, 0}, {4, 0}, {10, 0}}, {{1, 1}, {9, 1}, {2, 1}},
+			{{2, 2}, {10, 5}, {2, 6}, {2, 2}}, {{1, 1}, {-4, 2}, {-3, 9}, {9, 5}},
+		} {
+			compareLines(t, 11, 11, styledPath(t, p, s), referenceStroke(p, s))
+		}
+	}
+	for _, p := range [][]image.Point{nil, {{1, 1}}, {{1, 1}, {5, 5}, {m + 1, 0}}, {{1, 1}, {5, 5}, {0, math.MinInt}}} {
+		compareLines(t, 7, 7, styledPath(t, p, dot), marks())
+	}
+	for _, s := range []graphics.LineStyle{{Width: -1}, {Width: graphics.MaxDimension + 1}, {Pattern: 255}} {
+		compareLines(t, 7, 7, styledPath(t, []image.Point{{1, 1}, {5, 5}}, s), marks())
+	}
+	compareLines(t, 6, 3, func(c *graphics.Canvas, ink graphics.Color) {
+		for y := range 2 {
+			c.PolylineWithStyle([]image.Point{{0, y}, {5, y}}, dot, ink)
+		}
+		c.Line(0, 2, 5, 2, ink)
+	}, func(c *graphics.Canvas, ink graphics.Color) {
+		for y := range 2 {
+			c.Pixel(0, y, ink)
+			c.Pixel(4, y, ink)
+		}
+		c.FillRectangle(0, 2, 5, 2, ink)
 	})
 }

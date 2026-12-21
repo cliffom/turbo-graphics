@@ -165,3 +165,27 @@ func BenchmarkLineWithStyle(b *testing.B) {
 		})
 	}
 }
+
+func BenchmarkPolylineWithStyle(b *testing.B) {
+	const m = graphics.MaxCoordinate
+	road := []image.Point{{24, 112}, {146, 112}, {146, 48}, {296, 48}}
+	center := graphics.LineStyle{Pattern: graphics.LineDashed}
+	for _, tc := range []struct {
+		name   string
+		points []image.Point
+		style  graphics.LineStyle
+	}{
+		{"Road", road, graphics.LineStyle{Width: 9}},
+		{"Center", road, center},
+		{"Dots", road, graphics.LineStyle{Width: 2, Pattern: graphics.LineDotted}},
+		{"Repeated", []image.Point{{24, 112}, {146, 112}, {146, 112}, {146, 48}, {146, 48}, {296, 48}}, center},
+		{"Far", []image.Point{{-m, -1}, {-m, 112}, {146, 112}, {146, 48}, {296, 48}}, center},
+	} {
+		b.Run(tc.name, func(b *testing.B) {
+			c := canvas(b, 320, 180)
+			for b.Loop() {
+				c.PolylineWithStyle(tc.points, tc.style, graphics.White)
+			}
+		})
+	}
+}

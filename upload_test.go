@@ -170,6 +170,16 @@ func TestCanvasWrites(t *testing.T) {
 		{"FillRoundRectangle", func(c *Canvas) { c.FillRoundRectangle(1, 1, 10, 8, 2, Black) }, true},
 		{"invalid FillRoundRectangle", func(c *Canvas) { c.FillRoundRectangle(1, 1, 10, 8, -1, Black) }, false},
 		{"clipped FillRoundRectangle", func(c *Canvas) { c.FillRoundRectangle(-9, -9, -2, -2, 2, Black) }, false},
+		{"styled bend", func(c *Canvas) {
+			c.PolylineWithStyle([]image.Point{{0, 0}, {3, 0}, {3, 4}}, LineStyle{Pattern: LineDashed}, Black)
+		}, true},
+		{"path gap", func(c *Canvas) {
+			c.PolylineWithStyle([]image.Point{{-4, 0}, {0, 0}, {0, 0}, {0, 3}}, LineStyle{Pattern: LineDashed}, Black)
+		}, false},
+		{"hidden styled path", func(c *Canvas) { c.PolylineWithStyle([]image.Point{{-4, 0}, {-2, 2}}, LineStyle{Width: 3}, Black) }, false},
+		{"invalid styled path", func(c *Canvas) {
+			c.PolylineWithStyle([]image.Point{{0, 0}, {3, 0}, {MaxCoordinate + 1, 1}}, LineStyle{Width: 3}, Black)
+		}, false},
 		{"dot", func(c *Canvas) { c.LineWithStyle(-1, 0, 4, 0, LineStyle{Pattern: LineDotted}, Black) }, true},
 		{"dash gap", func(c *Canvas) { c.LineWithStyle(-4, 0, 3, 0, LineStyle{Pattern: LineDashed}, Black) }, false},
 		{"unknown pattern", func(c *Canvas) { c.LineWithStyle(0, 0, 3, 0, LineStyle{Pattern: 255}, Black) }, false},

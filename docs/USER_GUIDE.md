@@ -150,6 +150,15 @@ center := graphics.LineStyle{Pattern: graphics.LineDashed}
 screen.LineWithStyle(24, 112, 146, 112, center, graphics.White)
 ```
 
+Import "image" and replace both drawing calls with one per layer.
+Dashes continue around the bend. Repeating a point adds no distance.
+
+```go
+road := []image.Point{{24, 112}, {146, 112}, {146, 48}}
+screen.PolylineWithStyle(road, surface, graphics.DarkGray)
+screen.PolylineWithStyle(road, center, graphics.White)
+```
+
 ### Arcs
 
 Replace the first drawing's circle with two curves.

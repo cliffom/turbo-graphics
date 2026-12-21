@@ -1,5 +1,7 @@
 package graphics
 
+import "image"
+
 // LinePattern selects which centers along a line receive ink.
 type LinePattern uint8
 
@@ -34,17 +36,45 @@ func (c *Canvas) LineWithStyle(x0, y0, x1, y1 int, style LineStyle, ink Color) {
 	if !style.valid() || !validPoint(x0, y0) || !validPoint(x1, y1) {
 		return
 	}
-	c.styledLine(x0, y0, x1, y1, style, ink)
+	c.styledLine(x0, y0, x1, y1, style, ink, 0)
 }
 
-func (c *Canvas) styledLine(x0, y0, x1, y1 int, style LineStyle, ink Color) {
+// PolylineWithStyle joins consecutive points with [Canvas.LineWithStyle].
+// The pattern starts once per call and continues through square joins and
+// hidden segments. Shared vertices count once and repeats add no steps.
+// Fewer than two entries, an invalid style or any coordinate outside
+// ±MaxCoordinate cancel the whole path. Points are neither changed nor kept.
+func (c *Canvas) PolylineWithStyle(points []image.Point, style LineStyle, ink Color) {
+	if !style.valid() || !validPath(points, 2) {
+		return
+	}
+	// Both patterns repeat after eight widths. Reduce after each leg,
+	// including legs too far away to draw a single center.
+	period := int64(8 * max(style.Width, 1))
+	var phase int64
+	a := points[0]
+	for _, b := range points[1:] {
+		c.styledLine(a.X, a.Y, b.X, b.Y, style, ink, phase)
+		d := b.Sub(a)
+		phase = (phase + int64(max(d.X, -d.X, d.Y, -d.Y))) % period
+		a = b
+	}
+}
+
+func (c *Canvas) styledLine(x0, y0, x1, y1 int, style LineStyle, ink Color, phase int64) {
 	w := max(1, style.Width)
 	if style.Pattern == LineSolid && w == 1 {
 		c.line(x0, y0, x1, y1, ink)
 		return
 	}
 	lo, hi := (w-1)/2, w/2
-	if (x0 == x1 && y0 == y1) || (style.Pattern == LineSolid && (x0 == x1 || y0 == y1)) {
+	if x0 == x1 && y0 == y1 {
+		if style.Pattern.selected(phase, w) {
+			c.FillRectangle(x0-lo, y0-lo, x0+hi, y0+hi, ink)
+		}
+		return
+	}
+	if style.Pattern == LineSolid && (x0 == x1 || y0 == y1) {
 		c.FillRectangle(min(x0, x1)-lo, min(y0, y1)-lo, max(x0, x1)+hi, max(y0, y1)+hi, ink)
 		return
 	}
@@ -65,7 +95,7 @@ func (c *Canvas) styledLine(x0, y0, x1, y1 int, style LineStyle, ink Color) {
 	n := int64(x1 - x0)
 	base := (int64(y0)+MaxCoordinate)*n + n/2
 	for x := max(x0, -hi); x <= min(x1, limit-1+lo); x++ {
-		k := max(x-start, start-x)
+		k := phase + int64(max(x-start, start-x))
 		if !style.Pattern.selected(k, w) {
 			continue
 		}
@@ -78,7 +108,8 @@ func (c *Canvas) styledLine(x0, y0, x1, y1 int, style LineStyle, ink Color) {
 	}
 }
 
-func (p LinePattern) selected(k, w int) bool {
+func (p LinePattern) selected(k int64, width int) bool {
+	w := int64(width)
 	switch p {
 	case LineDashed:
 		return k%(8*w) < 4*w
