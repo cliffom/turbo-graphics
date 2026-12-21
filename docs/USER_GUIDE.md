@@ -1,9 +1,9 @@
 # Drawing with Turbo Graphics
 
-This guide uses [Turbo Graphics v0.11.3](https://github.com/cliffom/turbo-graphics/releases/tag/v0.11.3).
+This guide uses [Turbo Graphics v0.12.0](https://github.com/cliffom/turbo-graphics/releases/tag/v0.12.0).
 Start with the [first drawing](../README.md#first-drawing) or
 [upgrade an existing project](../README.md#upgrade-an-existing-project).
-You can also run the [examples](#graphics-examples) from the repository
+You can also run the [13 examples](#graphics-examples) from the repository
 root. Press **Esc** in the drawing to close it.
 
 ## Draw on a canvas
@@ -45,6 +45,77 @@ nil on close and reports startup failures as errors. Each process gets one
 display attempt, even if it fails. In a new project, run
 `go doc -all github.com/cliffom/turbo-graphics` for the palette,
 drawing methods and coordinate limits.
+
+### Paths and polygons
+
+Add `"image"` to the imports in the first drawing.
+Replace the circle with a roof. Move the peak by changing the second point.
+
+```go
+roof := []image.Point{{120, 300}, {320, 100}, {520, 300}}
+screen.Polyline(roof, graphics.Yellow)
+screen.Polygon(roof, graphics.White)
+```
+
+Run with just the first call to see the open sides. The second traces
+them in white and adds the base. A path needs two entries and a polygon
+needs three. A coordinate outside ±`graphics.MaxCoordinate` cancels
+the whole call.
+
+To paint the roof, keep the same points and replace both calls with
+
+```go
+screen.FillPolygon(roof, graphics.LightRed)
+screen.Polygon(roof, graphics.White)
+```
+
+The fill includes the boundary. Where sides cross, each crossing
+switches between outside and inside (the even–odd rule).
+
+### Arcs
+
+Replace the first drawing's circle with two curves.
+
+```go
+screen.Arc(320, 240, 100, 0, 90, graphics.Yellow)
+screen.EllipticalArc(320, 240, 180, 80, 300, 60, graphics.LightCyan)
+```
+
+Start at the right (0°) and count counterclockwise to the top (90°).
+Both ends count. The second curve wraps through 0° for a 120° sweep.
+On an oval, stretch the circle horizontally and vertically to the given
+radii. Equal angles draw nothing. Different angles that finish where
+they started, such as 0° and 360°, draw one full turn. A zero radius
+flattens the curve onto the other axis. Two zeros give a point.
+
+### Filled slices
+
+Use the same angles to fill from the center to the curve. Try these
+side by side in place of the first drawing's circle.
+
+```go
+screen.PieSlice(160, 240, 100, 0, 90, graphics.Yellow)
+screen.Sector(440, 240, 160, 80, 0, 90, graphics.LightCyan)
+```
+
+Both include the two straight edges. The last slice drawn wins on a
+shared edge. Equal angles leave even the center alone. A flattened
+slice extends to the center.
+
+### Rounded rectangles
+
+Replace the circle with a sign. Use the same corners and radius twice
+so the outline follows the fill.
+
+```go
+radius := 24
+screen.FillRoundRectangle(200, 180, 440, 300, radius, graphics.Blue)
+screen.RoundRectangle(200, 180, 440, 300, radius, graphics.White)
+```
+
+Try 0 for square corners or 100 for the roundest ends that fit.
+The radius stops growing at half the shorter distance between corners,
+rounded down. Values outside 0 through `graphics.MaxCoordinate` draw nothing.
 
 ## Animate a drawing
 
@@ -608,6 +679,21 @@ Run `go run ./examples/circles` from the repository root. Substitute any
 directory below for `circles`. Each program has its own `main.go` and
 uses the example name below as its window title.
 
+Try the two new examples from the repository root.
+
+```sh
+go run ./examples/house
+go run ./examples/pie
+```
+
+In [Draw a House](#paths-and-polygons), move the second
+roof point to (280, 90). Watch the outline follow the fill. Then change
+the [window radius](#rounded-rectangles) to 40.
+In [Pie Chart](#filled-slices), the yellow slice starts
+at the right and ends at the top. Set `angle` to 60. The red slice grows
+as the yellow slice shrinks. Compare the white [arcs](#arcs)
+on the circle and oval.
+
 | Source | Example | What to try |
 | --- | --- | --- |
 | [`circles`](../examples/circles/main.go) | Hello Graphics | Draw ten rings. Swap `Yellow` for `LightCyan`. |
@@ -621,3 +707,5 @@ uses the example name below as its window title.
 | [`sprites`](../examples/sprites/main.go) | Pixel Sprites | Change a palette color. Add a space to the beginning of every row and compare the shift at 1×, 2×, 4× and 8×. |
 | [`drawsprites`](../examples/drawsprites/main.go) | Drawing Sprites | Change the outline color before the first snapshot. Then change the fill color and compare the two rows. |
 | [`layers`](../examples/layers/main.go) | [Drawing Layers](#drawing-layers) | Change `LightRed` to `LightBlue` after the snapshot. Which flowers change when you run the program? |
+| [`house`](../examples/house/main.go) | Draw a House | Move the peak and round the window corners. |
+| [`pie`](../examples/pie/main.go) | Pie Chart | Change the shared angle and compare the yellow slices. |

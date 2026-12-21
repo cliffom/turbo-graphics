@@ -22,8 +22,18 @@ go run ./examples/bricks
 ```
 
 In Paint, drag to draw and press Space to change color. In Brick Breaker,
-press Space to serve and use the arrow keys to move. See all
-[11 examples](docs/USER_GUIDE.md#graphics-examples).
+press Space to serve and use the arrow keys to move.
+
+Try the new drawing methods in Turbo Graphics v0.12.0.
+Move the roof peak in [Draw a House](examples/house/main.go) or change
+one angle in [Pie Chart](examples/pie/main.go).
+
+```sh
+go run ./examples/house
+go run ./examples/pie
+```
+
+See all [13 examples](docs/USER_GUIDE.md#graphics-examples).
 
 ## First drawing
 
@@ -32,7 +42,7 @@ With Go 1.27.5 or later, create a project and install Turbo Graphics.
 ```sh
 mkdir first-drawing && cd first-drawing
 go mod init drawing
-go get github.com/cliffom/turbo-graphics@v0.11.3
+go get github.com/cliffom/turbo-graphics@v0.12.0
 ```
 
 Save this as `main.go`. The package name is `graphics`.
@@ -87,6 +97,12 @@ To use the standalone release, follow the upgrade steps below.
 
 ## Upgrade an existing project
 
+[Turbo Graphics v0.12.0](https://github.com/cliffom/turbo-graphics/releases/tag/v0.12.0)
+adds nine canvas methods for [paths and polygons](docs/USER_GUIDE.md#paths-and-polygons),
+[arcs](docs/USER_GUIDE.md#arcs), [filled slices](docs/USER_GUIDE.md#filled-slices)
+and [rounded rectangles](docs/USER_GUIDE.md#rounded-rectangles).
+Existing programs can upgrade from v0.11.3 without code changes.
+
 [Turbo Graphics v0.11.3](https://github.com/cliffom/turbo-graphics/releases/tag/v0.11.3)
 updates the [user guide](docs/USER_GUIDE.md) and all 11 examples. Brick Breaker
 now runs at [60 ticks per second](docs/USER_GUIDE.md#fixed-rate-animation),
@@ -108,7 +124,7 @@ keep the previous window pacing.
 Run these commands from your project directory.
 
 ```sh
-go get github.com/cliffom/turbo-graphics@v0.11.3
+go get github.com/cliffom/turbo-graphics@v0.12.0
 go mod tidy
 ```
 

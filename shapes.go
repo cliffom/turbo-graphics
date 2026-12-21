@@ -16,6 +16,12 @@ func (c *Canvas) Line(x0, y0, x1, y1 int, ink Color) {
 	if !validPoint(x0, y0) || !validPoint(x1, y1) {
 		return
 	}
+	c.line(x0, y0, x1, y1, ink)
+}
+
+// line also accepts radii from a validated ellipse center. In that case
+// the longer distance is at most MaxCoordinate, even for a far endpoint.
+func (c *Canvas) line(x0, y0, x1, y1 int, ink Color) {
 	// Walk the longer axis, clipped before iteration. Compute each minor
 	// coordinate from the original line so clipping does not change its slope.
 	steep := math.Abs(float64(y1-y0)) > math.Abs(float64(x1-x0))
@@ -34,7 +40,7 @@ func (c *Canvas) Line(x0, y0, x1, y1 int, ink Color) {
 	// Shift the minor axis into nonnegative coordinates so integer
 	// division rounds consistently on both sides of the canvas edge.
 	width := int64(x1 - x0)
-	base := int64(y0+MaxCoordinate)*width + width/2
+	base := (int64(y0)+MaxCoordinate)*width + width/2
 	for x := max(0, x0); x <= min(limit-1, x1); x++ {
 		step := int64(x-x0) * int64(y1-y0)
 		y := int((base+step)/width) - MaxCoordinate
