@@ -147,6 +147,10 @@ func BenchmarkLineWithStyle(b *testing.B) {
 		x0, y0, x1, y1 int
 		style          graphics.LineStyle
 	}{
+		{"Dashes", 0, 0, 899, 611, graphics.LineStyle{Pattern: graphics.LineDashed}},
+		{"ReversedDots", 899, 611, 0, 0, graphics.LineStyle{Width: 2, Pattern: graphics.LineDotted}},
+		{"Hidden", -m, 0, -8, 12, graphics.LineStyle{Pattern: graphics.LineDashed}},
+		{"FarDots", -m, 0, m, 0, graphics.LineStyle{Pattern: graphics.LineDotted}},
 		{"One", 0, 0, 899, 611, graphics.LineStyle{Width: 1}},
 		{"Even", 0, 0, 899, 611, graphics.LineStyle{Width: 2}},
 		{"Odd", 0, 0, 899, 611, graphics.LineStyle{Width: 9}},

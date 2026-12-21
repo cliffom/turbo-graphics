@@ -20,6 +20,12 @@ func referenceStroke(a, b image.Point, s graphics.LineStyle) lineDrawing {
 		d := b.Sub(a)
 		n := max(d.X, -d.X, d.Y, -d.Y)
 		for k := 0; k <= n; k++ {
+			if s.Pattern == graphics.LineDashed && k/(4*w)%2 == 1 {
+				continue
+			}
+			if s.Pattern == graphics.LineDotted && k%(4*w) != 0 {
+				continue
+			}
 			offset := func(delta int) int { return int(math.Floor(float64(k*delta)/float64(max(n, 1)) + 0.5)) }
 			x, y := a.X+offset(d.X), a.Y+offset(d.Y)
 			for i := range w {
@@ -92,4 +98,40 @@ func TestLineStyleInvalid(t *testing.T) {
 		}
 	}
 	compareLines(t, 5, 5, segment(image.Point{}, image.Pt(2, 3), graphics.LineStyle{Pattern: 255}), marks())
+}
+
+func TestLinePatterns(t *testing.T) {
+	checkSegments(t, graphics.LineDashed)
+	checkSegments(t, graphics.LineDotted)
+	const m = graphics.MaxCoordinate
+	for _, tc := range []struct {
+		start, end int
+		pattern    graphics.LinePattern
+		row        string
+	}{
+		{0, 11, graphics.LineDashed, "####....####"},
+		{0, 11, graphics.LineDotted, "#...#...#..."},
+		{0, 5, graphics.LineDashed, "####.."},
+		{5, 0, graphics.LineDashed, "..####"},
+		{-3, 8, graphics.LineDashed, "#....####"},
+		{-3, 8, graphics.LineDotted, ".#...#..."},
+		{-m, 8, graphics.LineDashed, ".####...."},
+		{-m, 8, graphics.LineDotted, ".#...#..."},
+		{-m, m, graphics.LineDotted, ".#...#..."},
+	} {
+		draw := segment(image.Pt(tc.start, 0), image.Pt(tc.end, 0), graphics.LineStyle{Pattern: tc.pattern})
+		compareLines(t, len(tc.row), 1, draw, func(c *graphics.Canvas, ink graphics.Color) {
+			for x, v := range tc.row {
+				if v == '#' {
+					c.Pixel(x, 0, ink)
+				}
+			}
+		})
+	}
+	dots := graphics.LineStyle{Width: 2, Pattern: graphics.LineDotted}
+	compareLines(t, 18, 2, segment(image.Point{}, image.Pt(17, 0), dots), func(c *graphics.Canvas, ink graphics.Color) {
+		for _, x := range []int{0, 8, 16} {
+			c.FillRectangle(x, 0, x+1, 1, ink)
+		}
+	})
 }

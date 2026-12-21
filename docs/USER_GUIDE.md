@@ -141,6 +141,15 @@ surface := graphics.LineStyle{Width: 9}
 screen.LineWithStyle(24, 112, 146, 112, surface, graphics.DarkGray)
 ```
 
+Add a center line. Starting at the first endpoint, dashes paint four
+widths of centers and skip four. Dots select one center every four widths.
+Wider squares reach into the gaps. Clipping keeps the same spacing.
+
+```go
+center := graphics.LineStyle{Pattern: graphics.LineDashed}
+screen.LineWithStyle(24, 112, 146, 112, center, graphics.White)
+```
+
 ### Arcs
 
 Replace the first drawing's circle with two curves.
