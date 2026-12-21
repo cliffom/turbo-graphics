@@ -32,28 +32,44 @@ Direct cost 17.7% more per draw than shifted, compared with 16.6% in
 the issue. It was slower in all six rounds. Gameplay differed by 3.4%
 at the median and reversed order once. All samples are included.
 
+## Run on GitHub Actions
+
+Select **Actions → DrawCanvas 2x alignment → Run workflow** and choose
+the branch to measure. The [manual workflow](../.github/workflows/bench-alignment.yml)
+runs on `macos-26` (arm64) and `macos-26-intel` (amd64). Each job checks
+the Go architecture and records the CPU reported by the runner, macOS
+version, Go version and commit. Pushes and pull requests skip this workflow.
+
+Read each job summary or download its `alignment-<runner>-<attempt>`
+artifact for `environment.txt`, `raw.txt` and `summary.md`. A positive
+percentage means x=7 took longer than x=8 on that runner. Check the
+ranges and repeat on the same commit to judge variation on hosted VMs.
+Confirm the CPU differs from the baseline before drawing conclusions.
+Timings have no pass threshold. The summary requires six samples of
+each of the 76 cases.
+
 ## Isolate the destination
 
-Run these public-method benchmarks from the Turbo Graphics root in Bash.
-They reuse the repository's mountain artwork and synthetic masks. Setup
-is outside the timed loops. Keep one binary and alternate which parity
-runs first to reduce drift.
+Run from the Turbo Graphics root. The workflow uses the same scripts.
+Each run builds one binary and balances which parity runs first across
+six rounds of 100 ms samples. The public-method benchmarks reuse the
+repository's mountain artwork and synthetic masks. Setup is outside
+the timed loops. The optional summary uses Python 3.9 or newer.
 
-```bash
-export GOWORK=off
+```sh
 out=$(mktemp -d)
-go test -c -o "$out/align.test" .
-for order in '02468 13579' '13579 02468' '13579 02468' \
-             '02468 13579' '02468 13579' '13579 02468'
-do
-  for digits in $order
-  do
-    "$out/align.test" -test.run '^$' -test.benchmem -test.benchtime=100ms \
-      -test.bench "^BenchmarkDrawCanvas2x(Alignment|Stores)$/./^x[0-9]?[${digits}]$"
-  done
-done
+sh scripts/bench-alignment.sh > "$out/raw.txt"
+python3 scripts/summarize-alignment.py < "$out/raw.txt"
+```
+
+To inspect the generated stores, rebuild with the same settings.
+
+```sh
+GOWORK=off go test -c -o "$out/align.test" .
 go tool objdump -s 'blit\.drawPixels2x$' "$out/align.test"
 ```
+
+## Local M4 Max results
 
 Each pair writes the same root pixels via a view at (x,9) drawing at
 (0,524) and its parent drawing at (x,533). The 22 pairs differed by
