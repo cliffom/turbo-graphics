@@ -88,6 +88,20 @@ radii. Equal angles draw nothing. Different angles that finish where
 they started, such as 0° and 360°, draw one full turn. A zero radius
 flattens the curve onto the other axis. Two zeros give a point.
 
+### Filled slices (checkout only)
+
+Use the same angles to fill from the center to the curve. Try these
+side by side in place of the first drawing's circle.
+
+```go
+screen.PieSlice(160, 240, 100, 0, 90, graphics.Yellow)
+screen.Sector(440, 240, 160, 80, 0, 90, graphics.LightCyan)
+```
+
+Both include the two straight edges. The last slice drawn wins on a
+shared edge. Equal angles leave even the center alone. A flattened
+slice extends to the center.
+
 ## Animate a drawing
 
 In the [first drawing](../README.md#first-drawing), keep the call to
