@@ -205,6 +205,20 @@ func TestCanvasWrites(t *testing.T) {
 		{"FillEllipse blank", func(c *Canvas) { c.FillEllipseWithStyle(4, 4, 0, 2, FillStyle{Pattern: FillCustom}, Black) }, false},
 		{"FillEllipse unknown", func(c *Canvas) { c.FillEllipseWithStyle(4, 4, 0, 2, FillStyle{Pattern: 255}, Black) }, false},
 		{"FillEllipse invalid", func(c *Canvas) { c.FillEllipseWithStyle(4, 4, 2, -1, FillStyle{Pattern: FillVertical}, Black) }, false},
+		{"FillRoundRectangle same color", func(c *Canvas) {
+			c.FillRoundRectangleWithStyle(4, 1, 4+1, 5, 1, FillStyle{Pattern: FillVertical}, Black)
+		}, true},
+		{"FillRoundRectangle gap", func(c *Canvas) {
+			c.FillRoundRectangleWithStyle(5, 1, 5+1, 5, 1, FillStyle{Pattern: FillVertical}, Black)
+		}, false},
+		{"FillRoundRectangle clipped", func(c *Canvas) {
+			c.FillRoundRectangleWithStyle(-12, 1, -12+1, 5, 1, FillStyle{Pattern: FillVertical}, Black)
+		}, false},
+		{"FillRoundRectangle blank", func(c *Canvas) { c.FillRoundRectangleWithStyle(4, 1, 4+1, 5, 1, FillStyle{Pattern: FillCustom}, Black) }, false},
+		{"FillRoundRectangle unknown", func(c *Canvas) { c.FillRoundRectangleWithStyle(4, 1, 4+1, 5, 1, FillStyle{Pattern: 255}, Black) }, false},
+		{"FillRoundRectangle invalid", func(c *Canvas) {
+			c.FillRoundRectangleWithStyle(4, 1, 8, 5, -1, FillStyle{Pattern: FillVertical}, Black)
+		}, false},
 		{"fill rectangle", func(c *Canvas) { c.FillRectangle(7, 7, -1, -1, White) }, true},
 		{"circle", func(c *Canvas) { c.Circle(4, 4, 3, White) }, true},
 		{"fill circle", func(c *Canvas) { c.FillCircle(4, 4, 0, White) }, true},

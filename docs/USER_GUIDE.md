@@ -66,6 +66,14 @@ screen.FillCircleWithStyle(48, 56, 31, stripes, graphics.Yellow)
 screen.FillEllipseWithStyle(124, 56, 31, 20, stripes, graphics.Yellow)
 ```
 
+Round the corners of a checkerboard. Trace a continuous edge last.
+
+```go
+checks := graphics.FillStyle{Pattern: graphics.FillCheckerboard}
+screen.FillRoundRectangleWithStyle(16, 24, 79, 87, 10, checks, graphics.Yellow)
+screen.RoundRectangle(16, 24, 79, 87, 10, graphics.White)
+```
+
 ### Measure a label
 
 Start with the [first drawing](../README.md#first-drawing).

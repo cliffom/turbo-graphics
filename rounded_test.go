@@ -1,6 +1,7 @@
 package graphics_test
 
 import (
+	"fmt"
 	"image"
 	"math"
 	"testing"
@@ -95,5 +96,56 @@ func TestShapeCrops(t *testing.T) {
 			want.DrawCanvas(-offset.X, -offset.Y, large, 1)
 			samePixels(t, small, want)
 		}
+	}
+}
+
+func TestPatternRounded(t *testing.T) {
+	const m = graphics.MaxCoordinate
+	for _, box := range [][5]int{
+		{1, 1, 9, 7, 2}, {12, 6, 1, 1, 8}, {1, 12, 7, 0, 3}, {0, 1, 11, 7, 3}, {1, 1, 9, 9, 4},
+		{1, 3, 7, 3, 5}, {4, 4, 4, 12, 8}, {8, 8, 8, 8, 2}, {-2, -1, 8, 10, 5}, {13, 14, 20, 22, 3},
+		{math.MinInt, math.MaxInt, math.MaxInt, math.MinInt, m}, {-20, -20, -4, -2, 8}, {1, 1, 9, 9, -1}, {1, 1, 9, 9, m + 1},
+	} {
+		x, y, u, v, r := box[0], box[1], box[2], box[3], box[4]
+		checkPatterns(t, fmt.Sprint(box), func(c *graphics.Canvas, k graphics.Color) { c.FillRoundRectangle(x, y, u, v, r, k) }, func(c *graphics.Canvas, s graphics.FillStyle, k graphics.Color) {
+			c.FillRoundRectangleWithStyle(x, y, u, v, r, s, k)
+		})
+	}
+	for _, tc := range fillCases {
+		for _, r := range []int{0, 4, m} {
+			got, want := canvas(t, 11, 11), canvas(t, 11, 11)
+			got.FillRoundRectangleWithStyle(1, 1, 9, 9, r, tc.style, graphics.White)
+			if r == 0 {
+				want.FillRectangleWithStyle(1, 1, 9, 9, tc.style, graphics.White)
+			} else {
+				want.FillCircleWithStyle(5, 5, 4, tc.style, graphics.White)
+			}
+			samePixels(t, got, want)
+		}
+	}
+	c := canvas(t, 11, 9)
+	c.FillRoundRectangleWithStyle(1, 1, 9, 7, 2, graphics.FillStyle{Pattern: graphics.FillCheckerboard}, graphics.Yellow)
+	pixel(t, c, 1, 1, graphics.Black)
+	pixel(t, c, 3, 1, graphics.Yellow)
+	pixel(t, c, 1, 3, graphics.Yellow)
+	pixel(t, c, 5, 1, graphics.Black)
+	c.RoundRectangle(1, 1, 9, 7, 2, graphics.White)
+	pixel(t, c, 5, 1, graphics.White)
+}
+
+func BenchmarkPatternRoundRectangle(b *testing.B) {
+	for _, tc := range []struct {
+		name    string
+		left, r int
+	}{
+		{"Patch", 16, 10}, {"Maximum", 16, graphics.MaxCoordinate}, {"Clipped", math.MinInt, 32},
+	} {
+		b.Run(tc.name, func(b *testing.B) {
+			c := canvas(b, 320, 180)
+			s := graphics.FillStyle{Pattern: graphics.FillCheckerboard}
+			for b.Loop() {
+				c.FillRoundRectangleWithStyle(tc.left, 24, 79, 87, tc.r, s, graphics.Yellow)
+			}
+		})
 	}
 }
