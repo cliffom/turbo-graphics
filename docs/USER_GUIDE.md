@@ -72,6 +72,22 @@ screen.Polygon(roof, graphics.White)
 The fill includes the boundary. Where sides cross, each crossing
 switches between outside and inside (the even–odd rule).
 
+### Arcs (checkout only)
+
+Replace the first drawing's circle with two curves.
+
+```go
+screen.Arc(320, 240, 100, 0, 90, graphics.Yellow)
+screen.EllipticalArc(320, 240, 180, 80, 300, 60, graphics.LightCyan)
+```
+
+Start at the right (0°) and count counterclockwise to the top (90°).
+Both ends count. The second curve wraps through 0° for a 120° sweep.
+On an oval, stretch the circle horizontally and vertically to the given
+radii. Equal angles draw nothing. Different angles that finish where
+they started, such as 0° and 360°, draw one full turn. A zero radius
+flattens the curve onto the other axis. Two zeros give a point.
+
 ## Animate a drawing
 
 In the [first drawing](../README.md#first-drawing), keep the call to
