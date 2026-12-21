@@ -70,8 +70,8 @@ go run ./examples/skyline
 ```
 
 Try [viewports](docs/USER_GUIDE.md#viewports) in
-[Split-Screen Dashboard](examples/dashboard/main.go) from this checkout
-only until release. Change `leftPeak` from 24 to 48 to lower the yellow
+[Split-Screen Dashboard](examples/dashboard/main.go) to draw two graphs
+with one function. Change `leftPeak` from 24 to 48 to lower the yellow
 peak. Restore 24 and change `rightTop` from 44 to 56 to move the whole
 cyan graph down 12 pixels.
 
@@ -88,7 +88,7 @@ With Go 1.27.5 or later, create a project and install Turbo Graphics.
 ```sh
 mkdir first-drawing && cd first-drawing
 go mod init drawing
-go get github.com/cliffom/turbo-graphics@v0.16.0
+go get github.com/cliffom/turbo-graphics@v0.17.0
 ```
 
 Save this as `main.go`. The package name is `graphics`.
@@ -143,6 +143,13 @@ To use the standalone release, follow the upgrade steps below.
 
 ## Upgrade an existing project
 
+[Turbo Graphics v0.17.0](https://github.com/cliffom/turbo-graphics/releases/tag/v0.17.0)
+adds [viewports](docs/USER_GUIDE.md#viewports). Use `Canvas.View` to draw
+directly in a panel. Each panel starts at (0,0) and clips drawing at its
+edges. Changes appear immediately on the original canvas. Call `Show` or
+`Animate` on that canvas. Existing programs can upgrade from v0.16.0
+without code changes.
+
 [Turbo Graphics v0.16.0](https://github.com/cliffom/turbo-graphics/releases/tag/v0.16.0)
 adds [pen drawing](docs/USER_GUIDE.md#pen-drawing). Each call to
 `Canvas.Pen` gives you a pen with its own position and ink. Draw to a
@@ -195,7 +202,7 @@ keep the previous window pacing.
 Run these commands from your project directory.
 
 ```sh
-go get github.com/cliffom/turbo-graphics@v0.16.0
+go get github.com/cliffom/turbo-graphics@v0.17.0
 go mod tidy
 ```
 
