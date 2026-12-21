@@ -260,6 +260,9 @@ coverage matrix, native-scale disks, controls and v0.11.0 comparison.
 go test -run '^$' -bench '^Benchmark(Small|NativeDisk)' -benchmem -benchtime=100ms .
 ```
 
+For large 2× draws, use the [destination alignment benchmarks](DRAW_CANVAS_ALIGNMENT.md)
+to compare views and root canvases at the same addresses.
+
 For fully visible 4× draws, compare `DrawSprite` and `DrawCanvas` on the
 same artwork. Each operation draws one 13×8 body, 13×1 row of feet or
 52×8 strip. Each size includes opaque, mixed, sparse and transparent
