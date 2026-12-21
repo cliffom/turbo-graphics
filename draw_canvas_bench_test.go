@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"image"
 	"math/rand/v2"
+	"os"
+	"slices"
 	"testing"
 
 	graphics "github.com/cliffom/turbo-graphics"
@@ -204,6 +206,18 @@ func benchmarkDrawPair(b *testing.B, name string, screen, art *graphics.Canvas, 
 	})
 }
 
+// Reverse the sweep every other round so x=7 and x=8 take turns going first.
+func alignmentOffsets(first, last int) []int {
+	offsets := make([]int, last-first+1)
+	for i := range offsets {
+		offsets[i] = first + i
+	}
+	if os.Getenv("TGO_BENCH_ALIGNMENT_REVERSE") == "1" {
+		slices.Reverse(offsets)
+	}
+	return offsets
+}
+
 // BenchmarkDrawCanvas2xAlignment compares writes to the same backing pixels
 // through a view and directly on its parent. Only the destination moves.
 func BenchmarkDrawCanvas2xAlignment(b *testing.B) {
@@ -216,19 +230,21 @@ func BenchmarkDrawCanvas2xAlignment(b *testing.B) {
 		if width == 982 {
 			first, last = 0, 15
 		}
-		for x := first; x <= last; x++ {
-			panel := view(b, root, image.Rect(x, y, x+spaceWidth, y+spaceHeight))
-			name := fmt.Sprintf("w%d/x%d/", width, x)
-			b.Run(name+"View", func(b *testing.B) {
-				for b.Loop() {
-					panel.DrawCanvas(0, mountainY, m.art, mountainScale)
+		// Keep consecutive offsets on the same target and backing buffer.
+		offsets := alignmentOffsets(first, last)
+		for _, target := range []string{"View", "Root"} {
+			for _, x := range offsets {
+				dst, left, top := root, x, y+mountainY
+				if target == "View" {
+					dst = view(b, root, image.Rect(x, y, x+spaceWidth, y+spaceHeight))
+					left, top = 0, mountainY
 				}
-			})
-			b.Run(name+"Root", func(b *testing.B) {
-				for b.Loop() {
-					root.DrawCanvas(x, y+mountainY, m.art, mountainScale)
-				}
-			})
+				b.Run(fmt.Sprintf("w%d/x%d/%s", width, x, target), func(b *testing.B) {
+					for b.Loop() {
+						dst.DrawCanvas(left, top, m.art, mountainScale)
+					}
+				})
+			}
 		}
 	}
 }
@@ -252,7 +268,7 @@ func BenchmarkDrawCanvas2xStores(b *testing.B) {
 		case "Opaque":
 			art.Clear(graphics.Yellow)
 		}
-		for x := 4; x < 12; x++ {
+		for _, x := range alignmentOffsets(4, 11) {
 			b.Run(fmt.Sprintf("%s/x%d", pattern, x), func(b *testing.B) {
 				for b.Loop() {
 					root.DrawCanvas(x, 9+mountainY, art, mountainScale)
