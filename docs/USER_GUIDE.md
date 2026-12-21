@@ -1,11 +1,10 @@
 # Drawing with Turbo Graphics
 
-This guide uses [Turbo Graphics v0.13.0](https://github.com/cliffom/turbo-graphics/releases/tag/v0.13.0).
+This guide uses [Turbo Graphics v0.14.0](https://github.com/cliffom/turbo-graphics/releases/tag/v0.14.0).
 Start with the [first drawing](../README.md#first-drawing) or
 [upgrade an existing project](../README.md#upgrade-an-existing-project).
 You can also run the [15 examples](#graphics-examples) from the repository
-root. [Line styles](#line-styles) and Road Map require this checkout.
-Press **Esc** in the drawing to close it.
+root. Press **Esc** in the drawing to close it.
 
 ## Draw on a canvas
 
@@ -108,8 +107,7 @@ same arithmetic with changing numbers. Try the [gallery edits](#graphics-example
 
 ### Paths and polygons
 
-For a wider path or a dashed route, try [line styles](#line-styles)
-in this checkout.
+For a wider path or a dashed route, try [line styles](#line-styles).
 
 Add `"image"` to the imports in the first drawing.
 Replace the circle with a roof. Move the peak by changing the second point.
@@ -137,10 +135,9 @@ switches between outside and inside (the even–odd rule).
 
 ### Line styles
 
-**Checkout only.** Line styles are unreleased. To experiment without changing
-an existing project, save a copy of the [first drawing](../README.md#first-drawing)
-as `main.go` in a new directory under this checkout. Run `go run .` there
-after each edit. The copy uses the checkout's module.
+Start with the [first drawing](../README.md#first-drawing).
+To experiment without changing an existing project, follow its setup
+steps in a new directory. Run `go run .` after each edit.
 
 Replace the circle with an ordinary one-pixel road.
 
@@ -812,7 +809,7 @@ Run `go run ./examples/circles` from the repository root. Substitute any
 directory below for `circles`. Each program has its own `main.go` and
 uses the example name below as its window title.
 
-Try these selections from the 15 examples in this checkout.
+Try these examples from the repository root.
 
 ```sh
 go run ./examples/house
@@ -834,7 +831,7 @@ to "TOP SCORES" and run again. Reduce the heading scale from 3 to 2.
 Does it stay centered? Replace "9" with "1000". Which edge of the
 score stays fixed?
 
-In [Road Map](../examples/roadmap/main.go) (checkout only), change
+In [Road Map](../examples/roadmap/main.go), change
 `surface` from width 9 to 5. The edges move inward around the same
 white center. Restore 9, then change `center` from `LineDashed` to
 `LineDotted`. The yellow walking trail stays in place both times.
@@ -855,4 +852,4 @@ white center. Restore 9, then change `center` from `LineDashed` to
 | [`house`](../examples/house/main.go) | Draw a House | Move the peak and round the window corners. |
 | [`pie`](../examples/pie/main.go) | Pie Chart | Change the shared angle and compare the yellow slices. |
 | [`scoreboard`](../examples/scoreboard/main.go) | [Text Scoreboard](#scale-and-align-text) | Change the heading and grow the first score to four digits. |
-| [`roadmap`](../examples/roadmap/main.go) | [Road Map](#line-styles) | Narrow the road and try dots down the center (checkout only). |
+| [`roadmap`](../examples/roadmap/main.go) | [Road Map](#line-styles) | Narrow the road and try dots down the center. |

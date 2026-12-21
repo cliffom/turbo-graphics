@@ -12,7 +12,7 @@ Start with [your first drawing](#first-drawing) or try a ready-to-run example.
 ## Try the examples
 
 With Go 1.27.5 or later on an Apple Silicon Mac, run these commands from
-this checkout. The first build may download dependencies. Press **Esc**
+the repository root. The first build may download dependencies. Press **Esc**
 in each window to close it.
 
 ```sh
@@ -42,7 +42,7 @@ go run ./examples/scoreboard
 ```
 
 Try [line styles](docs/USER_GUIDE.md#line-styles) in
-[Road Map](examples/roadmap/main.go) (unreleased, checkout only).
+[Road Map](examples/roadmap/main.go).
 Change the road width from 9 to 5. Restore 9 and switch the white
 center from `LineDashed` to `LineDotted`. Watch the yellow trail.
 
@@ -59,7 +59,7 @@ With Go 1.27.5 or later, create a project and install Turbo Graphics.
 ```sh
 mkdir first-drawing && cd first-drawing
 go mod init drawing
-go get github.com/cliffom/turbo-graphics@v0.13.0
+go get github.com/cliffom/turbo-graphics@v0.14.0
 ```
 
 Save this as `main.go`. The package name is `graphics`.
@@ -114,6 +114,12 @@ To use the standalone release, follow the upgrade steps below.
 
 ## Upgrade an existing project
 
+[Turbo Graphics v0.14.0](https://github.com/cliffom/turbo-graphics/releases/tag/v0.14.0)
+adds `Canvas.LineWithStyle` and `Canvas.PolylineWithStyle` for
+[wide, dashed and dotted lines](docs/USER_GUIDE.md#line-styles).
+Existing programs can upgrade from v0.13.0 without code changes.
+`Canvas.Line` and `Canvas.Polyline` draw the same pixels as before.
+
 [Turbo Graphics v0.13.0](https://github.com/cliffom/turbo-graphics/releases/tag/v0.13.0)
 adds `graphics.TextSize` and `Canvas.TextScaled` for
 [measuring and aligning bitmap text](docs/USER_GUIDE.md#measure-a-label).
@@ -147,7 +153,7 @@ keep the previous window pacing.
 Run these commands from your project directory.
 
 ```sh
-go get github.com/cliffom/turbo-graphics@v0.13.0
+go get github.com/cliffom/turbo-graphics@v0.14.0
 go mod tidy
 ```
 
