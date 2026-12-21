@@ -38,9 +38,11 @@ jobs:
           } > "$RESULTS/environment.txt"
           cat "$RESULTS/environment.txt"
           test "$(go env GOARCH)" = "${{ matrix.arch }}"
-      - name: Run six interleaved rounds
+      - name: Test pairing and summary calculations
+        run: python3 scripts/test_alignment_summary.py
+      - name: Run six rounds alternating which offset goes first
         run: sh scripts/bench-alignment.sh > "$RESULTS/raw.txt"
-      - name: Compare medians
+      - name: Compare paired timings
         run: |
           {
             echo '## DrawCanvas 2x on ${{ matrix.runner }}'

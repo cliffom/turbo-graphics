@@ -41,19 +41,25 @@ the Go architecture and records the CPU reported by the runner, macOS
 version, Go version and commit. Pushes and pull requests skip this workflow.
 
 Read each job summary or download its `alignment-<runner>-<attempt>`
-artifact for `environment.txt`, `raw.txt` and `summary.md`. A positive
-percentage means x=7 took longer than x=8 on that runner. Check the
-ranges and repeat on the same commit to judge variation on hosted VMs.
+artifact for `environment.txt`, `raw.txt` and `summary.md`. The **paired
+change** is the median of the six within-round changes, each calculated
+as `time(x=7) / time(x=8) − 1`. Positive values mean x=7 took longer.
+The summary also counts how often x=7 was slower and retains the
+original ratio of medians for comparison. Check the ranges and repeat
+on the same commit to judge variation on hosted VMs.
 Confirm the CPU differs from the baseline before drawing conclusions.
-Timings have no pass threshold. The summary requires six samples of
-each of the 76 cases.
+Timings have no pass threshold. The summary requires six complete
+rounds of 76 cases and checks the order of every x=7 and x=8 pair.
 
 ## Isolate the destination
 
 Run from the Turbo Graphics root. The workflow uses the same scripts.
-Each run builds one binary and balances which parity runs first across
-six rounds of 100 ms samples. The public-method benchmarks reuse the
-repository's mountain artwork and synthetic masks. Setup is outside
+The script builds one binary and starts it once per round. Each width
+and target (view or root) gets consecutive 100 ms samples at x=7 and
+x=8 on the same backing buffer. The four store masks use the same
+schedule. Rounds 1, 3 and 5 sweep offsets in ascending order (7 then 8).
+Rounds 2, 4 and 6 reverse the sweep (8 then 7). This keeps each pair
+close in time and balances which offset runs first. Setup stays outside
 the timed loops. The optional summary uses Python 3.9 or newer.
 
 ```sh
@@ -70,6 +76,10 @@ go tool objdump -s 'blit\.drawPixels2x$' "$out/align.test"
 ```
 
 ## Local M4 Max results
+
+The original measurements below grouped even and odd offsets in separate
+processes. Use the [earlier summary script](https://github.com/cliffom/turbo-graphics/blob/6494f76d5b1ce04ed3ddc13156ae3f20d3435101/scripts/summarize-alignment.py)
+for raw files from that schedule.
 
 Each pair writes the same root pixels via a view at (x,9) drawing at
 (0,524) and its parent drawing at (x,533). The 22 pairs differed by
