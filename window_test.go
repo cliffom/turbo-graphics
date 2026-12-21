@@ -212,6 +212,8 @@ func checkWindow() error {
 		func() {}, // Keep presenting the static picture during an idle callback.
 		func() { c.Pixel(1, 1, Red) },
 		func() {},
+		func() { alias.TextScaled(20, 40, "Score 100", 3, Yellow) },
+		func() {},
 		func() { alias.DrawSprite(1, 10, s, 2) },
 		func() { alias.DrawSprite(-1, 10, s, 4) },
 		func() { alias.FillRectangle(15, 15, 20, 20, Cyan) },

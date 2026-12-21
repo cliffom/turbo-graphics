@@ -24,7 +24,7 @@ go run ./examples/bricks
 In Paint, drag to draw and press Space to change color. In Brick Breaker,
 press Space to serve and use the arrow keys to move.
 
-Try the new drawing methods in Turbo Graphics v0.12.0.
+Try the drawing methods added in Turbo Graphics v0.12.0.
 Move the roof peak in [Draw a House](examples/house/main.go) or change
 one angle in [Pie Chart](examples/pie/main.go).
 
@@ -33,7 +33,15 @@ go run ./examples/house
 go run ./examples/pie
 ```
 
-See all [13 examples](docs/USER_GUIDE.md#graphics-examples).
+Try [measuring and scaling text](docs/USER_GUIDE.md#measure-a-label)
+in [Text Scoreboard](examples/scoreboard/main.go).
+Change the first score from 9 to 1000. Which edge stays fixed?
+
+```sh
+go run ./examples/scoreboard
+```
+
+See all [14 examples](docs/USER_GUIDE.md#graphics-examples).
 
 ## First drawing
 
@@ -42,7 +50,7 @@ With Go 1.27.5 or later, create a project and install Turbo Graphics.
 ```sh
 mkdir first-drawing && cd first-drawing
 go mod init drawing
-go get github.com/cliffom/turbo-graphics@v0.12.0
+go get github.com/cliffom/turbo-graphics@v0.13.0
 ```
 
 Save this as `main.go`. The package name is `graphics`.
@@ -97,6 +105,12 @@ To use the standalone release, follow the upgrade steps below.
 
 ## Upgrade an existing project
 
+[Turbo Graphics v0.13.0](https://github.com/cliffom/turbo-graphics/releases/tag/v0.13.0)
+adds `graphics.TextSize` and `Canvas.TextScaled` for
+[measuring and aligning bitmap text](docs/USER_GUIDE.md#measure-a-label).
+Existing programs can upgrade from v0.12.0 without code changes.
+`Canvas.Text` draws the same pixels as before.
+
 [Turbo Graphics v0.12.0](https://github.com/cliffom/turbo-graphics/releases/tag/v0.12.0)
 adds nine canvas methods for [paths and polygons](docs/USER_GUIDE.md#paths-and-polygons),
 [arcs](docs/USER_GUIDE.md#arcs), [filled slices](docs/USER_GUIDE.md#filled-slices)
@@ -124,7 +138,7 @@ keep the previous window pacing.
 Run these commands from your project directory.
 
 ```sh
-go get github.com/cliffom/turbo-graphics@v0.12.0
+go get github.com/cliffom/turbo-graphics@v0.13.0
 go mod tidy
 ```
 

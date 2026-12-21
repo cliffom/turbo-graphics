@@ -89,3 +89,14 @@ func ExampleInput_Gamepad() {
 		log.Fatal(err)
 	}
 }
+
+// Place the same label three ways between x = 20 and x = 119.
+func ExampleTextSize() {
+	const left, right = 20, 120
+	size := graphics.TextSize("Go", 2)
+	fmt.Println(size.X, size.Y)
+	fmt.Println(left, left+(right-left-size.X)/2, right-size.X)
+	// Output:
+	// 28 26
+	// 20 56 92
+}
