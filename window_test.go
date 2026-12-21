@@ -219,6 +219,8 @@ func checkWindow() error {
 			alias.PolylineWithStyle([]image.Point{{20, 100}, {70, 100}, {70, 140}}, LineStyle{Width: 3, Pattern: LineDashed}, LightCyan)
 		},
 		func() {},
+		func() { alias.SectorWithStyle(180, 120, 67, 44, 300, 60, FillStyle{Pattern: FillCrossHatch}, Yellow) },
+		func() {},
 		func() { alias.DrawSprite(1, 10, s, 2) },
 		func() { alias.DrawSprite(-1, 10, s, 4) },
 		func() { alias.FillRectangle(15, 15, 20, 20, Cyan) },

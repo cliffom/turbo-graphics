@@ -1,9 +1,9 @@
 # Drawing with Turbo Graphics
 
-This guide uses [Turbo Graphics v0.14.0](https://github.com/cliffom/turbo-graphics/releases/tag/v0.14.0).
+Except for [patterned fills](#patterned-fills) and Patchwork Quilt, this guide uses [Turbo Graphics v0.14.0](https://github.com/cliffom/turbo-graphics/releases/tag/v0.14.0).
 Start with the [first drawing](../README.md#first-drawing) or
 [upgrade an existing project](../README.md#upgrade-an-existing-project).
-You can also run the [15 examples](#graphics-examples) from the repository
+You can also run the [16 examples](#graphics-examples) from the repository
 root. Press **Esc** in the drawing to close it.
 
 ## Draw on a canvas
@@ -45,6 +45,139 @@ nil on close and reports startup failures as errors. Each process gets one
 display attempt, even if it fails. In a new project, run
 `go doc -all github.com/cliffom/turbo-graphics` for the palette,
 drawing methods and coordinate limits.
+
+### Patterned fills
+
+**Checkout only until the next release.** From the repository root,
+create a temporary subdirectory and copy the [first drawing](../README.md#first-drawing)
+into it as `main.go`. Leave out the installation commands and use the
+checkout’s go.mod. For each experiment replace the circle in that copy
+and run `go run .` from the subdirectory.
+
+Start with just the blue rectangle. Add the yellow hatching, then draw
+a white frame last.
+
+```go
+screen.FillRectangle(16, 24, 79, 87, graphics.Blue)
+hatch := graphics.FillStyle{Pattern: graphics.FillHatch}
+screen.FillRectangleWithStyle(16, 24, 79, 87, hatch, graphics.Yellow)
+screen.Rectangle(16, 24, 79, 87, graphics.White)
+```
+
+Yellow marks replace blue pixels. Gaps keep all four color channels,
+so you see blue between the marks. Omit the blue base and the gaps show
+the black canvas. On a [transparent layer](#drawing-layers) they stay
+transparent. Move the frame just before the patterned fill and some yellow
+marks cross the white edge. Draw the outline last for a continuous frame.
+
+Each style belongs to one call. The ordinary fill still works as before.
+Try splitting a checkerboard after column 4. Both ends count, so the
+second piece starts at 5.
+
+```go
+screen.FillRectangle(0, 0, 11, 7, graphics.Blue)
+checks := graphics.FillStyle{Pattern: graphics.FillCheckerboard}
+screen.FillRectangleWithStyle(0, 0, 4, 7, checks, graphics.Yellow)
+screen.FillRectangleWithStyle(5, 0, 11, 7, checks, graphics.Yellow)
+```
+
+Here are the first twelve pixels of two rows. Each `#` is yellow and
+each dot is blue. Run the [checked example](../example_test.go) with
+`go test -run ExampleCanvas_FillRectangleWithStyle .` at the repository root.
+
+```text
+y = 0   ####....####
+y = 4   ....####....
+```
+
+The tile starts at canvas pixel (0,0). Column 5 continues the same
+four-pixel square as column 4. Move the left edge to −3 and the visible
+pattern stays put. Reversing corners or clipping a shape never restarts
+the tile. Moving a shape one pixel changes which part of the tile it covers.
+
+| Pattern | Pixels that get ink |
+| --- | --- |
+| `FillSolid` or `graphics.FillStyle{}` | Every pixel in the fill |
+| `FillHorizontal` | Rows 0, 4, 8 and so on |
+| `FillVertical` | Columns 0, 4, 8 and so on |
+| `FillHatch` | Diagonals where x + y is a multiple of four |
+| `FillCrossHatch` | Those diagonals plus the ones where x − y is a multiple of four |
+| `FillCheckerboard` | Alternating 4×4 squares, starting with ink at the top left |
+| `FillCustom` | The ones in your own eight rows |
+
+Design a diamond with eight bytes. Read each row from left to right.
+The high bit of the first byte is the top-left pixel. The comments show
+the tile as a picture, with a dot for each zero and a `#` for each one.
+
+```go
+diamond := graphics.FillStyle{
+    Pattern: graphics.FillCustom,
+    Rows: [8]byte{
+        0b00011000, // ...##...
+        0b00111100, // ..####..
+        0b01111110, // .######.
+        0b11111111, // ########
+        0b11111111, // ########
+        0b01111110, // .######.
+        0b00111100, // ..####..
+        0b00011000, // ...##...
+    },
+}
+screen.FillRectangle(16, 24, 79, 87, graphics.Blue)
+screen.FillRectangleWithStyle(16, 24, 79, 87, diamond, graphics.Yellow)
+screen.Rectangle(16, 24, 79, 87, graphics.White)
+```
+
+The tile repeats every eight pixels across and down. Eight zero bytes
+leave the picture untouched. Eight `0xff` bytes fill it solid. Presets
+ignore `Rows`. An unknown pattern draws nothing. Editing your style
+changes later calls only. Try the [two quilt edits](#graphics-examples)
+in [Patchwork Quilt](../examples/quilt/main.go).
+
+Use the same coordinates as the ordinary fill and insert the style just
+before the color. The pattern applies to the entire boundary too.
+
+| Ordinary fill | With a pattern | Draw last for a solid edge |
+| --- | --- | --- |
+| `FillRectangle` | `FillRectangleWithStyle` | `Rectangle` |
+| `FillCircle` | `FillCircleWithStyle` | `Circle` |
+| `FillEllipse` | `FillEllipseWithStyle` | `Ellipse` |
+| `FillRoundRectangle` | `FillRoundRectangleWithStyle` | `RoundRectangle` |
+| `FillPolygon` | `FillPolygonWithStyle` | `Polygon` |
+| `PieSlice` | `PieSliceWithStyle` | `Arc` and two lines to the center |
+| `Sector` | `SectorWithStyle` | `EllipticalArc` and two lines to the center |
+
+Try two curved patches with stripes at the same height.
+
+```go
+stripes := graphics.FillStyle{Pattern: graphics.FillHorizontal}
+screen.FillCircleWithStyle(48, 56, 31, stripes, graphics.Yellow)
+screen.FillEllipseWithStyle(124, 56, 31, 20, stripes, graphics.Yellow)
+```
+
+Round the corners of a checkerboard. Trace a continuous edge last.
+
+```go
+checks := graphics.FillStyle{Pattern: graphics.FillCheckerboard}
+screen.FillRoundRectangleWithStyle(16, 24, 79, 87, 10, checks, graphics.Yellow)
+screen.RoundRectangle(16, 24, 79, 87, 10, graphics.White)
+```
+
+Add `"image"` to the imports for a triangle with vertical stripes.
+
+```go
+triangle := []image.Point{{16, 87}, {48, 24}, {79, 87}}
+vertical := graphics.FillStyle{Pattern: graphics.FillVertical}
+screen.FillPolygonWithStyle(triangle, vertical, graphics.Yellow)
+```
+
+Use crosshatching on a circular slice and an oval wedge.
+
+```go
+cross := graphics.FillStyle{Pattern: graphics.FillCrossHatch}
+screen.PieSliceWithStyle(48, 56, 31, 0, 270, cross, graphics.Yellow)
+screen.SectorWithStyle(124, 56, 31, 20, 300, 60, cross, graphics.Yellow)
+```
 
 ### Measure a label
 
@@ -816,6 +949,7 @@ go run ./examples/house
 go run ./examples/pie
 go run ./examples/scoreboard
 go run ./examples/roadmap
+go run ./examples/quilt
 ```
 
 In [Draw a House](#paths-and-polygons), move the second
@@ -836,6 +970,13 @@ In [Road Map](../examples/roadmap/main.go), change
 white center. Restore 9, then change `center` from `LineDashed` to
 `LineDotted`. The yellow walking trail stays in place both times.
 
+In [Patchwork Quilt](../examples/quilt/main.go) (checkout only), change
+just the first row of `diamond` from `0b00011000` to `0b00111100`.
+Run again. The yellow tips widen at (26,32) and (34,40). The white
+frame and the other patches stay put. Restore that row and switch
+`stripes` from `FillHorizontal` to `FillVertical`. In the second patch,
+(105,32) turns teal and (104,33) turns cyan. What happens to the diamonds?
+
 | Source | Example | What to try |
 | --- | --- | --- |
 | [`circles`](../examples/circles/main.go) | Hello Graphics | Draw ten rings. Swap `Yellow` for `LightCyan`. |
@@ -853,3 +994,4 @@ white center. Restore 9, then change `center` from `LineDashed` to
 | [`pie`](../examples/pie/main.go) | Pie Chart | Change the shared angle and compare the yellow slices. |
 | [`scoreboard`](../examples/scoreboard/main.go) | [Text Scoreboard](#scale-and-align-text) | Change the heading and grow the first score to four digits. |
 | [`roadmap`](../examples/roadmap/main.go) | [Road Map](#line-styles) | Narrow the road and try dots down the center. |
+| [`quilt`](../examples/quilt/main.go) | [Patchwork Quilt](#patterned-fills) (checkout only) | Widen the yellow tips or turn the stripes vertical. |

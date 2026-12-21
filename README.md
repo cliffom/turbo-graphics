@@ -50,7 +50,16 @@ center from `LineDashed` to `LineDotted`. Watch the yellow trail.
 go run ./examples/roadmap
 ```
 
-See all [15 examples](docs/USER_GUIDE.md#graphics-examples).
+Try [patterned fills](docs/USER_GUIDE.md#patterned-fills) in
+[Patchwork Quilt](examples/quilt/main.go). This example needs the
+current checkout until the next release. Change the first diamond row
+to `0b00111100` and watch the yellow tips widen.
+
+```sh
+go run ./examples/quilt
+```
+
+See all [16 examples](docs/USER_GUIDE.md#graphics-examples).
 
 ## First drawing
 

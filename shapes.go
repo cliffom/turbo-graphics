@@ -19,9 +19,13 @@ func (c *Canvas) Line(x0, y0, x1, y1 int, ink Color) {
 	c.line(x0, y0, x1, y1, ink)
 }
 
-// line also accepts radii from a validated ellipse center. In that case
-// the longer distance is at most MaxCoordinate, even for a far endpoint.
 func (c *Canvas) line(x0, y0, x1, y1 int, ink Color) {
+	c.tileLine(x0, y0, x1, y1, solidTile, ink)
+}
+
+// tileLine also accepts radii from a validated ellipse center. In that case
+// the longer distance is at most MaxCoordinate, even for a far endpoint.
+func (c *Canvas) tileLine(x0, y0, x1, y1 int, tile fillTile, ink Color) {
 	// Walk the longer axis, clipped before iteration. Compute each minor
 	// coordinate from the original line so clipping does not change its slope.
 	steep := math.Abs(float64(y1-y0)) > math.Abs(float64(x1-x0))
@@ -34,20 +38,36 @@ func (c *Canvas) line(x0, y0, x1, y1 int, ink Color) {
 		x0, y0, x1, y1 = x1, y1, x0, y0
 	}
 	if x0 == x1 {
-		c.Pixel(x0, y0, ink)
+		c.fillPixel(x0, y0, tile, ink)
 		return
 	}
 	// Shift the minor axis into nonnegative coordinates so integer
 	// division rounds consistently on both sides of the canvas edge.
 	width := int64(x1 - x0)
 	base := (int64(y0)+MaxCoordinate)*width + width/2
-	for x := max(0, x0); x <= min(limit-1, x1); x++ {
+	minor := func(x int) int {
 		step := int64(x-x0) * int64(y1-y0)
-		y := int((base+step)/width) - MaxCoordinate
+		return int((base+step)/width) - MaxCoordinate
+	}
+	first, last := max(0, x0), min(limit-1, x1)
+	// Keep pattern selection out of the ordinary line loop.
+	if tile == solidTile {
+		for x := first; x <= last; x++ {
+			y := minor(x)
+			if steep {
+				c.Pixel(y, x, ink)
+			} else {
+				c.Pixel(x, y, ink)
+			}
+		}
+		return
+	}
+	for x := first; x <= last; x++ {
+		y := minor(x)
 		if steep {
-			c.Pixel(y, x, ink)
+			c.fillPixel(y, x, tile, ink)
 		} else {
-			c.Pixel(x, y, ink)
+			c.fillPixel(x, y, tile, ink)
 		}
 	}
 }
@@ -100,28 +120,41 @@ func (c *Canvas) FillCircle(x, y, radius int, ink Color) {
 // radii rx and ry. A zero radius collapses that axis. Negative radii and
 // arguments outside ±MaxCoordinate are ignored.
 func (c *Canvas) Ellipse(x, y, rx, ry int, ink Color) {
-	c.ellipse(x, y, rx, ry, ink, false)
+	c.ellipse(x, y, rx, ry, solidTile, ink, false)
 }
 
 // FillEllipse draws a solid ellipse with the same boundary as Ellipse.
 func (c *Canvas) FillEllipse(x, y, rx, ry int, ink Color) {
-	c.ellipse(x, y, rx, ry, ink, true)
+	c.ellipse(x, y, rx, ry, solidTile, ink, true)
 }
 
-func (c *Canvas) ellipse(x, y, rx, ry int, ink Color, fill bool) {
-	if rx < 0 || ry < 0 || !validPoint(x, y) || !validPoint(rx, ry) {
+// FillCircleWithStyle applies style to [Canvas.FillCircle], including the rim.
+func (c *Canvas) FillCircleWithStyle(x, y, radius int, style FillStyle, ink Color) {
+	c.FillEllipseWithStyle(x, y, radius, radius, style, ink)
+}
+
+// FillEllipseWithStyle applies style to [Canvas.FillEllipse], including
+// the boundary. A collapsed axis still uses the same canvas coordinates.
+func (c *Canvas) FillEllipseWithStyle(x, y, rx, ry int, style FillStyle, ink Color) {
+	c.ellipse(x, y, rx, ry, style.tile(), ink, true)
+}
+
+func (c *Canvas) ellipse(x, y, rx, ry int, tile fillTile, ink Color, fill bool) {
+	if tile == 0 || rx < 0 || ry < 0 || !validPoint(x, y) || !validPoint(rx, ry) {
 		return
 	}
 	if rx == 0 || ry == 0 {
-		c.FillRectangle(x-rx, y-ry, x+rx, y+ry, ink)
+		c.fillBox(x-rx, y-ry, x+rx, y+ry, tile, ink)
 		return
 	}
 	size := c.pixels.Bounds().Max
 	// Sample along both axes to keep shallow and steep arcs connected.
 	for row := max(0, y-ry); row <= min(size.Y-1, y+ry); row++ {
 		dx := extent(row-y, ry, rx)
-		if fill {
+		if fill && tile == solidTile {
 			c.FillRectangle(x-dx, row, x+dx, row, ink)
+		} else if fill {
+			c.fillBox(x-dx, row, x+dx, row, tile, ink)
 		} else {
 			c.Pixel(x-dx, row, ink)
 			c.Pixel(x+dx, row, ink)
@@ -129,8 +162,13 @@ func (c *Canvas) ellipse(x, y, rx, ry int, ink Color, fill bool) {
 	}
 	for col := max(0, x-rx); col <= min(size.X-1, x+rx); col++ {
 		dy := extent(col-x, rx, ry)
-		c.Pixel(col, y-dy, ink)
-		c.Pixel(col, y+dy, ink)
+		if tile == solidTile {
+			c.Pixel(col, y-dy, ink)
+			c.Pixel(col, y+dy, ink)
+			continue
+		}
+		c.fillPixel(col, y-dy, tile, ink)
+		c.fillPixel(col, y+dy, tile, ink)
 	}
 }
 

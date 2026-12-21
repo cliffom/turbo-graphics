@@ -188,6 +188,68 @@ func TestCanvasWrites(t *testing.T) {
 		{"clipped wide line", func(c *Canvas) { c.LineWithStyle(0, -2, 5, -2, LineStyle{Width: 3}, Black) }, false},
 		{"line", func(c *Canvas) { c.Line(-2, 1, 12, 5, White) }, true},
 		{"rectangle", func(c *Canvas) { c.Rectangle(6, 8, 1, 0, White) }, true},
+		{"FillRectangle same color", func(c *Canvas) { c.FillRectangleWithStyle(4, 1, 4, 6, FillStyle{Pattern: FillVertical}, Black) }, true},
+		{"FillRectangle gap", func(c *Canvas) { c.FillRectangleWithStyle(5, 1, 5, 6, FillStyle{Pattern: FillVertical}, Black) }, false},
+		{"FillRectangle clipped", func(c *Canvas) { c.FillRectangleWithStyle(-12, 1, -12, 6, FillStyle{Pattern: FillVertical}, Black) }, false},
+		{"FillRectangle blank", func(c *Canvas) { c.FillRectangleWithStyle(4, 1, 4, 6, FillStyle{Pattern: FillCustom}, Black) }, false},
+		{"FillRectangle unknown", func(c *Canvas) { c.FillRectangleWithStyle(4, 1, 4, 6, FillStyle{Pattern: 255}, Black) }, false},
+		{"FillCircle same color", func(c *Canvas) { c.FillCircleWithStyle(4, 4, 0, FillStyle{Pattern: FillVertical}, Black) }, true},
+		{"FillCircle gap", func(c *Canvas) { c.FillCircleWithStyle(5, 4, 0, FillStyle{Pattern: FillVertical}, Black) }, false},
+		{"FillCircle clipped", func(c *Canvas) { c.FillCircleWithStyle(-12, 4, 0, FillStyle{Pattern: FillVertical}, Black) }, false},
+		{"FillCircle blank", func(c *Canvas) { c.FillCircleWithStyle(4, 4, 0, FillStyle{Pattern: FillCustom}, Black) }, false},
+		{"FillCircle unknown", func(c *Canvas) { c.FillCircleWithStyle(4, 4, 0, FillStyle{Pattern: 255}, Black) }, false},
+		{"FillCircle invalid", func(c *Canvas) { c.FillCircleWithStyle(4, 4, -1, FillStyle{Pattern: FillVertical}, Black) }, false},
+		{"FillEllipse same color", func(c *Canvas) { c.FillEllipseWithStyle(4, 4, 0, 2, FillStyle{Pattern: FillVertical}, Black) }, true},
+		{"FillEllipse gap", func(c *Canvas) { c.FillEllipseWithStyle(5, 4, 0, 2, FillStyle{Pattern: FillVertical}, Black) }, false},
+		{"FillEllipse clipped", func(c *Canvas) { c.FillEllipseWithStyle(-12, 4, 0, 2, FillStyle{Pattern: FillVertical}, Black) }, false},
+		{"FillEllipse blank", func(c *Canvas) { c.FillEllipseWithStyle(4, 4, 0, 2, FillStyle{Pattern: FillCustom}, Black) }, false},
+		{"FillEllipse unknown", func(c *Canvas) { c.FillEllipseWithStyle(4, 4, 0, 2, FillStyle{Pattern: 255}, Black) }, false},
+		{"FillEllipse invalid", func(c *Canvas) { c.FillEllipseWithStyle(4, 4, 2, -1, FillStyle{Pattern: FillVertical}, Black) }, false},
+		{"FillRoundRectangle same color", func(c *Canvas) {
+			c.FillRoundRectangleWithStyle(4, 1, 4+1, 5, 1, FillStyle{Pattern: FillVertical}, Black)
+		}, true},
+		{"FillRoundRectangle gap", func(c *Canvas) {
+			c.FillRoundRectangleWithStyle(5, 1, 5+1, 5, 1, FillStyle{Pattern: FillVertical}, Black)
+		}, false},
+		{"FillRoundRectangle clipped", func(c *Canvas) {
+			c.FillRoundRectangleWithStyle(-12, 1, -12+1, 5, 1, FillStyle{Pattern: FillVertical}, Black)
+		}, false},
+		{"FillRoundRectangle blank", func(c *Canvas) { c.FillRoundRectangleWithStyle(4, 1, 4+1, 5, 1, FillStyle{Pattern: FillCustom}, Black) }, false},
+		{"FillRoundRectangle unknown", func(c *Canvas) { c.FillRoundRectangleWithStyle(4, 1, 4+1, 5, 1, FillStyle{Pattern: 255}, Black) }, false},
+		{"FillRoundRectangle invalid", func(c *Canvas) {
+			c.FillRoundRectangleWithStyle(4, 1, 8, 5, -1, FillStyle{Pattern: FillVertical}, Black)
+		}, false},
+		{"FillPolygon same color", func(c *Canvas) {
+			c.FillPolygonWithStyle([]image.Point{{4, 1}, {4, 3}, {4, 6}}, FillStyle{Pattern: FillVertical}, Black)
+		}, true},
+		{"FillPolygon gap", func(c *Canvas) {
+			c.FillPolygonWithStyle([]image.Point{{5, 1}, {5, 3}, {5, 6}}, FillStyle{Pattern: FillVertical}, Black)
+		}, false},
+		{"FillPolygon clipped", func(c *Canvas) {
+			c.FillPolygonWithStyle([]image.Point{{-12, 1}, {-12, 3}, {-12, 6}}, FillStyle{Pattern: FillVertical}, Black)
+		}, false},
+		{"FillPolygon blank", func(c *Canvas) {
+			c.FillPolygonWithStyle([]image.Point{{4, 1}, {4, 3}, {4, 6}}, FillStyle{Pattern: FillCustom}, Black)
+		}, false},
+		{"FillPolygon unknown", func(c *Canvas) {
+			c.FillPolygonWithStyle([]image.Point{{4, 1}, {4, 3}, {4, 6}}, FillStyle{Pattern: 255}, Black)
+		}, false},
+		{"FillPolygon invalid", func(c *Canvas) {
+			c.FillPolygonWithStyle([]image.Point{{4, 1}, {4, 3}, {4, 6}, {MaxCoordinate + 1, 4}}, FillStyle{Pattern: FillVertical}, Black)
+		}, false},
+		{"PieSlice same color", func(c *Canvas) { c.PieSliceWithStyle(4, 4, 1, 0, 90, FillStyle{Pattern: FillVertical}, Black) }, true},
+		{"PieSlice gap", func(c *Canvas) { c.PieSliceWithStyle(5, 4, 1, 0, 90, FillStyle{Pattern: FillVertical}, Black) }, false},
+		{"PieSlice clipped", func(c *Canvas) { c.PieSliceWithStyle(-12, 4, 1, 0, 90, FillStyle{Pattern: FillVertical}, Black) }, false},
+		{"PieSlice blank", func(c *Canvas) { c.PieSliceWithStyle(4, 4, 1, 0, 90, FillStyle{Pattern: FillCustom}, Black) }, false},
+		{"PieSlice unknown", func(c *Canvas) { c.PieSliceWithStyle(4, 4, 1, 0, 90, FillStyle{Pattern: 255}, Black) }, false},
+		{"PieSlice invalid", func(c *Canvas) { c.PieSliceWithStyle(4, 4, -1, 0, 90, FillStyle{Pattern: FillVertical}, Black) }, false},
+		{"Sector same color", func(c *Canvas) { c.SectorWithStyle(4, 4, 1, 2, 0, 90, FillStyle{Pattern: FillVertical}, Black) }, true},
+		{"Sector gap", func(c *Canvas) { c.SectorWithStyle(5, 4, 1, 2, 0, 90, FillStyle{Pattern: FillVertical}, Black) }, false},
+		{"Sector clipped", func(c *Canvas) { c.SectorWithStyle(-12, 4, 1, 2, 0, 90, FillStyle{Pattern: FillVertical}, Black) }, false},
+		{"Sector blank", func(c *Canvas) { c.SectorWithStyle(4, 4, 1, 2, 0, 90, FillStyle{Pattern: FillCustom}, Black) }, false},
+		{"Sector unknown", func(c *Canvas) { c.SectorWithStyle(4, 4, 1, 2, 0, 90, FillStyle{Pattern: 255}, Black) }, false},
+		{"Sector invalid", func(c *Canvas) { c.SectorWithStyle(4, 4, 1, -1, 0, 90, FillStyle{Pattern: FillVertical}, Black) }, false},
+		{"empty sweep", func(c *Canvas) { c.SectorWithStyle(4, 4, 4, 2, 90, 90, FillStyle{Pattern: FillHatch}, Black) }, false},
 		{"fill rectangle", func(c *Canvas) { c.FillRectangle(7, 7, -1, -1, White) }, true},
 		{"circle", func(c *Canvas) { c.Circle(4, 4, 3, White) }, true},
 		{"fill circle", func(c *Canvas) { c.FillCircle(4, 4, 0, White) }, true},

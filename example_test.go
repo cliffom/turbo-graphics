@@ -122,3 +122,26 @@ func ExampleCanvas_LineWithStyle() {
 	// ####....####
 	// #...#...#...
 }
+
+// Split a checkerboard away from a tile boundary. Each call uses the
+// same canvas origin, so the second piece continues the first.
+func ExampleCanvas_FillRectangleWithStyle() {
+	screen, err := graphics.New(12, 8)
+	if err != nil {
+		panic(err)
+	}
+	screen.Clear(graphics.Blue)
+	checks := graphics.FillStyle{Pattern: graphics.FillCheckerboard}
+	screen.FillRectangleWithStyle(0, 0, 4, 7, checks, graphics.Yellow)
+	screen.FillRectangleWithStyle(5, 0, 11, 7, checks, graphics.Yellow)
+	marks := map[graphics.Color]string{graphics.Yellow: "#", graphics.Blue: "."}
+	for _, y := range []int{0, 4} {
+		for x := range screen.Size().X {
+			fmt.Print(marks[screen.GetPixel(x, y)])
+		}
+		fmt.Println()
+	}
+	// Output:
+	// ####....####
+	// ....####....
+}
