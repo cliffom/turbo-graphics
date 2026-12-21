@@ -74,6 +74,14 @@ screen.FillRoundRectangleWithStyle(16, 24, 79, 87, 10, checks, graphics.Yellow)
 screen.RoundRectangle(16, 24, 79, 87, 10, graphics.White)
 ```
 
+Add `"image"` to the imports for a triangle with vertical stripes.
+
+```go
+triangle := []image.Point{{16, 87}, {48, 24}, {79, 87}}
+vertical := graphics.FillStyle{Pattern: graphics.FillVertical}
+screen.FillPolygonWithStyle(triangle, vertical, graphics.Yellow)
+```
+
 ### Measure a label
 
 Start with the [first drawing](../README.md#first-drawing).

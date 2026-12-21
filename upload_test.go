@@ -219,6 +219,24 @@ func TestCanvasWrites(t *testing.T) {
 		{"FillRoundRectangle invalid", func(c *Canvas) {
 			c.FillRoundRectangleWithStyle(4, 1, 8, 5, -1, FillStyle{Pattern: FillVertical}, Black)
 		}, false},
+		{"FillPolygon same color", func(c *Canvas) {
+			c.FillPolygonWithStyle([]image.Point{{4, 1}, {4, 3}, {4, 6}}, FillStyle{Pattern: FillVertical}, Black)
+		}, true},
+		{"FillPolygon gap", func(c *Canvas) {
+			c.FillPolygonWithStyle([]image.Point{{5, 1}, {5, 3}, {5, 6}}, FillStyle{Pattern: FillVertical}, Black)
+		}, false},
+		{"FillPolygon clipped", func(c *Canvas) {
+			c.FillPolygonWithStyle([]image.Point{{-12, 1}, {-12, 3}, {-12, 6}}, FillStyle{Pattern: FillVertical}, Black)
+		}, false},
+		{"FillPolygon blank", func(c *Canvas) {
+			c.FillPolygonWithStyle([]image.Point{{4, 1}, {4, 3}, {4, 6}}, FillStyle{Pattern: FillCustom}, Black)
+		}, false},
+		{"FillPolygon unknown", func(c *Canvas) {
+			c.FillPolygonWithStyle([]image.Point{{4, 1}, {4, 3}, {4, 6}}, FillStyle{Pattern: 255}, Black)
+		}, false},
+		{"FillPolygon invalid", func(c *Canvas) {
+			c.FillPolygonWithStyle([]image.Point{{4, 1}, {4, 3}, {4, 6}, {MaxCoordinate + 1, 4}}, FillStyle{Pattern: FillVertical}, Black)
+		}, false},
 		{"fill rectangle", func(c *Canvas) { c.FillRectangle(7, 7, -1, -1, White) }, true},
 		{"circle", func(c *Canvas) { c.Circle(4, 4, 3, White) }, true},
 		{"fill circle", func(c *Canvas) { c.FillCircle(4, 4, 0, White) }, true},

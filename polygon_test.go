@@ -1,6 +1,7 @@
 package graphics_test
 
 import (
+	"fmt"
 	"image"
 	"slices"
 	"testing"
@@ -127,4 +128,61 @@ func TestPolygonCrossings(t *testing.T) {
 	c.FillPolygon(slices.Concat(triangle, triangle), graphics.White)
 	pixel(t, c, 4, 2, graphics.Black)
 	pixel(t, c, 4, 1, graphics.White)
+}
+
+func TestPatternPolygon(t *testing.T) {
+	const m = graphics.MaxCoordinate
+	corner := []image.Point{{1, 1}, {7, 1}, {7, 3}, {3, 3}, {3, 7}, {1, 7}}
+	for _, points := range [][]image.Point{
+		corner, corner[:2], {{1, 1}, {7, 1}, {4, 8}}, {{1, 1}, {7, 1}, {1, 7}, {7, 7}},
+		{{0, 0}, {1, 1}, {2, 2}}, {{1, 1}, {7, 1}, {7, 1}, {4, 6}, {1, 1}},
+		{{-3, 4}, {6, -2}, {18, 13}}, {{-m, -m}, {m, -m}, {m, m}, {-m, m}}, {{1, 1}, {7, 1}, {4, 8}, {0, m + 1}},
+	} {
+		original := slices.Clone(points)
+		for range 2 {
+			checkPatterns(t, fmt.Sprint(points), func(c *graphics.Canvas, k graphics.Color) { c.FillPolygon(points, k) }, func(c *graphics.Canvas, s graphics.FillStyle, k graphics.Color) { c.FillPolygonWithStyle(points, s, k) })
+			slices.Reverse(points)
+		}
+		if !slices.Equal(points, original) {
+			t.Fatal("changed vertices")
+		}
+	}
+	for _, tc := range fillCases {
+		got, want := canvas(t, 12, 9), canvas(t, 12, 9)
+		for _, span := range [][2]int{{0, 4}, {5, 11}} {
+			a, b := span[0], span[1]
+			got.FillPolygonWithStyle([]image.Point{{a, 0}, {b, 0}, {b, 8}, {a, 8}}, tc.style, graphics.Yellow)
+		}
+		want.FillRectangleWithStyle(0, 0, 11, 8, tc.style, graphics.Yellow)
+		samePixels(t, got, want)
+	}
+	got, want := canvas(t, 9, 9), canvas(t, 9, 9)
+	got.FillPolygonWithStyle(corner, graphics.FillStyle{Pattern: graphics.FillVertical}, graphics.Yellow)
+	want.Line(4, 1, 4, 3, graphics.Yellow)
+	samePixels(t, got, want)
+}
+
+func BenchmarkPatternPolygon(b *testing.B) {
+	const m = graphics.MaxCoordinate
+	var many []image.Point
+	for x := range 128 {
+		many = append(many, image.Pt(x, 24+32*(x%2)))
+	}
+	for _, tc := range []struct {
+		name   string
+		points []image.Point
+	}{
+		{"Patch", []image.Point{{16, 24}, {79, 24}, {47, 87}}},
+		{"Concave", []image.Point{{16, 24}, {79, 24}, {79, 48}, {48, 48}, {48, 87}, {16, 87}}},
+		{"Many", many},
+		{"Far", []image.Point{{-m, -m}, {m, -m}, {m, m}, {-m, m}}},
+	} {
+		b.Run(tc.name, func(b *testing.B) {
+			c := canvas(b, 320, 180)
+			s := graphics.FillStyle{Pattern: graphics.FillHatch}
+			for b.Loop() {
+				c.FillPolygonWithStyle(tc.points, s, graphics.Yellow)
+			}
+		})
+	}
 }

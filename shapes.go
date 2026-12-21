@@ -22,6 +22,10 @@ func (c *Canvas) Line(x0, y0, x1, y1 int, ink Color) {
 // line also accepts radii from a validated ellipse center. In that case
 // the longer distance is at most MaxCoordinate, even for a far endpoint.
 func (c *Canvas) line(x0, y0, x1, y1 int, ink Color) {
+	c.tileLine(x0, y0, x1, y1, solidTile, ink)
+}
+
+func (c *Canvas) tileLine(x0, y0, x1, y1 int, tile fillTile, ink Color) {
 	// Walk the longer axis, clipped before iteration. Compute each minor
 	// coordinate from the original line so clipping does not change its slope.
 	steep := math.Abs(float64(y1-y0)) > math.Abs(float64(x1-x0))
@@ -34,7 +38,7 @@ func (c *Canvas) line(x0, y0, x1, y1 int, ink Color) {
 		x0, y0, x1, y1 = x1, y1, x0, y0
 	}
 	if x0 == x1 {
-		c.Pixel(x0, y0, ink)
+		c.fillPixel(x0, y0, tile, ink)
 		return
 	}
 	// Shift the minor axis into nonnegative coordinates so integer
@@ -44,10 +48,14 @@ func (c *Canvas) line(x0, y0, x1, y1 int, ink Color) {
 	for x := max(0, x0); x <= min(limit-1, x1); x++ {
 		step := int64(x-x0) * int64(y1-y0)
 		y := int((base+step)/width) - MaxCoordinate
+		px, py := x, y
 		if steep {
-			c.Pixel(y, x, ink)
+			px, py = y, x
+		}
+		if tile == solidTile {
+			c.Pixel(px, py, ink)
 		} else {
-			c.Pixel(x, y, ink)
+			c.fillPixel(px, py, tile, ink)
 		}
 	}
 }

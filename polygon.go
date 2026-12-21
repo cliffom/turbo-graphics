@@ -10,7 +10,7 @@ import (
 // The points are neither modified nor retained.
 func (c *Canvas) Polyline(points []image.Point, ink Color) {
 	if validPath(points, 2) {
-		c.path(points, ink, false)
+		c.path(points, solidTile, ink, false)
 	}
 }
 
@@ -18,7 +18,7 @@ func (c *Canvas) Polyline(points []image.Point, ink Color) {
 // It requires at least three entries and accepts repeated points.
 func (c *Canvas) Polygon(points []image.Point, ink Color) {
 	if validPath(points, 3) {
-		c.path(points, ink, true)
+		c.path(points, solidTile, ink, true)
 	}
 }
 
@@ -34,24 +34,35 @@ func validPath(points []image.Point, minimum int) bool {
 	return true
 }
 
-func (c *Canvas) path(points []image.Point, ink Color, closed bool) {
+func (c *Canvas) path(points []image.Point, tile fillTile, ink Color, closed bool) {
 	prev := points[0]
 	for _, p := range points[1:] {
-		c.Line(prev.X, prev.Y, p.X, p.Y, ink)
+		c.tileLine(prev.X, prev.Y, p.X, p.Y, tile, ink)
 		prev = p
 	}
 	if closed {
-		c.Line(prev.X, prev.Y, points[0].X, points[0].Y, ink)
+		c.tileLine(prev.X, prev.Y, points[0].X, points[0].Y, tile, ink)
 	}
 }
 
 // FillPolygon draws the Polygon boundary and fills its interior using
 // the even–odd rule. It accepts the same points as Polygon.
 func (c *Canvas) FillPolygon(points []image.Point, ink Color) {
-	if !validPath(points, 3) {
+	c.fillPolygon(points, solidTile, ink)
+}
+
+// FillPolygonWithStyle selects pixels of [Canvas.FillPolygon] on both
+// the boundary and the even–odd interior. It neither changes nor retains
+// points. Fewer than three points or any invalid coordinate cancel the fill.
+func (c *Canvas) FillPolygonWithStyle(points []image.Point, style FillStyle, ink Color) {
+	c.fillPolygon(points, style.tile(), ink)
+}
+
+func (c *Canvas) fillPolygon(points []image.Point, tile fillTile, ink Color) {
+	if tile == 0 || !validPath(points, 3) {
 		return
 	}
-	c.path(points, ink, true)
+	c.path(points, tile, ink, true)
 	top, bottom := points[0].Y, points[0].Y
 	for _, p := range points[1:] {
 		top = min(top, p.Y)
@@ -80,7 +91,7 @@ func (c *Canvas) FillPolygon(points []image.Point, ink Color) {
 		for i := 1; i < len(crossings); i += 2 {
 			left, right := crossings[i-1]+1, crossings[i]
 			if left <= right {
-				c.FillRectangle(left, y, right, y, ink)
+				c.fillBox(left, y, right, y, tile, ink)
 			}
 		}
 	}
