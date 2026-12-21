@@ -189,3 +189,20 @@ func BenchmarkPolylineWithStyle(b *testing.B) {
 		})
 	}
 }
+
+var skylineHeights = [...]int{48, 80, 56, 104, 64, 88}
+
+func BenchmarkSkylineLines(b *testing.B) {
+	c := canvas(b, 320, 180)
+	b.ReportAllocs()
+	for b.Loop() {
+		x := 24
+		for _, height := range skylineHeights {
+			roof := 144 - height
+			c.Line(x, 144, x, roof, graphics.White)
+			c.Line(x, roof, x+32, roof, graphics.White)
+			c.Line(x+32, roof, x+32, 144, graphics.White)
+			x += 32 + 12
+		}
+	}
+}

@@ -94,3 +94,31 @@ func TestLineCrops(t *testing.T) {
 		c.Line(p[0].X, p[0].Y, p[1].X, p[1].Y, ink)
 	})
 }
+
+func skylineLines(c *graphics.Canvas, ink graphics.Color) {
+	c.Line(1, 4, 1, 1, ink)
+	c.Line(1, 1, 4, 1, ink)
+	c.Line(4, 1, 4, 4, ink)
+	c.Line(7, 4, 7, 2, ink)
+	c.Line(7, 2, 9, 2, ink)
+	c.Line(9, 2, 9, 4, ink)
+}
+
+func TestSkylineLines(t *testing.T) {
+	compareLines(t, 11, 6, skylineLines, func(c *graphics.Canvas, ink graphics.Color) {
+		for y, row := range []string{
+			"...........",
+			".####......",
+			".#..#..###.",
+			".#..#..#.#.",
+			".#..#..#.#.",
+			"...........",
+		} {
+			for x, mark := range row {
+				if mark == '#' {
+					c.Pixel(x, y, ink)
+				}
+			}
+		}
+	})
+}
