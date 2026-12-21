@@ -131,6 +131,16 @@ screen.Polygon(roof, graphics.White)
 The fill includes the boundary. Where sides cross, each crossing
 switches between outside and inside (the even–odd rule).
 
+### Line styles
+
+In this checkout, try a road with square ends. Width zero means one pixel.
+Even widths extend one pixel farther right and down.
+
+```go
+surface := graphics.LineStyle{Width: 9}
+screen.LineWithStyle(24, 112, 146, 112, surface, graphics.DarkGray)
+```
+
 ### Arcs
 
 Replace the first drawing's circle with two curves.

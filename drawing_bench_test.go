@@ -139,3 +139,25 @@ func BenchmarkLineBaseline(b *testing.B) {
 		}
 	})
 }
+
+func BenchmarkLineWithStyle(b *testing.B) {
+	const m = graphics.MaxCoordinate
+	for _, tc := range []struct {
+		name           string
+		x0, y0, x1, y1 int
+		style          graphics.LineStyle
+	}{
+		{"One", 0, 0, 899, 611, graphics.LineStyle{Width: 1}},
+		{"Even", 0, 0, 899, 611, graphics.LineStyle{Width: 2}},
+		{"Odd", 0, 0, 899, 611, graphics.LineStyle{Width: 9}},
+		{"Road", 0, 112, 899, 112, graphics.LineStyle{Width: 9}},
+		{"Far", -m, -m, m, m, graphics.LineStyle{Width: 3}},
+	} {
+		b.Run(tc.name, func(b *testing.B) {
+			c := canvas(b, benchWidth, benchHeight)
+			for b.Loop() {
+				c.LineWithStyle(tc.x0, tc.y0, tc.x1, tc.y1, tc.style, graphics.White)
+			}
+		})
+	}
+}
