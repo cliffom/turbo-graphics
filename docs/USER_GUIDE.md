@@ -102,6 +102,21 @@ Both include the two straight edges. The last slice drawn wins on a
 shared edge. Equal angles leave even the center alone. A flattened
 slice extends to the center.
 
+### Rounded rectangles (checkout only)
+
+Replace the circle with a sign. Use the same corners and radius twice
+so the outline follows the fill.
+
+```go
+radius := 24
+screen.FillRoundRectangle(200, 180, 440, 300, radius, graphics.Blue)
+screen.RoundRectangle(200, 180, 440, 300, radius, graphics.White)
+```
+
+Try 0 for square corners or 100 for the roundest ends that fit.
+The radius stops growing at half the shorter distance between corners,
+rounded down. Values outside 0 through `graphics.MaxCoordinate` draw nothing.
+
 ## Animate a drawing
 
 In the [first drawing](../README.md#first-drawing), keep the call to

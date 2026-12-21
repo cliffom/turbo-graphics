@@ -101,6 +101,8 @@ func BenchmarkShapes(b *testing.B) {
 		{"EllipticalArc", func(c *graphics.Canvas, ink graphics.Color) { c.EllipticalArc(450, 306, 160, 80, 300, 60, ink) }},
 		{"PieSlice", func(c *graphics.Canvas, ink graphics.Color) { c.PieSlice(450, 306, 100, 0, 90, ink) }},
 		{"Sector", func(c *graphics.Canvas, ink graphics.Color) { c.Sector(450, 306, 160, 80, 300, 60, ink) }},
+		{"RoundRectangle", func(c *graphics.Canvas, ink graphics.Color) { c.RoundRectangle(250, 206, 650, 406, 32, ink) }},
+		{"FillRoundRectangle", func(c *graphics.Canvas, ink graphics.Color) { c.FillRoundRectangle(250, 206, 650, 406, 32, ink) }},
 		{"Circle", func(c *graphics.Canvas, ink graphics.Color) { c.Circle(benchWidth/2, benchHeight/2, 100, ink) }},
 		{"Ellipse", func(c *graphics.Canvas, ink graphics.Color) { c.Ellipse(benchWidth/2, benchHeight/2, 160, 80, ink) }},
 		{"FillCircle", func(c *graphics.Canvas, ink graphics.Color) { c.FillCircle(benchWidth/2, benchHeight/2, 100, ink) }},
