@@ -209,10 +209,30 @@ func checkWindow() error {
 	art.Pixel(1, 0, Yellow)
 	probe := &renderCheck{window: window{canvas: *c}}
 	alias := *c
+	panel, err := alias.View(image.Rect(2, 1, 9, 6))
+	if err != nil {
+		return err
+	}
+	child, err := panel.View(image.Rect(1, 1, 6, 4))
+	if err != nil {
+		return err
+	}
+	local := *child
 	pen := alias.Pen(Yellow)
 	pen.MoveTo(30, 180)
 	steps := []func(){
 		func() {}, // Keep presenting the static picture during an idle callback.
+		func() {
+			want := bytes.Clone(c.pixels.Pix)
+			for x := 3; x < 8; x++ {
+				copy(want[c.pixels.PixOffset(x, 3):], []byte{0, 170, 170, 255})
+			}
+			local.Line(-2, 1, 8, 1, Cyan)
+			if !bytes.Equal(c.pixels.Pix, want) {
+				probe.err = errors.New("clipped child write differs from expected root")
+			}
+		},
+		func() {},
 		func() { c.Pixel(1, 1, Red) },
 		func() {},
 		func() { alias.TextScaled(20, 40, "Score 100", 3, Yellow) },
