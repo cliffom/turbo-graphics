@@ -108,3 +108,53 @@ func BenchmarkPatternRectangle(b *testing.B) {
 		})
 	}
 }
+
+func TestPatternEllipse(t *testing.T) {
+	const m = graphics.MaxCoordinate
+	for _, g := range [][4]int{
+		{2, 2, 2, 2}, {8, 8, 0, 0}, {5, 5, 0, 0}, {5, 5, 0, 7}, {5, 5, 7, 0}, {7, 7, 5, 3}, {8, 7, 5, 3},
+		{0, 8, 5, 5}, {15, 8, 5, 5}, {8, 0, 5, 5}, {8, 15, 5, 5}, {0, 0, 4, 4}, {0, 15, 4, 4}, {15, 0, 4, 4}, {15, 15, 4, 4},
+		{-2, 6, 7, 4}, {-9, -9, 2, 2}, {-m, 5, m, m}, {0, 0, m, m}, {m + 1, 0, m, m}, {5, 5, -1, -1}, {4, 4, m + 1, m + 1}, {4, 4, 1, -1},
+	} {
+		x, y, rx, ry := g[0], g[1], g[2], g[3]
+		checkPatterns(t, fmt.Sprint(g), func(c *graphics.Canvas, k graphics.Color) { c.FillEllipse(x, y, rx, ry, k) }, func(c *graphics.Canvas, s graphics.FillStyle, k graphics.Color) {
+			c.FillEllipseWithStyle(x, y, rx, ry, s, k)
+		})
+		if rx == ry {
+			checkPatterns(t, "circle"+fmt.Sprint(g), func(c *graphics.Canvas, k graphics.Color) { c.FillCircle(x, y, rx, k) }, func(c *graphics.Canvas, s graphics.FillStyle, k graphics.Color) {
+				c.FillCircleWithStyle(x, y, rx, s, k)
+			})
+		}
+	}
+	for _, tc := range fillCases {
+		circle, oval := canvas(t, 5, 5), canvas(t, 5, 5)
+		circle.FillCircleWithStyle(2, 2, 2, tc.style, graphics.White)
+		oval.FillEllipseWithStyle(2, 2, 2, 2, tc.style, graphics.White)
+		samePixels(t, circle, oval)
+		large, small, want := canvas(t, 32, 32), canvas(t, 16, 16), canvas(t, 16, 16)
+		large.FillEllipseWithStyle(10, 12, 9, 7, tc.style, graphics.White)
+		small.FillEllipseWithStyle(2, 4, 9, 7, tc.style, graphics.White)
+		want.DrawCanvas(-8, -8, large, 1)
+		samePixels(t, small, want)
+	}
+}
+
+func BenchmarkPatternEllipse(b *testing.B) {
+	s := graphics.FillStyle{Pattern: graphics.FillCrossHatch}
+	for _, tc := range []struct {
+		name string
+		draw func(*graphics.Canvas)
+	}{
+		{"Circle", func(c *graphics.Canvas) { c.FillCircleWithStyle(48, 56, 31, s, graphics.Yellow) }},
+		{"Ellipse", func(c *graphics.Canvas) { c.FillEllipseWithStyle(48, 56, 31, 20, s, graphics.Yellow) }},
+		{"Wide", func(c *graphics.Canvas) { c.FillEllipseWithStyle(160, 56, 150, 20, s, graphics.Yellow) }},
+		{"Clipped", func(c *graphics.Canvas) { c.FillEllipseWithStyle(-28, 56, 31, 20, s, graphics.Yellow) }},
+	} {
+		b.Run(tc.name, func(b *testing.B) {
+			c := canvas(b, 320, 180)
+			for b.Loop() {
+				tc.draw(c)
+			}
+		})
+	}
+}

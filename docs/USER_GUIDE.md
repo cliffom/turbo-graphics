@@ -58,6 +58,14 @@ screen.FillRectangleWithStyle(16, 24, 79, 87, hatch, graphics.Yellow)
 screen.Rectangle(16, 24, 79, 87, graphics.White)
 ```
 
+Try two curved patches with stripes at the same height.
+
+```go
+stripes := graphics.FillStyle{Pattern: graphics.FillHorizontal}
+screen.FillCircleWithStyle(48, 56, 31, stripes, graphics.Yellow)
+screen.FillEllipseWithStyle(124, 56, 31, 20, stripes, graphics.Yellow)
+```
+
 ### Measure a label
 
 Start with the [first drawing](../README.md#first-drawing).

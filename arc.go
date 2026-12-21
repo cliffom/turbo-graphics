@@ -39,7 +39,7 @@ func (c *Canvas) sweep(x, y, rx, ry, start, end int, ink Color, fill bool) {
 	start = (start%360 + 360) % 360
 	end = (end%360 + 360) % 360
 	if start == end {
-		c.ellipse(x, y, rx, ry, ink, fill)
+		c.ellipse(x, y, rx, ry, solidTile, ink, fill)
 		return
 	}
 	if end < start {
