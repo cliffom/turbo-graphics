@@ -100,3 +100,25 @@ func ExampleTextSize() {
 	// 28 26
 	// 20 56 92
 }
+
+// Read back the first twelve centers of two one-pixel patterns.
+func ExampleCanvas_LineWithStyle() {
+	screen, err := graphics.New(12, 2)
+	if err != nil {
+		panic(err)
+	}
+	for y, pattern := range []graphics.LinePattern{graphics.LineDashed, graphics.LineDotted} {
+		screen.LineWithStyle(0, y, 11, y, graphics.LineStyle{Pattern: pattern}, graphics.White)
+		for x := range 12 {
+			if screen.GetPixel(x, y) == graphics.White {
+				fmt.Print("#")
+			} else {
+				fmt.Print(".")
+			}
+		}
+		fmt.Println()
+	}
+	// Output:
+	// ####....####
+	// #...#...#...
+}
