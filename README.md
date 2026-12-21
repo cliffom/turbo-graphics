@@ -58,7 +58,16 @@ to `0b00111100` and watch the yellow tips widen.
 go run ./examples/quilt
 ```
 
-See all [16 examples](docs/USER_GUIDE.md#graphics-examples).
+Try [pen drawing](docs/USER_GUIDE.md#pen-drawing) in
+[Skyline](examples/skyline/main.go). Pens and Skyline are checkout-only
+until release. Change the first height from 48 to 72 to raise one roof.
+Restore 48 and change the gap from 12 to 16 to spread the buildings apart.
+
+```sh
+go run ./examples/skyline
+```
+
+See all [17 examples](docs/USER_GUIDE.md#graphics-examples).
 
 ## First drawing
 

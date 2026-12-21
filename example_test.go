@@ -145,3 +145,29 @@ func ExampleCanvas_FillRectangleWithStyle() {
 	// ####....####
 	// ....####....
 }
+
+// Lift the pen between buildings so the gap stays blue.
+func ExampleCanvas_Pen() {
+	screen, err := graphics.New(11, 6)
+	if err != nil {
+		panic(err)
+	}
+	screen.Clear(graphics.Blue)
+	pen := screen.Pen(graphics.Yellow)
+	pen.MoveTo(1, 4)
+	pen.LineBy(0, -3)
+	pen.LineBy(3, 0)
+	pen.LineBy(0, 3)
+	pen.MoveBy(3, 0)
+	pen.LineBy(0, -2)
+	pen.LineBy(2, 0)
+	pen.LineBy(0, 2)
+
+	fmt.Println(pen.Position())
+	fmt.Println("yellow endpoint", screen.GetPixel(9, 4) == graphics.Yellow)
+	fmt.Println("blue gap", screen.GetPixel(5, 4) == graphics.Blue)
+	// Output:
+	// (9,4)
+	// yellow endpoint true
+	// blue gap true
+}

@@ -3,8 +3,9 @@
 This guide uses [Turbo Graphics v0.15.0](https://github.com/cliffom/turbo-graphics/releases/tag/v0.15.0).
 Start with the [first drawing](../README.md#first-drawing) or
 [upgrade an existing project](../README.md#upgrade-an-existing-project).
-You can also run the [16 examples](#graphics-examples) from the repository
-root. Press **Esc** in the drawing to close it.
+You can also run the [17 examples](#graphics-examples) from the repository
+root. [Pen drawing](#pen-drawing) and Skyline are checkout-only until
+release. Press **Esc** in the drawing to close it.
 
 ## Draw on a canvas
 
@@ -267,33 +268,47 @@ switches between outside and inside (the even–odd rule).
 
 ### Pen drawing
 
-Pens are available only in the checkout. In a new folder inside the
-checkout, copy the [first drawing](../README.md#first-drawing) into
-`main.go`, replace the circle with this code and run `go run .`.
+Pens and [Skyline](../examples/skyline/main.go) are checkout-only until
+release. From the repository root, make a new folder called `practice`.
+Copy the [first drawing](../README.md#first-drawing) into
+`practice/main.go`. Skip the install steps so Go uses the checkout’s
+module. Replace the circle with these lines and run `go run ./practice`
+from the root.
 
 ```go
 pen := screen.Pen(graphics.Yellow)
-pen.MoveTo(1, 4)
-pen.LineTo(1, 1)
-pen.LineTo(4, 1)
-pen.LineTo(4, 4)
-pen.MoveTo(7, 4) // Cross the gap without drawing.
+pen.MoveTo(24, 144)
+for _, height := range []int{48, 80, 56} {
+    pen.LineBy(0, -height)
+    pen.LineBy(32, 0)
+    pen.LineBy(0, height)
+    pen.MoveBy(12, 0)
+}
 ```
 
-The pen starts at (0,0). Both calls save the destination, even offscreen.
-Only `LineTo` draws. Read the current point with `pen.Position()`.
+What will happen if you change the last `MoveBy` to `LineBy`? Run it.
+Each trip up, across and down now ends with a yellow line along the
+ground. It crosses each gap and extends 12 pixels past the last building.
+Restore `MoveBy` to lift the pen for each step across the gap.
 
-Replace the code above with steps from the current point. Positive steps
-go right and down. A negative second step takes the pen up to the roof.
+Use `Line` for a single segment when you know both endpoints. Use
+[`Polyline`](#paths-and-polygons) when you already have a slice of points.
+Use a pen when you find the next point as you go.
 
-```go
-pen := screen.Pen(graphics.White)
-pen.MoveTo(1, 4)
-pen.LineBy(0, -3)
-pen.LineBy(3, 0)
-pen.LineBy(0, 3)
-pen.MoveBy(3, 0) // Now at (7,4). No line crosses the gap.
-```
+- `MoveTo` and `LineTo` take a destination. A new pen starts at (0,0).
+  `pen.Position()` gives you a copy of its current point.
+- `MoveBy` and `LineBy` take steps from that point. Positive x goes right
+  and positive y goes down, so `-height` takes you up to the roof.
+- Moves leave the picture alone. Lines include both endpoints. A line
+  back to the same point paints one pixel. See the
+  [checked example](../example_test.go) for two buildings with a blue gap.
+
+Only the picture clips. On a 5×5 canvas, move to (2,2), then draw to
+(7,2), (7,4) and (2,4). The middle stroke stays hidden. The return stroke
+comes in from the right on row 4, leaving row 3 clear. Now try
+`pen.MoveTo(graphics.MaxCoordinate+1, 0)`. The pen stays at (2,4).
+All four operations ignore a destination outside ±`graphics.MaxCoordinate`
+on either axis, even when you use steps.
 
 Try two pens in place of the circle. Each keeps its own point and ink.
 
@@ -310,7 +325,11 @@ lights.LineTo(3, 2)
 ```
 
 Only the last stroke uses cyan. It covers the yellow endpoint at (3,3)
-while (2,3) stays yellow and the roof stays white.
+while (2,3) stays yellow and the roof stays white. `SetInk` changes
+future strokes on that pen alone. Clearing the canvas leaves both pens
+ready to continue. Draw from one goroutine. A zero-value `graphics.Pen`
+stays at (0,0) and draws nothing, as does a pen from a nil or uninitialized
+canvas. Try the [two Skyline edits](#graphics-examples).
 
 ### Line styles
 
@@ -996,6 +1015,7 @@ go run ./examples/pie
 go run ./examples/scoreboard
 go run ./examples/roadmap
 go run ./examples/quilt
+go run ./examples/skyline
 ```
 
 In [Draw a House](#paths-and-polygons), move the second
@@ -1023,6 +1043,14 @@ frame and the other patches stay put. Restore that row and switch
 `stripes` from `FillHorizontal` to `FillVertical`. In the second patch,
 (105,32) turns teal and (104,33) turns cyan. What happens to the diamonds?
 
+In [Skyline](../examples/skyline/main.go) (checkout-only), try two
+[pen drawing](#pen-drawing) edits. Change the first height from 48 to 72.
+Only the first roof rises, from (40,96) at its midpoint to (40,72).
+The old midpoint turns back to sky. Restore 48, then change `gap` from
+12 to 16. The first building stays put. The second starts at x = 72
+instead of 68 and the last ends at x = 296. Look for sky between the
+white walls. Restore 12 when you finish.
+
 | Source | Example | What to try |
 | --- | --- | --- |
 | [`circles`](../examples/circles/main.go) | Hello Graphics | Draw ten rings. Swap `Yellow` for `LightCyan`. |
@@ -1041,3 +1069,4 @@ frame and the other patches stay put. Restore that row and switch
 | [`scoreboard`](../examples/scoreboard/main.go) | [Text Scoreboard](#scale-and-align-text) | Change the heading and grow the first score to four digits. |
 | [`roadmap`](../examples/roadmap/main.go) | [Road Map](#line-styles) | Narrow the road and try dots down the center. |
 | [`quilt`](../examples/quilt/main.go) | [Patchwork Quilt](#patterned-fills) | Widen the yellow tips or turn the stripes vertical. |
+| [`skyline`](../examples/skyline/main.go) | [Skyline](#pen-drawing) | Raise the first roof or widen the gaps (checkout-only). |
