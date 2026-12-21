@@ -236,3 +236,24 @@ func BenchmarkPenRelative(b *testing.B) {
 		}
 	}
 }
+
+func BenchmarkLineInk(b *testing.B) {
+	c := canvas(b, 320, 180)
+	b.ReportAllocs()
+	for b.Loop() {
+		c.Line(2, 3, 3, 3, graphics.Yellow)
+		c.Line(3, 3, 3, 2, graphics.LightCyan)
+	}
+}
+
+func BenchmarkPenInk(b *testing.B) {
+	p := canvas(b, 320, 180).Pen(graphics.Yellow)
+	b.ReportAllocs()
+	for b.Loop() {
+		p.MoveTo(2, 3)
+		p.SetInk(graphics.Yellow)
+		p.LineTo(3, 3)
+		p.SetInk(graphics.LightCyan)
+		p.LineTo(3, 2)
+	}
+}

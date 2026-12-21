@@ -154,6 +154,8 @@ func TestCanvasWrites(t *testing.T) {
 		{"invalid relative stroke", func(c *Canvas) { c.Pen(Black).LineBy(MaxCoordinate+1, 1) }, false},
 		{"hidden relative stroke", func(c *Canvas) { p := c.Pen(Black); p.MoveBy(-2, 1); p.LineBy(1, 1) }, false},
 		{"relative same ink", func(c *Canvas) { c.Pen(Black).LineBy(0, 0) }, true},
+		{"change ink", func(c *Canvas) { c.Pen(Black).SetInk(White) }, false},
+		{"stroke after ink change", func(c *Canvas) { p := c.Pen(White); p.SetInk(Black); p.LineTo(2, 1) }, true},
 		{"pixel", func(c *Canvas) { c.Pixel(0, 0, Black) }, true},
 		{"Polyline", func(c *Canvas) { c.Polyline([]image.Point{{1, 1}, {6, 2}, {3, 4}}, Black) }, true},
 		{"invalid Polyline", func(c *Canvas) { c.Polyline([]image.Point{{1, 1}, {6, 2}, {MaxCoordinate + 1, 4}}, Black) }, false},

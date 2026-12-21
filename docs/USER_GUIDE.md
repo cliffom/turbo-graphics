@@ -295,6 +295,23 @@ pen.LineBy(0, 3)
 pen.MoveBy(3, 0) // Now at (7,4). No line crosses the gap.
 ```
 
+Try two pens in place of the circle. Each keeps its own point and ink.
+
+```go
+walls := screen.Pen(graphics.White)
+lights := screen.Pen(graphics.Yellow)
+walls.MoveTo(1, 4)
+walls.LineTo(1, 1)
+lights.MoveTo(2, 3)
+lights.LineTo(3, 3)
+lights.SetInk(graphics.LightCyan)
+walls.LineTo(4, 1)
+lights.LineTo(3, 2)
+```
+
+Only the last stroke uses cyan. It covers the yellow endpoint at (3,3)
+while (2,3) stays yellow and the roof stays white.
+
 ### Line styles
 
 Start with the [first drawing](../README.md#first-drawing).

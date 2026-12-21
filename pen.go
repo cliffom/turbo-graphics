@@ -64,3 +64,11 @@ func (p *Pen) canStep(dx, dy int) bool {
 	return -MaxCoordinate-p.point.X <= dx && dx <= MaxCoordinate-p.point.X &&
 		-MaxCoordinate-p.point.Y <= dy && dy <= MaxCoordinate-p.point.Y
 }
+
+// SetInk changes the opaque color of future strokes on this pen without
+// moving it or changing any pixels.
+func (p *Pen) SetInk(ink Color) {
+	if p.canvas != nil {
+		p.ink = ink
+	}
+}
