@@ -189,3 +189,71 @@ func BenchmarkPolylineWithStyle(b *testing.B) {
 		})
 	}
 }
+
+var skylineHeights = [...]int{48, 80, 56, 104, 64, 88}
+
+func BenchmarkSkylineLines(b *testing.B) {
+	c := canvas(b, 320, 180)
+	b.ReportAllocs()
+	for b.Loop() {
+		x := 24
+		for _, height := range skylineHeights {
+			roof := 144 - height
+			c.Line(x, 144, x, roof, graphics.White)
+			c.Line(x, roof, x+32, roof, graphics.White)
+			c.Line(x+32, roof, x+32, 144, graphics.White)
+			x += 32 + 12
+		}
+	}
+}
+
+func BenchmarkPenAbsolute(b *testing.B) {
+	p := canvas(b, 320, 180).Pen(graphics.White)
+	b.ReportAllocs()
+	for b.Loop() {
+		p.MoveTo(24, 144)
+		x := 24
+		for _, height := range skylineHeights {
+			p.LineTo(x, 144-height)
+			p.LineTo(x+32, 144-height)
+			p.LineTo(x+32, 144)
+			x += 32 + 12
+			p.MoveTo(x, 144)
+		}
+	}
+}
+
+func BenchmarkPenRelative(b *testing.B) {
+	p := canvas(b, 320, 180).Pen(graphics.White)
+	b.ReportAllocs()
+	for b.Loop() {
+		p.MoveTo(24, 144)
+		for _, height := range skylineHeights {
+			p.LineBy(0, -height)
+			p.LineBy(32, 0)
+			p.LineBy(0, height)
+			p.MoveBy(12, 0)
+		}
+	}
+}
+
+func BenchmarkLineInk(b *testing.B) {
+	c := canvas(b, 320, 180)
+	b.ReportAllocs()
+	for b.Loop() {
+		c.Line(2, 3, 3, 3, graphics.Yellow)
+		c.Line(3, 3, 3, 2, graphics.LightCyan)
+	}
+}
+
+func BenchmarkPenInk(b *testing.B) {
+	p := canvas(b, 320, 180).Pen(graphics.Yellow)
+	b.ReportAllocs()
+	for b.Loop() {
+		p.MoveTo(2, 3)
+		p.SetInk(graphics.Yellow)
+		p.LineTo(3, 3)
+		p.SetInk(graphics.LightCyan)
+		p.LineTo(3, 2)
+	}
+}

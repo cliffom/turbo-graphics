@@ -209,6 +209,8 @@ func checkWindow() error {
 	art.Pixel(1, 0, Yellow)
 	probe := &renderCheck{window: window{canvas: *c}}
 	alias := *c
+	pen := alias.Pen(Yellow)
+	pen.MoveTo(30, 180)
 	steps := []func(){
 		func() {}, // Keep presenting the static picture during an idle callback.
 		func() { c.Pixel(1, 1, Red) },
@@ -221,6 +223,8 @@ func checkWindow() error {
 		func() {},
 		func() { alias.SectorWithStyle(180, 120, 67, 44, 300, 60, FillStyle{Pattern: FillCrossHatch}, Yellow) },
 		func() {},
+		func() { pen.LineTo(130, 200) },
+		func() { pen.SetInk(LightCyan) },
 		func() { alias.DrawSprite(1, 10, s, 2) },
 		func() { alias.DrawSprite(-1, 10, s, 4) },
 		func() { alias.FillRectangle(15, 15, 20, 20, Cyan) },
