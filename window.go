@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"image"
+	"runtime"
 	"sync/atomic"
 	"time"
 
@@ -41,6 +42,10 @@ type WindowOptions struct {
 	// leaves pacing to the backend. Use 5–1000 to opt in. This does not
 	// change VSync or the simulation rate of [Canvas.AnimateFixed].
 	MaxFPS int
+	// HandleClose delivers Escape and desktop close requests through
+	// [Input.CloseRequested] in AnimateWithOptions and AnimateFixed.
+	// Return false from the update to exit. ShowWithOptions ignores it.
+	HandleClose bool
 }
 
 // Show displays the finished canvas until Esc or window close. Call it once
@@ -96,6 +101,7 @@ func (options WindowOptions) show(c *Canvas, loop animation.Loop, started *atomi
 	if options.Title == "" {
 		options.Title = defaultWindowTitle
 	}
+	loop.HandleClose = options.HandleClose && loop.Update != nil
 	if err := run(&window{canvas: *c, loop: loop, options: options}); err != nil {
 		return fmt.Errorf("graphics: show window: %w", err)
 	}
@@ -127,6 +133,9 @@ func runWindow(w *window) error {
 	// Sample focus even in the background. Sync avoids catch-up updates
 	// after slow frames, debugger stops and focus changes.
 	ebiten.SetRunnableOnUnfocused(true)
+	if w.loop.HandleClose {
+		ebiten.SetWindowClosingHandled(true)
+	}
 	ebiten.SetTPS(ebiten.SyncWithFPS)
 	return ebiten.RunGame(w)
 }
@@ -165,6 +174,14 @@ func (w *window) poll() error {
 			if raw.Pad.Connected && (!w.loop.Connected() || w.loop.Paused()) {
 				configureBackButtons()
 			}
+		}
+	}
+	if w.loop.HandleClose {
+		// Native requests can arrive while callbacks are paused. macOS
+		// delivers Command-Q through the same path as the close button.
+		raw.CloseRequested = ebiten.IsWindowBeingClosed()
+		if runtime.GOOS == "darwin" && focused && ebiten.IsKeyPressed(ebiten.KeyMeta) {
+			raw.CloseKeys = keyBit(KeyW)
 		}
 	}
 	return w.advance(w.frameTime(focused, time.Now, time.Sleep), focused, raw)

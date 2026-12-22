@@ -2,6 +2,7 @@ package graphics
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"image"
 	"sync/atomic"
@@ -164,4 +165,45 @@ func checkIntegerScale() error {
 		}
 	}
 	return nil
+}
+
+func TestHandleClose(t *testing.T) {
+	for _, animated := range []bool{false, true} {
+		var started atomic.Bool
+		var loop animation.Loop
+		var frames []Input
+		if animated {
+			loop.Update = wrapUpdate(func(in Input) bool {
+				frames = append(frames, in)
+				return !in.KeyPressed(KeyY)
+			})
+		}
+		err := (WindowOptions{HandleClose: true}).show(artCanvas(t, 1, 1), loop, &started, func(w *window) error {
+			if w.loop.HandleClose != animated {
+				t.Fatalf("animated=%t, HandleClose=%t", animated, w.loop.HandleClose)
+			}
+			step := func(down animation.Controls, stop bool) {
+				t.Helper()
+				err := w.advance(time.Time{}, true, animation.Sample{Down: down})
+				if stop && !errors.Is(err, ebiten.Termination) || !stop && err != nil {
+					t.Fatalf("stop=%t, got %v", stop, err)
+				}
+			}
+			step(keyBit(keyEscape), !animated)
+			if animated {
+				step(keyBit(keyEscape), false)
+				step(keyBit(KeyN), false)
+				step(keyBit(keyEscape), false)
+				step(keyBit(KeyY), true)
+				step(0, true)
+				if len(frames) != 5 || !frames[0].CloseRequested() || frames[1].CloseRequested() || !frames[2].KeyPressed(KeyN) || !frames[3].CloseRequested() || frames[4].CloseRequested() {
+					t.Fatalf("unexpected requests: %+v", frames)
+				}
+			}
+			return nil
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
 }

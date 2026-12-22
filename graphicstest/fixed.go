@@ -30,6 +30,8 @@ type Sample struct {
 	LeftX, LeftY, RightX, RightY float64
 	// Trigger pressures (0 to 1) are independent of digital button samples.
 	LeftTrigger, RightTrigger float64
+	// CloseRequested injects one native close event as with HandleClose enabled.
+	CloseRequested bool
 }
 
 // Fixed drives one animation. Use one goroutine per driver and canvas.
@@ -56,6 +58,7 @@ func NewFixed(c *graphics.Canvas, hz int, update func(graphics.Input) bool, draw
 	if size == (image.Point{}) {
 		return nil, errors.New("graphicstest: create a canvas with graphics.New")
 	}
+	loop.HandleClose = true
 	return &Fixed{loop: &loop, size: size}, nil
 }
 
@@ -70,6 +73,7 @@ func (d *Fixed) Frame(now time.Time, s Sample) bool {
 		Right:       animation.Stick{X: s.RightX, Y: s.RightY},
 		LeftTrigger: s.LeftTrigger, RightTrigger: s.RightTrigger,
 	}}
+	raw.CloseRequested = s.CloseRequested
 	for _, k := range s.Keys {
 		if animation.Key(k) < animation.Escape {
 			raw.Down |= animation.KeyBit(animation.Key(k))
