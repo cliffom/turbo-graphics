@@ -67,6 +67,7 @@ func (a *fixedAnimation) steps(now time.Time, resumed bool) (int, bool) {
 func (a *fixedAnimation) advance(n int, in Input, update func(Input) bool) bool {
 	// Use the latest positions and held state. Coalesce observed edges
 	// until the first tick, including a disconnect followed by reconnect.
+	in.closeRequested = in.closeRequested || a.pending.closeRequested
 	in.pad.disconnected = in.pad.disconnected || a.pending.pad.disconnected
 	if in.interrupted {
 		// Release only controls the simulation saw held. A tap abandoned
@@ -88,6 +89,7 @@ func (a *fixedAnimation) advance(n int, in Input, update func(Input) bool) bool 
 		if !update(in) {
 			return false
 		}
+		in.closeRequested = false
 		in.pressed, in.released = 0, 0
 		in.pad.pressed, in.pad.released = 0, 0
 		in.interrupted, in.pad.disconnected = false, false

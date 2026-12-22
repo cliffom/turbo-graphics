@@ -95,7 +95,11 @@ type Input struct {
 	down, pressed, released Controls
 	x, y                    int
 	inside, interrupted     bool
+	closeRequested          bool
 }
+
+// CloseRequested reports a pending request to exit.
+func (in *Input) CloseRequested() bool { return in.closeRequested }
 
 // Interrupted reports a return to focus or, with fixed-rate animation,
 // a gap longer than 250 ms. It lasts one callback. The program decides
@@ -133,15 +137,31 @@ type inputState struct {
 	pad             gamepadState
 	down, blocked   Controls
 	paused, sampled bool
+	pendingClose    bool
 }
 
-// Sample contains one focused reading in logical canvas coordinates.
+// Sample contains one reading in logical canvas coordinates. Only
+// CloseRequested is observed while unfocused.
 // A control can go up and come back down between consecutive updates.
 // Keep the new press as well as the held state so separate strokes stay separate.
 type Sample struct {
-	Pad           PadSample
-	Down, Pressed Controls
-	X, Y          float64
+	Pad            PadSample
+	Down, Pressed  Controls
+	X, Y           float64
+	CloseRequested bool
+	CloseKeys      Controls // Additional shortcut keys while their modifier is held.
+}
+
+// Consume a new shortcut before filtering, including on a long frame.
+// Keep its key blocked until release even if the modifier goes up first.
+func (s *inputState) consumeCloseKeys(raw *Sample) {
+	keys := raw.Down & (KeyBit(Escape) | raw.CloseKeys)
+	pressed := keys &^ ((s.down | s.blocked) &^ raw.Pressed)
+	if pressed != 0 {
+		s.pendingClose = true
+		s.blocked |= pressed
+		raw.Pressed &^= pressed
+	}
 }
 
 func (s *inputState) filter(raw Sample, size image.Point) Input {

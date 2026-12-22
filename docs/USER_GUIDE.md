@@ -1,10 +1,10 @@
 # Drawing with Turbo Graphics
 
-This guide uses [Turbo Graphics v0.17.0](https://github.com/cliffom/turbo-graphics/releases/tag/v0.17.0).
+This guide uses [Turbo Graphics v0.18.0](https://github.com/cliffom/turbo-graphics/releases/tag/v0.18.0).
 Start with the [first drawing](../README.md#first-drawing) or
 [upgrade an existing project](../README.md#upgrade-an-existing-project).
-You can also run the [18 examples](#graphics-examples) from the repository
-root. Press **Esc** in the drawing to close it.
+You can also run the [19 examples](#graphics-examples) from the repository
+root. Press **Esc** to close a drawing. In Confirm Quit, also press **Y**.
 
 ## Draw on a canvas
 
@@ -519,7 +519,45 @@ with `MouseLeft`, `MouseMiddle` or `MouseRight`.
 
 Switching to the terminal pauses animation. Returning resumes without
 catching up. Held controls report a release on return. Release and press
-again to use them. **Esc** closes the focused graphics window.
+again to use them. By default, **Esc** closes the focused graphics window.
+
+## Confirm before quitting
+
+Run [Confirm Quit](../examples/confirm/main.go) with `go run ./examples/confirm`.
+Press **Esc** or click the close button. The ball stops while you decide.
+Press **N** to resume, then try closing again and press **Y** to quit.
+
+In v0.18.0 or later, set `HandleClose: true` in the `graphics.WindowOptions`
+you pass to `AnimateWithOptions` or `AnimateFixed`. Keep the decision in
+your program. For example, declare `confirm := false` before the update
+function and start the function with these lines.
+
+```go
+if in.CloseRequested() {
+    confirm = true
+    return true
+}
+if confirm {
+    if in.KeyPressed(graphics.KeyN) {
+        confirm = false
+    }
+    return !in.KeyPressed(graphics.KeyY)
+}
+```
+
+Draw the question whenever `confirm` is true. Returning `true` keeps the
+window open, even if you ignore the request. Returning `false` exits.
+`Show` and `ShowWithOptions` always close normally.
+
+**Esc**, the desktop close button and system quit commands all request a
+close. On macOS, try **⌘Q** or **⌘W**. The shortcut consumes **W** until
+you release it. Plain **W** still works. Holding **Esc** sends one request.
+Release and press again for another.
+
+Requests wait for the next focused update, even across a focus change.
+Multiple requests before that update count as one. With fixed animation,
+only the first tick in a batch sees the request. At one tick per second
+the prompt can take up to a second to appear.
 
 ## Pixel sprites
 
@@ -858,7 +896,8 @@ if err := screen.AnimateFixed(60, update, draw, options); err != nil {
 - **Update** game state, input and sounds once per tick. Both callbacks
   are required. Choose 1 through 240 ticks per second. Other rates return
   an error. Return `false` from `update` to skip the rest of the batch and
-  close immediately. **Esc** and the close button also work between ticks.
+  close immediately. By default **Esc** and the close button also work between
+  ticks. [HandleClose](#confirm-before-quitting) waits for an update.
 - **Draw** the initial picture before starting. The first focused frame
   starts the clock. At 60 ticks per second a steady 30 Hz display runs
   two updates per frame and draws once. At 120 Hz, every other frame
@@ -875,7 +914,7 @@ if err := screen.AnimateFixed(60, update, draw, options); err != nil {
   can go unseen.
 - **Handle interruptions** in the game. A slow frame catches up at most
   250 ms of simulation (15 ticks at 60 Hz). After a longer gap or a
-  return to focus, the clock discards the backlog and pending actions.
+  return to focus, the clock discards the backlog and pending gameplay actions.
   One immediate update reports `in.Interrupted()`. Previously held
   controls report a release. Release buttons and recenter sticks before
   using them again. The requested rate cannot guarantee evenly spaced
@@ -1079,6 +1118,8 @@ moves the ball the same distance at 30, 60 and 120 display frames per second.
   Use a negative coordinate for outside. Keep `Connected` true on every
   frame with a gamepad, including the initial neutral sample. Supply
   trigger pressures separately from digital buttons.
+- Supply `graphicstest.Sample{CloseRequested: true}` for one frame to test
+  a close request without a window.
 - `Frame` runs callbacks before returning. If `update` returns false,
   `Frame` skips the remaining updates and draw and returns false. Later
   frames return false until you reset.
@@ -1177,3 +1218,4 @@ Restore 44 when you finish.
 | [`quilt`](../examples/quilt/main.go) | [Patchwork Quilt](#patterned-fills) | Widen the yellow tips or turn the stripes vertical. |
 | [`skyline`](../examples/skyline/main.go) | [Skyline](#pen-drawing) | Raise the first roof or widen the gaps. |
 | [`dashboard`](../examples/dashboard/main.go) | [Split-Screen Dashboard](#viewports) | Lower one peak or move the other panel. |
+| [`confirm`](../examples/confirm/main.go) | [Confirm Quit](#confirm-before-quitting) | Press Esc, cancel with N, then try again with Y. |

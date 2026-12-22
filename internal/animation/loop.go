@@ -11,10 +11,11 @@ import (
 // The zero value handles a static display. Set Update for display-paced
 // animation or use NewFixed for fixed-rate animation.
 type Loop struct {
-	Update  func(Input) bool
-	fixed   fixedAnimation
-	input   inputState
-	stopped bool
+	Update      func(Input) bool
+	HandleClose bool
+	fixed       fixedAnimation
+	input       inputState
+	stopped     bool
 }
 
 // Fixed reports whether the caller should supply timestamps.
@@ -27,36 +28,43 @@ func (l *Loop) Connected() bool { return l.input.pad.connected }
 func (l *Loop) Paused() bool { return l.input.paused }
 
 // Frame applies one display sample in canvas coordinates. It returns
-// false on Escape or callback termination and remains stopped.
+// false on unhandled Escape or callback termination and remains stopped.
 func (l *Loop) Frame(now time.Time, focused bool, raw Sample, size image.Point) bool {
 	// Native resizing can force extra updates before the backend exits.
 	if l.stopped {
 		return false
+	}
+	if l.HandleClose && raw.CloseRequested {
+		l.input.pendingClose = true
 	}
 	if !focused {
 		l.input.paused = true
 		return true
 	}
 
+	// Check before a long frame resets held controls. On focus return
+	// the filter blocks every held key until it is released.
+	if !l.input.paused {
+		if l.HandleClose {
+			l.input.consumeCloseKeys(&raw)
+		} else if raw.Down&^(l.input.blocked&^raw.Pressed)&KeyBit(Escape) != 0 {
+			l.stopped = true
+			return false
+		}
+	}
+
 	var steps int
 	if l.Fixed() {
 		var interrupted bool
 		steps, interrupted = l.fixed.steps(now, l.input.paused)
-		// Treat a long stall like a focus change for held controls, but
-		// allow Escape to close a continuously focused window immediately.
-		if interrupted && !l.input.paused {
-			blocked := l.input.blocked &^ raw.Pressed
-			if (raw.Down&^blocked)&KeyBit(Escape) != 0 {
-				l.stopped = true
-				return false
-			}
+		if interrupted {
 			l.input.paused = true
 		}
 	}
 	in := l.input.filter(raw, size)
+	in.closeRequested = l.input.pendingClose
+	l.input.pendingClose = false
 	switch {
-	case in.KeyDown(Escape):
-		l.stopped = true
 	case l.Fixed():
 		l.stopped = !l.fixed.advance(steps, in, l.Update)
 	case l.Update != nil:

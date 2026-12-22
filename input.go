@@ -152,6 +152,11 @@ func wrapUpdate(update func(Input) bool) func(animation.Input) bool {
 	return func(in animation.Input) bool { return update(Input(in)) }
 }
 
+// CloseRequested reports a close request when [WindowOptions.HandleClose]
+// is enabled. Requests coalesce until the next update. With [Canvas.AnimateFixed]
+// only the first tick in a batch sees the request.
+func (in Input) CloseRequested() bool { return in.snapshot().CloseRequested() }
+
 // Interrupted reports a return to focus or, with [Canvas.AnimateFixed],
 // a gap longer than 250 ms. It lasts one callback. The program decides
 // whether to pause play.

@@ -79,7 +79,11 @@ cyan graph down 12 pixels.
 go run ./examples/dashboard
 ```
 
-See all [18 examples](docs/USER_GUIDE.md#graphics-examples).
+Try [Confirm Quit](examples/confirm/main.go) with `go run ./examples/confirm`.
+Press **Esc** and then **N** to keep playing. Close the window again
+and press **Y** to quit.
+
+See all [19 examples](docs/USER_GUIDE.md#graphics-examples).
 
 ## First drawing
 
@@ -88,7 +92,7 @@ With Go 1.27.5 or later, create a project and install Turbo Graphics.
 ```sh
 mkdir first-drawing && cd first-drawing
 go mod init drawing
-go get github.com/cliffom/turbo-graphics@v0.17.0
+go get github.com/cliffom/turbo-graphics@v0.18.0
 ```
 
 Save this as `main.go`. The package name is `graphics`.
@@ -142,6 +146,13 @@ Existing Turbo Go projects can keep their imports and vendored dependencies.
 To use the standalone release, follow the upgrade steps below.
 
 ## Upgrade an existing project
+
+[Turbo Graphics v0.18.0](https://github.com/cliffom/turbo-graphics/releases/tag/v0.18.0)
+lets animations [confirm before quitting](docs/USER_GUIDE.md#confirm-before-quitting).
+Set `HandleClose: true` in `graphics.WindowOptions` and check
+`in.CloseRequested()` in your update. By default, closing still exits
+immediately. If you construct `graphics.WindowOptions` or
+`graphicstest.Sample` by position, switch to named fields before upgrading.
 
 [Turbo Graphics v0.17.0](https://github.com/cliffom/turbo-graphics/releases/tag/v0.17.0)
 adds [viewports](docs/USER_GUIDE.md#viewports). Use `Canvas.View` to draw
@@ -202,7 +213,7 @@ keep the previous window pacing.
 Run these commands from your project directory.
 
 ```sh
-go get github.com/cliffom/turbo-graphics@v0.17.0
+go get github.com/cliffom/turbo-graphics@v0.18.0
 go mod tidy
 ```
 

@@ -293,3 +293,40 @@ func TestFixedCopy(t *testing.T) {
 		t.Fatal("driver copy lost input or stop state", ticks)
 	}
 }
+
+func TestCloseRequested(t *testing.T) {
+	var ticks []graphics.Input
+	draws := 0
+	d := fixed(t, canvas(t), func(in graphics.Input) bool {
+		ticks = append(ticks, in)
+		return !in.KeyPressed(graphics.KeyY)
+	}, func() { draws++ })
+	var start time.Time
+	frame := func(ms int, s graphicstest.Sample) bool {
+		return d.Frame(start.Add(time.Duration(ms)*time.Millisecond), s)
+	}
+	closeEvent := graphicstest.Sample{CloseRequested: true}
+	d.Reset(start)
+	frame(5, closeEvent)
+	frame(8, closeEvent)
+	frame(50, graphicstest.Sample{})
+	if len(ticks) != 3 || !ticks[0].CloseRequested() || ticks[1].CloseRequested() || ticks[2].CloseRequested() || draws != 1 {
+		t.Fatalf("buffered request: %d draws, ticks %+v", draws, ticks)
+	}
+	frame(55, graphicstest.Sample{Unfocused: true, CloseRequested: true})
+	frame(60, graphicstest.Sample{Unfocused: true})
+	frame(90, graphicstest.Sample{})
+	if len(ticks) != 4 || !ticks[3].Interrupted() || !ticks[3].CloseRequested() {
+		t.Fatal("lost background request")
+	}
+	frame(95, closeEvent)
+	d.Reset(start)
+	frame(17, graphicstest.Sample{})
+	if len(ticks) != 5 || ticks[4].CloseRequested() {
+		t.Fatal("reset retained close request")
+	}
+	frame(20, closeEvent)
+	if frame(100, graphicstest.Sample{Keys: []graphics.Key{graphics.KeyY}}) || len(ticks) != 6 || !ticks[5].CloseRequested() || draws != 3 {
+		t.Fatal("confirmation should skip remaining updates and draw")
+	}
+}
