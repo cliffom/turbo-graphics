@@ -163,6 +163,11 @@ func TestAnimationUploads(t *testing.T) {
 
 // Exercise every public writer through a copy made before the first draw.
 func TestCanvasWrites(t *testing.T) {
+	face, err := NewBitmapFace(1, 2, 0, map[rune][]byte{'X': {0, 1}, 'Z': {0, 0}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	style := TextStyle{Face: face, Scale: 3}
 	s, err := NewSprite([]string{" *"}, map[rune]Color{'*': Black})
 	if err != nil {
 		t.Fatal(err)
@@ -315,6 +320,8 @@ func TestCanvasWrites(t *testing.T) {
 		{"text", func(c *Canvas) { c.Text(-2, 0, "Go", White) }, true},
 		{"legacy space", func(c *Canvas) { c.Text(0, 0, " ", White) }, true},
 		{"styled same color", func(c *Canvas) { c.TextWithStyle(0, 0, "!", TextStyle{}, Black) }, true},
+		{"styled blank glyph", func(c *Canvas) { c.TextWithStyle(13, 10, "Z", style, White) }, false},
+		{"styled last pixel", func(c *Canvas) { c.TextWithStyle(13, 10, "X", style, Black) }, true},
 		{"styled spaces", func(c *Canvas) { c.TextWithStyle(0, 0, "  ", TextStyle{}, White) }, false},
 		{"styled gap", func(c *Canvas) { c.TextWithStyle(-5, 0, "A ", TextStyle{Face: Arcade5x7()}, White) }, false},
 		{"styled empty", func(c *Canvas) { c.TextWithStyle(0, 0, "", TextStyle{}, White) }, false},

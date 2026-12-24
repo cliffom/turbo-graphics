@@ -1,8 +1,10 @@
 package graphics
 
 import (
+	"encoding/binary"
 	"image"
 	"math"
+	"math/bits"
 	"unicode/utf8"
 
 	"golang.org/x/image/font/basicfont"
@@ -189,6 +191,50 @@ func textStep(start, step, limit int) int {
 }
 
 func (c *Canvas) drawGlyph(p, size image.Point, rows string, width, scale int, ink Color) {
+	if len(rows) == 0 {
+		return
+	}
+	if scale > 3 || p.X < 0 || p.Y < 0 || width*scale > size.X-p.X || len(rows)*scale > size.Y-p.Y {
+		c.drawClippedGlyph(p, size, rows, width, scale, ink)
+		return
+	}
+
+	// The whole cell fits. Pack opaque RGBA once and use the backing
+	// stride, which can be wider than the local view.
+	pix := c.pixels
+	start := pix.PixOffset(p.X, p.Y)
+	word := bits.ReverseBytes32(uint32(ink)<<8 | 0xff)
+	pair := uint64(word)<<32 | uint64(word)
+	var painted byte
+	for i := 0; i < len(rows); i++ {
+		mask := rows[i]
+		painted |= mask
+		// Bit zero is the rightmost column. Clear one lit bit per step.
+		for ; mask != 0; mask &= mask - 1 {
+			col := width - 1 - bits.TrailingZeros8(mask)
+			at := start + col*scale*pixelBytes
+			switch scale {
+			case 1:
+				binary.LittleEndian.PutUint32(pix.Pix[at:], word)
+			case 2:
+				binary.LittleEndian.PutUint64(pix.Pix[at:], pair)
+				binary.LittleEndian.PutUint64(pix.Pix[at+pix.Stride:], pair)
+			case 3:
+				for range 3 {
+					binary.LittleEndian.PutUint64(pix.Pix[at:], pair)
+					binary.LittleEndian.PutUint32(pix.Pix[at+2*pixelBytes:], word)
+					at += pix.Stride
+				}
+			}
+		}
+		start += pix.Stride * scale
+	}
+	if painted != 0 {
+		c.state.dirty = true
+	}
+}
+
+func (c *Canvas) drawClippedGlyph(p, size image.Point, rows string, width, scale int, ink Color) {
 	top := p.Y
 	for row := 0; row < len(rows) && top < size.Y; row++ {
 		bottom := textStep(top, scale, size.Y)

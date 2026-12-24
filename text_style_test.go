@@ -168,12 +168,14 @@ func TestTextWithStyleLimits(t *testing.T) {
 }
 
 func TestTextWithStyleAllocations(t *testing.T) {
-	c := canvas(t, 80, 80)
+	c := canvas(t, 208, 208)
 	for _, face := range []graphics.BitmapFace{{}, graphics.Arcade5x7(), bitmap(t, 5, 7, 1, gotrisRows)} {
 		for _, dir := range []graphics.TextDirection{graphics.TextHorizontal, graphics.TextVertical} {
-			style := graphics.TextStyle{Face: face, Direction: dir}
-			if n := testing.AllocsPerRun(100, func() { c.TextWithStyle(0, 0, "AB 界", style, ivory) }); n != 0 {
-				t.Fatal(style, n)
+			for _, scale := range []int{0, 1, 2, 3, 4} {
+				style := graphics.TextStyle{Face: face, Direction: dir, Scale: scale}
+				if n := testing.AllocsPerRun(100, func() { c.TextWithStyle(0, 0, "AB 界", style, ivory) }); n != 0 {
+					t.Fatal(style, n)
+				}
 			}
 		}
 	}

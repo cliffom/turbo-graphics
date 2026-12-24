@@ -62,6 +62,37 @@ func TestTextWithStyleViews(t *testing.T) {
 	}
 }
 
+func TestTextWithStyleCellEdges(t *testing.T) {
+	rows := []byte{0x81, 0, 0xc2, 0xff}
+	face := bitmap(t, 8, len(rows), 0, map[rune][]byte{'X': rows, 'Z': make([]byte, len(rows))})
+	ink := graphics.RGB(17, 93, 201)
+	for scale := 1; scale <= 4; scale++ {
+		style := graphics.TextStyle{Face: face, Scale: scale}
+		w, h := 8*scale, len(rows)*scale
+		// Exact fit ends at the last byte of the backing slice.
+		got, want := canvas(t, w, h), canvas(t, w, h)
+		got.ClearTransparent()
+		want.ClearTransparent()
+		got.TextWithStyle(0, 0, "X", style, ink)
+		paintRows(want, 0, 0, 8, scale, rows, ink)
+		samePixels(t, got, want)
+
+		// Compare the entire parent, including the border outside the view.
+		r := image.Rect(3, 2, 3+w, 2+h)
+		for _, p := range []image.Point{{}, {-1, 0}, {1, 0}, {0, -1}, {0, 1}} {
+			root, control := canvas(t, w+6, h+4), canvas(t, w+6, h+4)
+			root.Clear(graphics.Red)
+			control.Clear(graphics.Red)
+			panel := panelAt(t, root, r, true)
+			panel.TextWithStyle(0, 0, "Z", style, ink)
+			samePixels(t, root, control)
+			panel.TextWithStyle(p.X, p.Y, "X", style, ink)
+			paintRows(view(t, control, r), p.X, p.Y, 8, scale, rows, ink)
+			samePixels(t, root, control)
+		}
+	}
+}
+
 func BenchmarkTypography(b *testing.B) {
 	for _, tc := range []struct {
 		name string
