@@ -1,52 +1,104 @@
 # Standalone examples
 
-[Guide](USER_GUIDE.md) · [Examples](EXAMPLES.md)
-
-After [setup](../README.md#first-drawing), you can also replace your project’s `main.go` with any one source below. Run `go run .` in that project. Press **Esc** to exit (then **Y** in Confirm Quit). Restore the original file after each experiment.
+[Guide](USER_GUIDE.md) · [Task reference](REFERENCE.md) · [Capture instructions](CONTRIBUTING.md#gallery-captures)
 
 ## Graphics examples
 
-Run `go run ./examples/circles` from the repository root. Substitute any
-directory below for `circles`. Each program has its own `main.go` and
-uses the example name below as its window title.
+Pick a picture and open its source. Each of these 22 programs fits in one
+`main.go`. The headings match the window titles.
 
-Try these examples from the repository root.
+- **Run a release** from any directory with the versioned command in an entry.
+- **Edit a copy** after [setup](../README.md#first-drawing). Replace your project's
+  `main.go` with one source file and run `go run .` there.
+- **In a checkout**, use each short command from the repository root.
 
-```sh
-go run ./examples/house
-go run ./examples/pie
-go run ./examples/scoreboard
-go run ./examples/roadmap
-go run ./examples/quilt
-go run ./examples/skyline
-```
+Press **Esc** or close the window to exit (confirm with **Y** in Confirm Quit).
+For each experiment, save the original file, change the indicated value,
+run again and restore your saved copy before moving on.
 
-In [Draw a House](DRAWING.md#paths-and-polygons), move the second
+## Gallery
+
+Start with [pictures](#first-pictures), try [styles](#styles-and-labels),
+add [interaction](#motion-and-input) or explore [games](#sprites-and-games).
+
+## First pictures
+
+### Hello Graphics
+
+![Ten concentric yellow rings on black](assets/circles.png)
+
+[Source](../examples/circles/main.go) · [Lesson](GETTING_STARTED.md#loops-and-functions) · `go run ./examples/circles`
+
+Release · `go run github.com/cliffom/turbo-graphics/examples/circles@v0.21.0`
+
+Draw a ring at each radius. Replace `Yellow` with `LightCyan` to recolor all ten.
+
+### Color Palette
+
+![Sixteen labeled VGA swatches in four rows](assets/palette.png)
+
+[Source](../examples/palette/main.go) · [Lesson](GETTING_STARTED.md#draw-on-a-canvas) · `go run ./examples/palette`
+
+Release · `go run github.com/cliffom/turbo-graphics/examples/palette@v0.21.0`
+
+Compare named colors. Increase `gap` from 8 to 12 for more black between swatches.
+
+### Random Lines
+
+![Random colored segments crossing a black canvas](assets/lines.png)
+
+[Source](../examples/lines/main.go) · [Lesson](STYLES.md#line-styles) · `go run ./examples/lines`
+
+Release · `go run github.com/cliffom/turbo-graphics/examples/lines@v0.21.0`
+
+Run twice to see different endpoints. Double `count` from 100 to 200 for a denser web. This is one random run.
+
+### Draw a House
+
+![House with a red triangular roof and rounded window](assets/house.png)
+
+[Source](../examples/house/main.go) · [Lesson](DRAWING.md#paths-and-polygons) · `go run ./examples/house`
+
+Release · `go run github.com/cliffom/turbo-graphics/examples/house@v0.21.0`
+
+Move the second
 roof point to (280, 90). Watch the outline follow the fill. Then change
-the [window radius](DRAWING.md#rounded-rectangles) to 40.
-In [Pie Chart](DRAWING.md#filled-slices), the yellow slice starts
+the [window radius](DRAWING.md#rounded-rectangles) to 40. The sides become semicircular.
+
+### Pie Chart
+
+![Circular and elliptical charts with yellow and red slices](assets/pie.png)
+
+[Source](../examples/pie/main.go) · [Lesson](DRAWING.md#filled-slices) · `go run ./examples/pie`
+
+Release · `go run github.com/cliffom/turbo-graphics/examples/pie@v0.21.0`
+
+The yellow slice starts
 at the right and ends at the top. Set `angle` to 60. The red slice grows
 as the yellow slice shrinks. Compare the white [arcs](DRAWING.md#arcs)
 on the circle and oval.
 
-In [Text Scoreboard](../examples/scoreboard/main.go), change "SCORES"
-to "TOP SCORES" and run again. Reduce the heading scale from 3 to 2.
-Does it stay centered? Replace "9" with "1000". Which edge of the
-score stays fixed?
+### Mandelbrot
 
-In [Road Map](../examples/roadmap/main.go), change
-`surface` from width 9 to 5. The edges move inward around the same
-white center. Restore 9, then change `center` from `LineDashed` to
-`LineDotted`. The yellow walking trail stays in place both times.
+![Dark Mandelbrot set surrounded by colored bands](assets/mandelbrot.png)
 
-In [Patchwork Quilt](../examples/quilt/main.go), change
-just the first row of `diamond` from `0b00011000` to `0b00111100`.
-Run again. The yellow tips widen at (26,32) and (34,40). The white
-frame and the other patches stay put. Restore that row and switch
-`stripes` from `FillHorizontal` to `FillVertical`. In the second patch,
-(105,32) turns teal and (104,33) turns cyan. What happens to the diamonds?
+[Source](../examples/mandelbrot/main.go) · [Lesson](GETTING_STARTED.md#draw-on-a-canvas) · `go run ./examples/mandelbrot`
 
-In [Skyline](../examples/skyline/main.go), try two
+Release · `go run github.com/cliffom/turbo-graphics/examples/mandelbrot@v0.21.0`
+
+Color each pixel by its escape time. Raise `limit` from 100 to 200 to reveal more detail along the boundary.
+
+## Styles and labels
+
+### Skyline
+
+![White building outlines separated by gaps](assets/skyline.png)
+
+[Source](../examples/skyline/main.go) · [Lesson](DRAWING.md#pen-drawing) · `go run ./examples/skyline`
+
+Release · `go run github.com/cliffom/turbo-graphics/examples/skyline@v0.21.0`
+
+Try two
 [pen drawing](DRAWING.md#pen-drawing) edits. Change the first height from 48 to 72.
 Only the first roof rises, from (40,96) at its midpoint to (40,72).
 The old midpoint turns back to sky. Restore 48, then change `gap` from
@@ -54,27 +106,124 @@ The old midpoint turns back to sky. Restore 48, then change `gap` from
 instead of 68 and the last ends at x = 296. Look for sky between the
 white walls. Restore 12 when you finish.
 
-In [Split-Screen Dashboard](../examples/dashboard/main.go), one function
-draws both graphs using [viewports](IMAGES.md#viewports).
+### Road Map
 
-```sh
-go run ./examples/dashboard
-```
+![Gray road with a dashed center and a yellow dotted trail](assets/roadmap.png)
 
-Both traces extend past the plots. Look for the untouched gap and
-divider. Change `leftPeak` from 24 to 48 and run again. The yellow peak
-drops from (68,68) to (68,92). Restore 24, then change `rightTop` from
-44 to 56. The entire right panel moves down 12 pixels, taking the cyan
-line at (188,116) to (188,128). The labels and left panel stay fixed.
-Restore 44 when you finish.
+[Source](../examples/roadmap/main.go) · [Lesson](STYLES.md#line-styles) · `go run ./examples/roadmap`
+
+Release · `go run github.com/cliffom/turbo-graphics/examples/roadmap@v0.21.0`
+
+Change `surface` from width 9 to 5. The edges move inward around the same
+white center. Restore 9, then change `center` from `LineDashed` to
+`LineDotted`. The yellow walking trail stays in place both times.
+
+### Patchwork Quilt
+
+![Framed patches with diamonds and stripes](assets/quilt.png)
+
+[Source](../examples/quilt/main.go) · [Lesson](STYLES.md#patterned-fills) · `go run ./examples/quilt`
+
+Release · `go run github.com/cliffom/turbo-graphics/examples/quilt@v0.21.0`
+
+Change just the first row of `diamond` from `0b00011000` to `0b00111100`.
+Run again. The yellow tips widen at (26,32) and (34,40). The white
+frame and the other patches stay put. Restore that row and switch
+`stripes` from `FillHorizontal` to `FillVertical`. In the second patch,
+(105,32) turns teal and (104,33) turns cyan. What happens to the diamonds? The diamonds stay put.
+
+### Technical Drawing
+
+![White mechanical plate with two circular holes and dashed axes](assets/technical.png)
+
+[Source](../examples/technical/main.go) · [Lesson](STYLES.md#custom-strokes) · `go run ./examples/technical`
+
+Release · `go run github.com/cliffom/turbo-graphics/examples/technical@v0.21.0`
+
+Two pens and a yellow line use the same [custom mask](STYLES.md#custom-strokes).
+The pens split each vertical line after 19 steps. Each remembers its
+own place. Look for ink at (88,75), a gap at (88,76) and ink at (88,80).
+
+1. Change only `outline` from width 2 to 4. The white frame grows
+   through (160,42) and (160,43). Pixels (160,39) and (160,44) stay
+   navy. Both holes gain two rings on the inside. Restore width 2.
+2. Change only `center` from `0b11110000` to `0b11000000`. The marks at
+   (50,90), (88,58) and (232,58) disappear. The marks at (48,90),
+   (88,56) and (232,56) stay. The white rims still cross over the axes.
+   Restore `0b11110000`.
+
+### Text Scoreboard
+
+![Centered SCORES heading over three right-aligned numbers](assets/scoreboard.png)
+
+[Source](../examples/scoreboard/main.go) · [Lesson](TEXT.md#scale-and-align-text) · `go run ./examples/scoreboard`
+
+Release · `go run github.com/cliffom/turbo-graphics/examples/scoreboard@v0.21.0`
+
+Change "SCORES"
+to "TOP SCORES" and run again. Reduce the heading scale from 3 to 2.
+Does it stay centered? Replace "9" with "1000". Which edge of the
+score stays fixed? The title stays centered and the right edge stays fixed.
+
+### Arcade Title Screen
+
+![Yellow ARCADE title, upright PLAY column and tiny paddle game](assets/arcade.png)
+
+[Source](../examples/arcade/main.go) · [Lesson](TEXT.md#anchor-a-label) · `go run ./examples/arcade`
+
+Release · `go run github.com/cliffom/turbo-graphics/examples/arcade@v0.21.0`
+
+Look for the short guides beside the [anchors](TEXT.md#anchor-a-label).
+The ranges below exclude the upper edge.
+
+1. Change `titleFace` from `graphics.Arcade5x7()` to `graphics.BitmapFace{}`.
+   The 3× title stays centered at (160,12) along its top. Its cells change
+   from [108,213) × [12,33) to [97,223) × [12,51). Restore the arcade face.
+2. Change `score` from `"9"` to `"1000"`. The 2× digits grow left from
+   [290,300) to [254,300), staying within rows [76,90). Restore `"9"`.
+
+The upright PLAY column stays centered at (32,110) in [27,37) × [79,141).
+The playfield and guides stay fixed through both changes.
+
+## Motion and input
+
+### Bouncing Ball
+
+![Yellow ball to the right of center](assets/bounce.png)
+
+[Source](../examples/bounce/main.go) · [Lesson](ANIMATION.md#animate-a-drawing) · `go run ./examples/bounce`
+
+Release · `go run github.com/cliffom/turbo-graphics/examples/bounce@v0.21.0`
+
+Reverse velocity at a wall. Change the first value in `dx, dy` from 3 to 6 to reach the side sooner.
+
+### Starfield
+
+![Scattered stars against dark blue](assets/starfield.png)
+
+[Source](../examples/starfield/main.go) · [Lesson](ANIMATION.md#animate-a-drawing) · `go run ./examples/starfield`
+
+Release · `go run github.com/cliffom/turbo-graphics/examples/starfield@v0.21.0`
+
+Project moving stars onto a plane. Double `speed` from 0.007 to 0.014 to fly faster. Positions vary each run.
+
+### Paint
+
+![Yellow and cyan strokes meeting at a peak](assets/paint.png)
+
+[Source](../examples/paint/main.go) · [Lesson](ANIMATION.md#keyboard-and-mouse) · `go run ./examples/paint`
+
+Release · `go run github.com/cliffom/turbo-graphics/examples/paint@v0.21.0`
+
+Hold arrows or drag with the left button. Space changes ink and C clears. Raise `radius` from 2 to 5 for wider brush dots. Then try [Dashboard](#split-screen-dashboard).
 
 ### Coloring Book
 
-Run [Coloring Book](../examples/coloring/main.go) from any directory.
+![Yellow and blue patches separated by a red stripe](assets/coloring.png)
 
-```sh
-go run github.com/cliffom/turbo-graphics/examples/coloring@v0.21.0
-```
+[Source](../examples/coloring/main.go) · [Lesson](STYLES.md#region-fills) · `go run ./examples/coloring`
+
+Release · `go run github.com/cliffom/turbo-graphics/examples/coloring@v0.21.0`
 
 Each fresh left click paints once. **B** switches the
 [region rule](STYLES.md#region-fills), **P** switches between solid and a diagonal
@@ -88,10 +237,6 @@ Look for yellow at (64,48), (128,48) and (192,48). The gaps at (65,48),
 (128,49) and (192,49) stay blue, red and blue. Try **R**, then **B** to
 keep the pattern on the left.
 
-To try the edits, change [main.go](../examples/coloring/main.go) and run
-`go run ./examples/coloring` from the repository root. Start each edit
-from the defaults.
-
 1. Set `openBorder` to `true`. Press **B** and click the same spot. Yellow
    escapes through (64,8) to (0,0). The remaining white and the legend
    stay intact. Restore `false`.
@@ -99,75 +244,74 @@ from the defaults.
    **B** and **P** and click again. Now (65,48) turns yellow and (66,48)
    stays blue. The frame stays white. Restore `0x80`.
 
-### Technical Drawing
+### Split-Screen Dashboard
 
-Run [Technical Drawing](../examples/technical/main.go) from any directory.
+![Yellow and cyan traces in separate graph panels](assets/dashboard.png)
 
-```sh
-go run github.com/cliffom/turbo-graphics/examples/technical@v0.21.0
-```
+[Source](../examples/dashboard/main.go) · [Lesson](IMAGES.md#viewports) · `go run ./examples/dashboard`
 
-Two pens and a yellow line use the same [custom mask](STYLES.md#custom-strokes).
-The pens split each vertical line after 19 steps. Each remembers its
-own place. Look for ink at (88,75), a gap at (88,76) and ink at (88,80).
+Release · `go run github.com/cliffom/turbo-graphics/examples/dashboard@v0.21.0`
 
-To try the edits, copy [main.go](../examples/technical/main.go) into a
-new module with Turbo Graphics v0.21.0 and run `go run .` after each edit.
-Alternatively, edit the example in the repository and run
-`go run ./examples/technical` from the repository root.
+One function
+draws both graphs using [viewports](IMAGES.md#viewports).
 
-1. Change only `outline` from width 2 to 4. The white frame grows
-   through (160,42) and (160,43). Pixels (160,39) and (160,44) stay
-   navy. Both holes gain two rings on the inside. Restore width 2.
-2. Change only `center` from `0b11110000` to `0b11000000`. The marks at
-   (50,90), (88,58) and (232,58) disappear. The marks at (48,90),
-   (88,56) and (232,56) stay. The white rims still cross over the axes.
-   Restore `0b11110000`.
+Both traces extend past the plots. Look for the untouched gap and
+divider. Change `leftPeak` from 24 to 48 and run again. The yellow peak
+drops from (68,68) to (68,92). Restore 24, then change `rightTop` from
+44 to 56. The entire right panel moves down 12 pixels, taking the cyan
+line at (188,116) to (188,128). The labels and left panel stay fixed.
+Restore 44 when you finish.
 
-### Arcade Title Screen
+### Confirm Quit
 
-From any directory run
-`go run github.com/cliffom/turbo-graphics/examples/arcade@v0.21.0`.
-To edit, run a copy in your module with `go run .` or run
-[Arcade Title Screen](../examples/arcade/main.go)
-with `go run ./examples/arcade` from the repository root after each edit.
-Look for the short guides beside the [anchors](TEXT.md#anchor-a-label).
-The ranges below exclude the upper edge.
+![Quit prompt above a paused cyan ball](assets/confirm.png)
 
-1. Change `titleFace` from `graphics.Arcade5x7()` to `graphics.BitmapFace{}`.
-   The 3× title stays centered at (160,12) along its top. Its cells change
-   from [108,213) × [12,33) to [97,223) × [12,51). Restore the arcade face.
-2. Change `score` from `"9"` to `"1000"`. The 2× digits grow left from
-   [290,300) to [254,300), staying within rows [76,90). Restore `"9"`.
+[Source](../examples/confirm/main.go) · [Lesson](ANIMATION.md#confirm-before-quitting) · `go run ./examples/confirm`
 
-The upright PLAY column stays centered at (32,110) in [27,37) × [79,141).
-The playfield and guides stay fixed through both changes.
+Release · `go run github.com/cliffom/turbo-graphics/examples/confirm@v0.21.0`
 
-### Gallery
+Press Esc then N to resume. Click the close button then Y to quit. Either request accepts either answer. Change `LightCyan` to `Yellow` to recolor the ball in both states.
 
-| Source | Example | What to try |
-| --- | --- | --- |
-| [`circles`](../examples/circles/main.go) | Hello Graphics | Draw ten rings. Swap `Yellow` for `LightCyan`. |
-| [`palette`](../examples/palette/main.go) | Color Palette | Compare the 16 VGA colors. Change `gap` between swatches. |
-| [`lines`](../examples/lines/main.go) | Random Lines | Run twice to see a new pattern. Double `count`. |
-| [`mandelbrot`](../examples/mandelbrot/main.go) | Mandelbrot | Increase `limit` to see more detail along the fractal boundary. |
-| [`bounce`](../examples/bounce/main.go) | Bouncing Ball | Increase `dx` to move faster between the side walls. |
-| [`starfield`](../examples/starfield/main.go) | Starfield | Increase `speed` to fly faster through the stars. |
-| [`paint`](../examples/paint/main.go) | Paint | Drag with the left button or hold arrows. Space changes color and C clears. Increase `radius` for a wider brush. |
-| [`bricks`](../examples/bricks/main.go) | Brick Breaker | Move with ←/→. Space serves or restarts after a miss or win. Increase `paddleWidth` to make catches easier. |
-| [`sprites`](../examples/sprites/main.go) | Pixel Sprites | Change a palette color. Add a space to the beginning of every row and compare the shift at 1×, 2×, 4× and 8×. |
-| [`drawsprites`](../examples/drawsprites/main.go) | Drawing Sprites | Change the outline color before the first snapshot. Then change the fill color and compare the two rows. |
-| [`layers`](../examples/layers/main.go) | [Drawing Layers](IMAGES.md#drawing-layers) | Change `LightRed` to `LightBlue` after the snapshot. Which flowers change when you run the program? |
-| [`house`](../examples/house/main.go) | Draw a House | Move the peak and round the window corners. |
-| [`pie`](../examples/pie/main.go) | Pie Chart | Change the shared angle and compare the yellow slices. |
-| [`scoreboard`](../examples/scoreboard/main.go) | [Text Scoreboard](TEXT.md#scale-and-align-text) | Change the heading and grow the first score to four digits. |
-| [`roadmap`](../examples/roadmap/main.go) | [Road Map](STYLES.md#line-styles) | Narrow the road and try dots down the center. |
-| [`quilt`](../examples/quilt/main.go) | [Patchwork Quilt](STYLES.md#patterned-fills) | Widen the yellow tips or turn the stripes vertical. |
-| [`skyline`](../examples/skyline/main.go) | [Skyline](DRAWING.md#pen-drawing) | Raise the first roof or widen the gaps. |
-| [`dashboard`](../examples/dashboard/main.go) | [Split-Screen Dashboard](IMAGES.md#viewports) | Lower one peak or move the other panel. |
-| [`confirm`](../examples/confirm/main.go) | [Confirm Quit](ANIMATION.md#confirm-before-quitting) | Press Esc, cancel with N, then try again with Y. |
-| [`coloring`](../examples/coloring/main.go) | [Coloring Book](#coloring-book) | Click to fill. Switch rules with B and patterns with P. Reset with R. |
-| [`technical`](../examples/technical/main.go) | [Technical Drawing](#technical-drawing) | Widen the rims or shorten all three centerline marks. |
-| [`arcade`](../examples/arcade/main.go) | [Arcade Title Screen](#arcade-title-screen) | Switch the lettering or add digits. |
+## Sprites and games
 
-Next → [Choose a lesson](USER_GUIDE.md) · [Guide](USER_GUIDE.md)
+### Pixel Sprites
+
+![Two rows of green and magenta creatures at four scales](assets/sprites.png)
+
+[Source](../examples/sprites/main.go) · [Lesson](IMAGES.md#pixel-sprites) · `go run ./examples/sprites`
+
+Release · `go run github.com/cliffom/turbo-graphics/examples/sprites@v0.21.0`
+
+Change `LightGreen` to `Yellow` to recolor only the first row. Restore it and prefix every art row with one space. Ink moves right by 1, 2, 4 and 8 pixels.
+
+### Drawing Sprites
+
+![Hollow tiles above solid blue tiles on a checkerboard](assets/drawsprites.png)
+
+[Source](../examples/drawsprites/main.go) · [Lesson](IMAGES.md#drawing-sprites) · `go run ./examples/drawsprites`
+
+Release · `go run github.com/cliffom/turbo-graphics/examples/drawsprites@v0.21.0`
+
+Change the black outline to yellow before the first snapshot. Both rows change. Restore black and replace `LightBlue` with `LightGreen` in the fill. Only the lower row changes.
+
+### Drawing Layers
+
+![A bee above a garden with one yellow flower and three white flowers](assets/layers.png)
+
+[Source](../examples/layers/main.go) · [Lesson](IMAGES.md#drawing-layers) · `go run ./examples/layers`
+
+Release · `go run github.com/cliffom/turbo-graphics/examples/layers@v0.21.0`
+
+Replace `LightRed` with `LightBlue` after the snapshot. The three canvas flowers start blue and change every 90 frames. The frozen flower stays yellow.
+
+### Brick Breaker
+
+![Five bands of bricks above a ball waiting on the paddle](assets/bricks.png)
+
+[Source](../examples/bricks/main.go) · [Lesson](GAMES.md#fixed-rate-animation) · `go run ./examples/bricks`
+
+Release · `go run github.com/cliffom/turbo-graphics/examples/bricks@v0.21.0`
+
+Move with ←/→. Space serves or restarts after a miss or win. Increase `paddleWidth` from 100 to 140 to make catches easier without changing the tick rate.
+
+[Back to the guide](USER_GUIDE.md)

@@ -71,7 +71,7 @@ counts, and a square centered just outside can reach the drawing.
   least two entries.
 
 Open [Road Map](../examples/roadmap/main.go) and try the
-[two gallery edits](EXAMPLES.md#graphics-examples). The yellow walking trail has
+[two gallery edits](EXAMPLES.md#road-map). The yellow walking trail has
 its own endpoints and style, so neither road edit changes it.
 
 ## Custom strokes
@@ -249,7 +249,7 @@ screen.Rectangle(16, 24, 79, 87, graphics.White)
 The tile repeats every eight pixels across and down. Eight zero bytes
 leave the picture untouched. Eight `0xff` bytes fill it solid. Presets
 ignore `Rows`. An unknown pattern draws nothing. Editing your style
-changes later calls only. Try the [two quilt edits](EXAMPLES.md#graphics-examples)
+changes later calls only. Try the [two quilt edits](EXAMPLES.md#patchwork-quilt)
 in [Patchwork Quilt](../examples/quilt/main.go).
 
 Use the same coordinates as the ordinary fill and insert the style just

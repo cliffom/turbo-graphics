@@ -123,4 +123,4 @@ Multiple requests before that update count as one. With fixed animation,
 only the first tick in a batch sees the request. At one tick per second
 the prompt can take up to a second to appear.
 
-Next → [Try Paint](EXAMPLES.md#gallery), then [draw two Dashboard panels](IMAGES.md#viewports) · [Guide](USER_GUIDE.md)
+Next → [Try Paint](EXAMPLES.md#paint), then [draw two Dashboard panels](IMAGES.md#viewports) · [Guide](USER_GUIDE.md)

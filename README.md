@@ -104,6 +104,10 @@ Browse the [task reference](docs/REFERENCE.md), [user guide](docs/USER_GUIDE.md)
 or [Go documentation](https://pkg.go.dev/github.com/cliffom/turbo-graphics).
 In your module run `go doc -all github.com/cliffom/turbo-graphics` for the API.
 
+| [![Draw a House](docs/assets/house.png)](docs/EXAMPLES.md#draw-a-house) | [![Patchwork Quilt](docs/assets/quilt.png)](docs/EXAMPLES.md#patchwork-quilt) | [![Technical Drawing](docs/assets/technical.png)](docs/EXAMPLES.md#technical-drawing) |
+| --- | --- | --- |
+| [![Arcade Title Screen](docs/assets/arcade.png)](docs/EXAMPLES.md#arcade-title-screen) | [![Split-Screen Dashboard](docs/assets/dashboard.png)](docs/EXAMPLES.md#split-screen-dashboard) | [![Brick Breaker](docs/assets/bricks.png)](docs/EXAMPLES.md#brick-breaker) |
+
 ## Moving from Turbo Go
 
 [Keep your existing project or switch import paths](docs/UPGRADING.md#moving-from-turbo-go).

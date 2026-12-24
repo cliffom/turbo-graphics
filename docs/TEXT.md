@@ -62,7 +62,7 @@ Only the part inside the canvas appears. Keep the label small enough
 to fit the sign because the sign itself does not clip the text.
 
 Open [Text Scoreboard](../examples/scoreboard/main.go) to see the
-same arithmetic with changing numbers. Try the [gallery edits](EXAMPLES.md#graphics-examples).
+same arithmetic with changing numbers. Try the [gallery edits](EXAMPLES.md#text-scoreboard).
 
 ## Anchor a label
 
@@ -164,4 +164,4 @@ if width > 0 {
 From the repository root run the [checked examples](../example_test.go) with
 `go test -run 'ExampleNewBitmapFace|Example.*Text.*Style' .`.
 
-Next → [Try the scoreboard](EXAMPLES.md#graphics-examples) · [Guide](USER_GUIDE.md)
+Next → [Try the scoreboard](EXAMPLES.md#text-scoreboard) · [Guide](USER_GUIDE.md)

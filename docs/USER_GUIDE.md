@@ -12,14 +12,14 @@ Pick the shortest path to your project. You can skip the other lessons.
 ## Make interactive programs
 
 [Picture](../README.md#first-drawing) → [motion](../README.md#first-animation) →
-[keyboard and mouse](ANIMATION.md) → [Paint](EXAMPLES.md#gallery) →
-[Dashboard](EXAMPLES.md#graphics-examples).
+[keyboard and mouse](ANIMATION.md) → [Paint](EXAMPLES.md#paint) →
+[Dashboard](EXAMPLES.md#split-screen-dashboard).
 
 ## Build small games
 
 [Motion](../README.md#first-animation) → [sprites](IMAGES.md) →
 [layers](IMAGES.md#drawing-layers) → [fixed updates and input](GAMES.md) →
-[Brick Breaker](EXAMPLES.md#gallery).
+[Brick Breaker](EXAMPLES.md#brick-breaker).
 
 Browse the [task reference](REFERENCE.md), [22 examples](EXAMPLES.md), [upgrade notes](UPGRADING.md)
 or [contribution guide](CONTRIBUTING.md).

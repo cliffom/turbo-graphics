@@ -273,3 +273,29 @@ the two builds as above.
 ```sh
 go test -run '^$' -bench '^BenchmarkDrawCanvas$/(13x8|13x1|52x8)/' -benchmem .
 ```
+
+## Gallery captures
+
+From the checkout root run `out=$(mktemp -d) && sh scripts/capture-gallery.sh "$out"`
+or pass an empty output directory of your choice. Inspect the resulting PNGs
+before copying selected files into `docs/assets`. The script substitutes
+display calls in temporary copies, runs the original drawing code and
+encodes `ReadPixels` with Go's PNG encoder at canvas resolution. Keep
+the native aspect ratio. Compare decoded RGBA pixels on a second run.
+Random Lines and Starfield are representative runs with fresh randomness.
+
+Static captures use the picture at Show. Animated captures use
+`graphicstest` with a neutral starting sample and one tick per sample
+at 60 Hz. Count callbacks from one. Unless listed, leave controls up.
+
+| Canvas | Scene |
+| --- | --- |
+| 640×480 | Hello Graphics, Color Palette, Random Lines, Draw a House, Mandelbrot |
+| 640×360 | Pie Chart |
+| 320×180 | Skyline, Road Map, Patchwork Quilt, Technical Drawing, Text Scoreboard, Arcade Title Screen, Split-Screen Dashboard |
+| 640×320 | Pixel Sprites, Drawing Sprites |
+| 640×480 | Bouncing Ball 41, Starfield 60, Brick Breaker before serve (initial draw) |
+| 640×480 | Paint 161, holding Right with Up for 80 ticks then Down for 81, Space on tick 81 |
+| 640×320 | Drawing Layers 221 (white petals) |
+| 320×180 | Coloring Book 1, left click at (97,88) |
+| 320×120 | Confirm Quit 73, close request on final tick |

@@ -93,7 +93,7 @@ while (2,3) stays yellow and the roof stays white. `SetInk` changes
 future strokes on that pen alone. Clearing the canvas leaves both pens
 ready to continue. Draw from one goroutine. A zero-value `graphics.Pen`
 stays at (0,0) and draws nothing, as does a pen from a nil or uninitialized
-canvas. Try the [two Skyline edits](EXAMPLES.md#graphics-examples).
+canvas. Try the [two Skyline edits](EXAMPLES.md#skyline).
 
 ## Arcs
 
