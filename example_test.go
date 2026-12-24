@@ -286,3 +286,38 @@ func ExamplePen_SetStyle() {
 	// (1,1)(3,1)(4,1)(4,6)
 	// (1,1)(3,1)(4,1)(4,3)(4,4)
 }
+
+func ExampleNewBitmapFace() {
+	face, err := graphics.NewBitmapFace(3, 3, 1, map[rune][]byte{
+		'L': {0b100, 0b100, 0b111},
+	})
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(graphics.TextSizeWithStyle("L L", graphics.TextStyle{Face: face}))
+	// Output:
+	// (11,3)
+}
+
+func ExampleTextSizeWithStyle() {
+	style := graphics.TextStyle{Face: graphics.Arcade5x7(), Scale: 2, Align: graphics.TextRight}
+	size := graphics.TextSizeWithStyle("1000", style)
+	fmt.Println(size, 300-size.X)
+	style.Direction = graphics.TextVertical
+	fmt.Println(graphics.TextSizeWithStyle("PLAY", style))
+	// Output:
+	// (46,14) 254
+	// (10,62)
+}
+
+func ExampleCanvas_TextWithStyle() {
+	screen, err := graphics.New(320, 180)
+	if err != nil {
+		panic(err)
+	}
+	style := graphics.TextStyle{Face: graphics.Arcade5x7(), Scale: 2, Align: graphics.TextRight}
+	screen.TextWithStyle(300, 76, "1000", style, graphics.Yellow)
+	fmt.Println(screen.GetPixel(299, 78) == graphics.Yellow, screen.GetPixel(300, 78) == graphics.Black)
+	// Output:
+	// true true
+}

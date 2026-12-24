@@ -110,7 +110,12 @@ Change the outline width from 2 to 4. The frame grows inward through
 at (50,90), (88,58) and (232,58) disappear. Restore the first mask when
 you finish.
 
-See all [21 examples](docs/USER_GUIDE.md#graphics-examples).
+In this checkout, try [Arcade Title Screen](examples/arcade/main.go)
+with `go run ./examples/arcade`. [Change the title face](docs/USER_GUIDE.md#arcade-title-screen),
+restore it, then grow the score from 9 to 1000. Watch the center and
+right guides. Learn to [anchor a label](docs/USER_GUIDE.md#anchor-a-label).
+
+See all [22 examples](docs/USER_GUIDE.md#graphics-examples).
 
 ## First drawing
 
@@ -275,6 +280,8 @@ requires no code changes.
 See the [contribution guide](docs/CONTRIBUTING.md) for checks, benchmarks
 and native window tests.
 
-Turbo Graphics uses the [MIT License](LICENSE). The bitmap face comes from
+Turbo Graphics uses the [MIT License](LICENSE). The default bitmap face comes from
 [Go's basicfont.Face7x13](https://pkg.go.dev/golang.org/x/image/font/basicfont),
 derived from the public domain X11 misc-fixed font.
+The checkout also includes Arcade5x7, original printable ASCII lettering
+designed by Codex for Turbo Graphics under the same MIT license.

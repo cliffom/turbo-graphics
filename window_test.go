@@ -274,6 +274,19 @@ func checkWindow() error {
 		},
 		func() { c.DrawSprite(20, 0, alias.Sprite(), 1) },
 		func() { alias.DrawCanvas(0, 1, art, 3) },
+		func() {
+			want := bytes.Clone(c.pixels.Pix)
+			for y := 2; y < 5; y++ {
+				for x := 3; x < 5; x++ {
+					copy(want[c.pixels.PixOffset(x, y):], []byte{85, 255, 85, 255})
+				}
+			}
+			local.TextWithStyle(-6, -4, "!", TextStyle{Scale: 2, Direction: TextVertical}, LightGreen)
+			if !bytes.Equal(c.pixels.Pix, want) {
+				probe.err = errors.New("nested text differs from expected root")
+			}
+		},
+		func() {},
 		func() { probe.frame = nil }, // Recreate a clean texture.
 		func() {
 			c.Clear(Blue)

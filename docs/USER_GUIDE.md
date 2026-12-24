@@ -15,7 +15,7 @@ patterns or use generic constraints. See the [upgrade guide](../README.md#upgrad
 for older imports, local replacements and vendoring.
 
 You can run [Technical Drawing](#technical-drawing) from any directory
-or try all [21 examples](#graphics-examples) from the repository root.
+or try all [22 examples](#graphics-examples) from the repository root.
 Press **Esc** to close a drawing. In Confirm Quit, also press **Y**.
 
 ## Draw on a canvas
@@ -321,6 +321,106 @@ to fit the sign because the sign itself does not clip the text.
 
 Open [Text Scoreboard](../examples/scoreboard/main.go) to see the
 same arithmetic with changing numbers. Try the [gallery edits](#graphics-examples).
+
+### Anchor a label
+
+**Checkout only.** These examples use the repository version of Turbo
+Graphics. The published v0.20.0 instructions above still apply to the
+earlier lessons. Try each snippet inside `main` in a copy of
+[Arcade Title Screen](../examples/arcade/main.go) in the checkout.
+Replace the title and score declarations and the call to `drawScreen`,
+keeping the canvas creation, error checks and window options.
+
+To line up scores, give the drawing method the edge you want to keep.
+
+```go
+style := graphics.TextStyle{Face: graphics.Arcade5x7(), Scale: 2, Align: graphics.TextRight}
+screen.TextWithStyle(300, 76, "1000", style, graphics.Yellow)
+```
+
+`graphics.TextSizeWithStyle("1000", style)` gives 46×14. Four five-pixel
+cells and three one-pixel gaps take 23 pixels before doubling. The first
+cell starts at x = 254. The exclusive right edge is 300, so the last
+possible ink is at 299. A letter can leave some of its cell blank.
+
+Choose one anchor on each axis. Both apply to the whole measured rectangle
+after scaling, including leading and trailing spaces.
+
+| Horizontal | Vertical | What to subtract from the anchor |
+| --- | --- | --- |
+| `TextLeft` | `TextTop` | Nothing |
+| `TextCenter` | `TextMiddle` | Half the width or height, rounded down |
+| `TextRight` | `TextBottom` | The full width or height |
+
+For example, a 17-pixel line centered at 80 starts at 72. To stack upright
+letters from top to bottom, center the column on both axes.
+
+```go
+side := graphics.TextStyle{
+    Face: graphics.Arcade5x7(), Scale: 2, Direction: graphics.TextVertical,
+    Align: graphics.TextCenter, VAlign: graphics.TextMiddle,
+}
+screen.TextWithStyle(32, 110, "PLAY", side, graphics.LightCyan)
+```
+
+The gap now runs down the column. The zero style uses `TextHorizontal`,
+left and top alignment, and the original 7×13 face. Its seventh column
+belongs to every cell, even the last, with no extra spacing. Styled scale
+zero means 1×. The earlier `TextSize` and `TextScaled` still require
+positive scales. Empty text, negative scale, an unknown alignment or
+direction, or a dimension overflowing `int` gives zero size and no drawing.
+A canvas or view clips after placement. Blank pixels keep their color
+and transparency.
+
+### Make a bitmap face
+
+**Checkout only.** Design a small L. Read each byte from bit 2 on the
+left to bit 0 on the right, one row at a time from the top.
+
+```go
+face, err := graphics.NewBitmapFace(3, 3, 1, map[rune][]byte{
+    'L': {0b100, 0b100, 0b111},
+})
+if err != nil {
+    log.Fatal(err)
+}
+style := graphics.TextStyle{Face: face, Scale: 4}
+screen.TextWithStyle(10, 10, "L L", style, graphics.Yellow)
+screen.TextWithStyle(10, 30, "LL", style, graphics.LightCyan)
+```
+
+Build once and reuse the face with any ink. The constructor copies the
+map entries and rows. Supply at least one printable ASCII key from
+`!` through `~`. Width is 1–8, height 1–`MaxDimension`, spacing
+0–`MaxDimension`. Each glyph needs exactly one byte per row, with all
+bits above the width clear. A space always advances without painting.
+Each missing character uses your `?` or a blank cell if you omit it.
+Tabs, newlines and each malformed byte also take one such cell.
+
+Both supplied faces cover printable ASCII. The default uses Go's
+basicfont.Face7x13, derived from public domain X11 misc-fixed, with its
+replacement glyph. Arcade5x7 uses `?` for replacements. Codex drew the
+5×7 lettering for Turbo Graphics under the project's [MIT license](../LICENSE).
+
+### Fit a score
+
+**Checkout only.** Let your program choose how small the digits can get.
+Measure at 1× before dividing. A 50-pixel field allows 3× for "9" and
+2× for "1000". Even a narrower field keeps at least 1×, so use a
+[view](#viewports) if you need to clip to the field.
+
+```go
+score := "1000"
+style := graphics.TextStyle{Face: graphics.Arcade5x7(), Align: graphics.TextCenter}
+width := graphics.TextSizeWithStyle(score, style).X
+if width > 0 {
+    style.Scale = min(3, max(1, 50/width))
+    screen.TextWithStyle(80, 8, score, style, graphics.Yellow)
+}
+```
+
+Run the [checked examples](../example_test.go) with
+`go test -run 'ExampleNewBitmapFace|Example.*Text.*Style' .`.
 
 ### Paths and polygons
 
@@ -1444,6 +1544,22 @@ Alternatively, edit the example in the repository and run
    (88,56) and (232,56) stay. The white rims still cross over the axes.
    Restore `0b11110000`.
 
+### Arcade Title Screen
+
+**Checkout only.** Run [Arcade Title Screen](../examples/arcade/main.go)
+with `go run ./examples/arcade` from the repository root after each edit.
+Look for the short guides beside the [anchors](#anchor-a-label).
+The ranges below exclude the upper edge.
+
+1. Change `titleFace` from `graphics.Arcade5x7()` to `graphics.BitmapFace{}`.
+   The 3× title stays centered at (160,12) along its top. Its cells change
+   from [108,213) × [12,33) to [97,223) × [12,51). Restore the arcade face.
+2. Change `score` from `"9"` to `"1000"`. The 2× digits grow left from
+   [290,300) to [254,300), staying within rows [76,90). Restore `"9"`.
+
+The upright PLAY column stays centered at (32,110) in [27,37) × [79,141).
+The playfield and guides stay fixed through both changes.
+
 ### Gallery
 
 | Source | Example | What to try |
@@ -1469,3 +1585,4 @@ Alternatively, edit the example in the repository and run
 | [`confirm`](../examples/confirm/main.go) | [Confirm Quit](#confirm-before-quitting) | Press Esc, cancel with N, then try again with Y. |
 | [`coloring`](../examples/coloring/main.go) | [Coloring Book](#coloring-book) | Click to fill. Switch rules with B and patterns with P. Reset with R. |
 | [`technical`](../examples/technical/main.go) | [Technical Drawing](#technical-drawing) | Widen the rims or shorten all three centerline marks. |
+| [`arcade`](../examples/arcade/main.go) | [Arcade Title Screen](#arcade-title-screen) | In this checkout, switch the lettering or add digits. |
