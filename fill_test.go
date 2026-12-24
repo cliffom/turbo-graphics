@@ -82,3 +82,33 @@ func TestClearOpacity(t *testing.T) {
 	alias.FillRectangle(0, 5, 8, math.MaxInt, White) // Clipping must preserve the pending clear.
 	check(Black.rgba())
 }
+
+func TestSolidSpan(t *testing.T) {
+	const width = 269
+	for _, padding := range []int{0, 3} {
+		root := artCanvas(t, width+2*padding, 5)
+		outer, err := root.View(image.Rect(padding, 1, padding+width, 5))
+		if err != nil {
+			t.Fatal(err)
+		}
+		panel, err := outer.View(image.Rect(0, 1, width, 4))
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, left := range []int{-4, 0, 1, width} {
+			for length := 1; length <= width+5; length++ {
+				right := left + length - 1
+				area := image.Rect(left, 2, right+1, 3).Intersect(panel.pixels.Rect).Add(image.Pt(padding, 2))
+				root.ClearTransparent()
+				for _, ends := range [][2]int{{left, right}, {right, left}} {
+					root.state.dirty = false
+					panel.solidSpan(ends[0], ends[1], 2, LightRed)
+					if root.state.dirty != !area.Empty() {
+						t.Fatalf("span %v dirty = %t", ends, root.state.dirty)
+					}
+					checkFill(t, root, area, LightRed.rgba(), color.RGBA{})
+				}
+			}
+		}
+	}
+}

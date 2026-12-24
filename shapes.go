@@ -1,6 +1,10 @@
 package graphics
 
-import "math"
+import (
+	"encoding/binary"
+	"math"
+	"math/bits"
+)
 
 // MaxCoordinate bounds the absolute value of line endpoints, ellipse
 // centers and radii. Larger values are ignored to keep arithmetic bounded.
@@ -152,7 +156,7 @@ func (c *Canvas) ellipse(x, y, rx, ry int, tile fillTile, ink Color, fill bool) 
 	for row := max(0, y-ry); row <= min(size.Y-1, y+ry); row++ {
 		dx := extent(row-y, ry, rx)
 		if fill && tile == solidTile {
-			c.FillRectangle(x-dx, row, x+dx, row, ink)
+			c.solidSpan(x-dx, x+dx, row, ink)
 		} else if fill {
 			c.fillBox(x-dx, row, x+dx, row, tile, ink)
 		} else {
@@ -175,4 +179,41 @@ func (c *Canvas) ellipse(x, y, rx, ry int, tile fillTile, ink Color, fill bool) 
 func extent(offset, radius, otherRadius int) int {
 	t := float64(offset) / float64(radius)
 	return int(math.Round(float64(otherRadius) * math.Sqrt(1-t*t)))
+}
+
+// solidSpan paints a short inclusive run on an already clipped row.
+// Quadrants can traverse the row in either direction.
+func (c *Canvas) solidSpan(x0, x1, y int, ink Color) {
+	// Keep prefix doubling for long runs. BenchmarkSolidSpans covers
+	// both sides of this crossover. Coordinates come from bounded radii.
+	const maxSpanPixels = 256
+	if max(x0, x1)-min(x0, x1) >= maxSpanPixels {
+		c.FillRectangle(x0, y, x1, y, ink)
+		return
+	}
+	p := c.pixels
+	left, right := max(0, min(x0, x1)), min(p.Rect.Max.X-1, max(x0, x1))
+	if left > right {
+		return
+	}
+	c.state.dirty = true
+	start := p.PixOffset(left, y)
+	row := p.Pix[start : start+(right-left+1)*pixelBytes]
+	word := bits.ReverseBytes32(uint32(ink)<<8 | 0xff)
+	pair := uint64(word)<<32 | uint64(word)
+	// Write eight pixels at a time, then pairs and a possible odd pixel.
+	for len(row) >= 32 {
+		binary.LittleEndian.PutUint64(row, pair)
+		binary.LittleEndian.PutUint64(row[8:], pair)
+		binary.LittleEndian.PutUint64(row[16:], pair)
+		binary.LittleEndian.PutUint64(row[24:], pair)
+		row = row[32:]
+	}
+	for len(row) >= 8 {
+		binary.LittleEndian.PutUint64(row, pair)
+		row = row[8:]
+	}
+	if len(row) != 0 {
+		binary.LittleEndian.PutUint32(row, word)
+	}
 }
