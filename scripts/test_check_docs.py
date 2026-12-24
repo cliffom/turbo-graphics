@@ -31,8 +31,9 @@ class DocumentationTests(unittest.TestCase):
         self.addCleanup(os.chdir, Path.cwd())
         os.chdir(self.root)
         page, target = Path(page.name), Path(target.name)
-        for link in ["missing.md", "next.md#renamed", "#hidden", "missing.png"]:
-            page.write_text(body + f"![broken]({link})")
+        for link in ["Next.md", "missing.md", "next.md#renamed", "#hidden", "missing.png"]:
+            prefix = "!" if link.endswith(".png") else ""
+            page.write_text(body + f"{prefix}[broken]({link})")
             with self.assertRaisesRegex(ValueError, "missing"):
                 docs.navigation([page, target])
         page.write_text(body)
@@ -49,6 +50,21 @@ class DocumentationTests(unittest.TestCase):
             with self.subTest(change=old), self.assertRaises(ValueError):
                 docs.gallery({**self.pages, docs.GALLERY:
                               self.pages[docs.GALLERY].replace(old, new)}, docs.STABLE)
+
+    def test_hidden_entries(self):
+        gallery = self.pages[docs.GALLERY]
+        lesson = "[Lesson](ANIMATION.md#keyboard-and-mouse)"
+        hidden = gallery.replace("### Random Lines", "```md\n### Random Lines").replace(
+            "### Draw a House", "```\n### Draw a House")
+        for broken in (hidden, gallery.replace(lesson, f"`{lesson}`")):
+            with self.subTest(), self.assertRaises(ValueError):
+                docs.gallery({**self.pages, docs.GALLERY: broken}, docs.STABLE)
+
+    def test_swapped_preview(self):
+        readme = self.pages[docs.README].replace(
+            "EXAMPLES.md#brick-breaker", "EXAMPLES.md#draw-a-house")
+        with self.assertRaisesRegex(ValueError, "bricks"):
+            docs.gallery({**self.pages, docs.README: readme}, docs.STABLE)
 
     def test_png(self):
         path = self.root / "broken.png"

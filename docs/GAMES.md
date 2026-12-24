@@ -256,4 +256,4 @@ display pacing, resizing, focus delivery and closing. Check hardware
 mapping and input latency with real devices. A sample cannot describe a
 release and re-press that both happened between two samples.
 
-Next → [Play Brick Breaker](EXAMPLES.md#gallery) · [Guide](USER_GUIDE.md)
+Next → [Play Brick Breaker](EXAMPLES.md#brick-breaker) · [Guide](USER_GUIDE.md)

@@ -36,12 +36,23 @@ def require(ok, where, reason):
         raise ValueError(f"{where}: {reason}")
 
 
-def parse(path):
+def slug(title):
+    return re.sub(r"[^\w -]", "", title.lower()).replace(" ", "-")
+
+
+def parse(path, text=None, keep_runs=False):
     """Return visible lines, heading IDs and Go blocks by section."""
+    if text is None:
+        text = path.read_text()
     lines, headings, blocks = [], set(), {}
     section = ""
     fence = None
-    for number, line in enumerate(path.read_text().splitlines(), 1):
+    def inline(match):
+        if keep_runs and re.fullmatch(r"`go run [\w./@-]+`", match[0]):
+            return match[0]
+        return "code"
+
+    for number, line in enumerate(text.splitlines(), 1):
         if fence:
             if re.fullmatch(r" {0,3}" + fence[0] + "{%d,}" % len(fence) + r"\s*", line):
                 if language == "go":
@@ -56,10 +67,10 @@ def parse(path):
             start, body = number, []
             continue
         # Ignore links in inline code, retaining code labels in headings.
-        lines.append((number, re.sub(r"`[^`]*`", "code", line)))
+        lines.append((number, re.sub(r"(`+).*?\1", inline, line)))
         if re.match(r"^#{1,6} ", line):
             title = re.sub(r"\[([^]]+)\]\([^)]+\)", r"\1", line.lstrip("# ").strip())
-            base = re.sub(r"[^\w -]", "", title.lower()).replace(" ", "-")
+            base = slug(title)
             section, i = base, 0
             while section in headings:
                 i += 1
@@ -83,7 +94,10 @@ def navigation(paths):
                     continue
                 target = Path(os.path.normpath(p.parent / unquote(url.path))) if url.path else p
                 require(link and not target.is_absolute() and '..' not in target.parts
-                        and target.exists(), where, f"missing local path {link}")
+                        and target.exists()
+                        and all(part.name in os.listdir(part.parent)
+                                for part in (target, *target.parents) if part.name),
+                        where, f"missing local path or wrong case {link}")
                 if url.fragment:
                     require(target in pages and unquote(url.fragment) in pages[target][1],
                             where, f"missing anchor {link}")
@@ -118,14 +132,15 @@ def gallery(pages, version):
     for folder in Path("examples").iterdir():
         if folder.is_dir():
             require(folder.name in sources, folder, "missing main.go")
+    visible = {}
     for p in (README, GUIDE, GALLERY):
-        counts = re.findall(r"\b(\d+) (?:programs|examples)\b", pages[p])
+        lines, _, _ = parse(p, pages[p], keep_runs=True)
+        visible[p] = "\n".join(line for _, line in lines)
+        counts = re.findall(r"\b(\d+) (?:programs|examples)\b", visible[p])
         require(counts and set(counts) == {str(len(sources))}, p, "wrong example count")
-    for name in ("house", "quilt", "technical", "arcade", "dashboard", "bricks"):
-        require(f"](docs/assets/{name}.png)](docs/EXAMPLES.md#" in pages[README],
-                README, f"missing linked preview {name}")
+    previews = {"house", "quilt", "technical", "arcade", "dashboard", "bricks"}
     seen = set()
-    entries = re.split(r"^### ", pages[GALLERY], flags=re.M)[1:]
+    entries = re.split(r"^### ", visible[GALLERY], flags=re.M)[1:]
     for entry in entries:
         title, _, body = entry.partition("\n")
         where = f"{GALLERY} / {title}"
@@ -139,6 +154,10 @@ def gallery(pages, version):
         if not actual and "Title: title" in source:
             actual = re.search(r'\btitle\s*=\s*"([^"]+)"', source)
         require(actual and title == actual[1], where, "wrong window title")
+        if name in previews:
+            expected = f"[![{title}](docs/assets/{name}.png)](docs/EXAMPLES.md#{slug(title)})"
+            require(expected in visible[README], README, f"wrong preview target for {name}")
+            previews.remove(name)
         images = re.findall(r"!\[([^]]*)\]\(([^)]+)\)", body)
         require(len(images) == 1 and images[0][0].strip() and images[0][1] == f"assets/{name}.png",
                 where, "wrong gallery image")
@@ -149,6 +168,7 @@ def gallery(pages, version):
         require(re.findall(r"`go run ([^`]+)`", body) ==
                 [f"./examples/{name}", f"{MODULE}/examples/{name}@{version}"],
                 where, "wrong run commands")
+    require(not previews, README, f"missing previews {previews}")
     require(seen == sources.keys(), GALLERY, f"missing entries {sources.keys() - seen}")
 
 

@@ -7,7 +7,7 @@ Run `go run .` in your project after each edit. Press **Esc** to close a normal 
 
 ## Pixel sprites
 
-Choose **Pixel Sprites** in the [graphics examples](EXAMPLES.md#graphics-examples)
+Choose [Pixel Sprites](EXAMPLES.md#pixel-sprites)
 to see one creature in two colors over a checkerboard. The program builds
 one sprite per palette with `graphics.MustNewSprite` and draws each at
 1×, 2×, 4× and 8×.
@@ -76,7 +76,7 @@ also errors. Row and column numbers start at one.
 
 ## Drawing sprites
 
-Choose **Drawing Sprites** in the [graphics examples](EXAMPLES.md#graphics-examples).
+Choose [Drawing Sprites](EXAMPLES.md#drawing-sprites).
 The checkerboard shows through the hollow tiles in the top row.
 The bottom row uses a second snapshot with the centers filled.
 
@@ -258,7 +258,7 @@ if err != nil {
 
 ## Drawing layers
 
-Choose **Drawing Layers** in the [graphics examples](EXAMPLES.md#graphics-examples).
+Choose [Drawing Layers](EXAMPLES.md#drawing-layers).
 
 Watch the bee cross the garden. The yellow flower on the left is a
 snapshot. The other three flowers come from one small canvas, drawn at
