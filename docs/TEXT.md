@@ -1,6 +1,6 @@
 # Labels and lettering
 
-[Guide](USER_GUIDE.md) · [Examples](EXAMPLES.md)
+[Guide](USER_GUIDE.md) · [Examples](EXAMPLES.md) · [Task reference](REFERENCE.md)
 
 Use the [first drawing](../README.md#first-drawing) for the sign and a fresh copy of Arcade for the [anchor exercises](#anchor-a-label).
 Run `go run .` in your project after each edit. Press **Esc** to close a normal window.

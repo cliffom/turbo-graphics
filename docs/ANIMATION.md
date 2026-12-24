@@ -1,6 +1,6 @@
 # Animation and input
 
-[Guide](USER_GUIDE.md) · [Examples](EXAMPLES.md)
+[Guide](USER_GUIDE.md) · [Examples](EXAMPLES.md) · [Task reference](REFERENCE.md)
 
 Start with the static [first drawing](../README.md#first-drawing). You only need one callback.
 Run `go run .` in your project after each edit. Press **Esc** to close a normal window.

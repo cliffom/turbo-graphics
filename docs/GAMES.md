@@ -1,6 +1,6 @@
 # Small games
 
-[Guide](USER_GUIDE.md) · [Examples](EXAMPLES.md)
+[Guide](USER_GUIDE.md) · [Examples](EXAMPLES.md) · [Task reference](REFERENCE.md)
 
 Start after [moving a ball](ANIMATION.md). Keep rules like scoring and collision response in your Go code.
 Run `go run .` in your project after each edit. Press **Esc** to close a normal window.

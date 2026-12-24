@@ -1,6 +1,6 @@
 # Your first picture
 
-[Guide](USER_GUIDE.md) · [Examples](EXAMPLES.md)
+[Guide](USER_GUIDE.md) · [Examples](EXAMPLES.md) · [Task reference](REFERENCE.md)
 
 Start with the [yellow circle](../README.md#first-drawing).
 Run `go run .` in your project after each edit. Press **Esc** to close a normal window.

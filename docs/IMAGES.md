@@ -1,6 +1,6 @@
 # Sprites, views and layers
 
-[Guide](USER_GUIDE.md) · [Examples](EXAMPLES.md)
+[Guide](USER_GUIDE.md) · [Examples](EXAMPLES.md) · [Task reference](REFERENCE.md)
 
 Start with the [first drawing](../README.md#first-drawing). For each static experiment replace the circle and keep the display call unless directed otherwise.
 Run `go run .` in your project after each edit. Press **Esc** to close a normal window.

@@ -21,7 +21,7 @@ Pick the shortest path to your project. You can skip the other lessons.
 [layers](IMAGES.md#drawing-layers) → [fixed updates and input](GAMES.md) →
 [Brick Breaker](EXAMPLES.md#gallery).
 
-Browse the [22 examples](EXAMPLES.md), [upgrade notes](UPGRADING.md)
+Browse the [task reference](REFERENCE.md), [22 examples](EXAMPLES.md), [upgrade notes](UPGRADING.md)
 or [contribution guide](CONTRIBUTING.md).
 
 ## Lesson index

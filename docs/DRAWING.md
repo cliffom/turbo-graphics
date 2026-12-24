@@ -1,6 +1,6 @@
 # Drawing shapes and paths
 
-[Guide](USER_GUIDE.md) · [Examples](EXAMPLES.md)
+[Guide](USER_GUIDE.md) · [Examples](EXAMPLES.md) · [Task reference](REFERENCE.md)
 
 Start with the [first drawing](../README.md#first-drawing). Draw a pixel with `screen.Pixel(0, 0, graphics.Yellow)`. The top left lights up. Move it to (639,479) for the opposite corner.
 Run `go run .` in your project after each edit. Press **Esc** to close a normal window.

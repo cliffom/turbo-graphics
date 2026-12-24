@@ -1,6 +1,6 @@
 # Strokes and fills
 
-[Guide](USER_GUIDE.md) · [Examples](EXAMPLES.md)
+[Guide](USER_GUIDE.md) · [Examples](EXAMPLES.md) · [Task reference](REFERENCE.md)
 
 Try a road first or skip to [fills](#patterned-fills) with the [first drawing](../README.md#first-drawing).
 Run `go run .` in your project after each edit. Press **Esc** to close a normal window.

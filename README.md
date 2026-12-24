@@ -100,7 +100,7 @@ edit the source and run `go run ./examples/arcade` from the repository root.
 - **Make interactive programs** with [keyboard and mouse input](docs/ANIMATION.md).
 - **Build small games** with [motion](#first-animation), [sprites](docs/IMAGES.md#pixel-sprites) and [fixed updates](docs/GAMES.md#fixed-rate-animation).
 
-Browse the [user guide](docs/USER_GUIDE.md), [22 examples](docs/EXAMPLES.md#graphics-examples)
+Browse the [task reference](docs/REFERENCE.md), [user guide](docs/USER_GUIDE.md), [22 examples](docs/EXAMPLES.md#graphics-examples)
 or [Go documentation](https://pkg.go.dev/github.com/cliffom/turbo-graphics).
 In your module run `go doc -all github.com/cliffom/turbo-graphics` for the API.
 
