@@ -275,6 +275,8 @@ requires no code changes.
 See the [contribution guide](docs/CONTRIBUTING.md) for checks, benchmarks
 and native window tests.
 
-Turbo Graphics uses the [MIT License](LICENSE). The bitmap face comes from
+Turbo Graphics uses the [MIT License](LICENSE). The default bitmap face comes from
 [Go's basicfont.Face7x13](https://pkg.go.dev/golang.org/x/image/font/basicfont),
 derived from the public domain X11 misc-fixed font.
+The checkout also includes Arcade5x7, original printable ASCII lettering
+designed by Codex for Turbo Graphics under the same MIT license.
