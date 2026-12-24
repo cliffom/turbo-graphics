@@ -8,9 +8,12 @@ type Pen struct {
 	canvas *Canvas
 	point  image.Point
 	ink    Color
+	style  LineStyle
+	phase  uint64
 }
 
-// Pen returns an independent pen at (0,0) with the given opaque ink.
+// Pen returns an independent pen at (0,0) with the given opaque ink
+// and a solid one-pixel line.
 // A nil or uninitialized canvas returns an inert pen.
 func (c *Canvas) Pen(ink Color) *Pen {
 	if c.Size() == (image.Point{}) {
@@ -22,26 +25,34 @@ func (c *Canvas) Pen(ink Color) *Pen {
 // Position returns the current point, even when it lies outside the canvas.
 func (p *Pen) Position() image.Point { return p.point }
 
-// MoveTo moves to (x,y) without drawing. If either coordinate is outside
+// MoveTo moves to (x,y) and restarts the pattern without drawing.
+// If either coordinate is outside
 // ±MaxCoordinate, the pen stays where it was.
 func (p *Pen) MoveTo(x, y int) {
 	if p.canvas != nil && validPoint(x, y) {
 		p.point = image.Pt(x, y)
+		p.phase = 0
 	}
 }
 
-// LineTo draws a [Canvas.Line] to (x,y), including both endpoints, then
-// moves there even if the line was clipped. A repeated point draws one
-// pixel. A coordinate outside ±MaxCoordinate cancels the whole operation.
+// LineTo continues the pattern to (x,y), sampling both endpoints.
+// A repeated point samples without advancing. Hidden steps still count.
+// A coordinate outside ±MaxCoordinate cancels the whole operation.
 func (p *Pen) LineTo(x, y int) {
 	if p.canvas == nil || !validPoint(x, y) {
 		return
 	}
-	p.canvas.line(p.point.X, p.point.Y, x, y, p.ink)
-	p.point = image.Pt(x, y)
+	next := image.Pt(x, y)
+	if p.style == (LineStyle{}) {
+		p.canvas.line(p.point.X, p.point.Y, x, y, p.ink)
+	} else {
+		p.canvas.styledLine(p.point.X, p.point.Y, x, y, p.style, p.ink, p.phase)
+		p.phase = p.style.advance(p.phase, p.point, next)
+	}
+	p.point = next
 }
 
-// MoveBy moves without drawing by dx pixels right and dy pixels down.
+// MoveBy restarts the pattern and moves without drawing by dx pixels right and dy pixels down.
 // Negative steps go left or up. A destination outside ±MaxCoordinate
 // on either axis leaves the pen in place.
 func (p *Pen) MoveBy(dx, dy int) {
@@ -51,7 +62,7 @@ func (p *Pen) MoveBy(dx, dy int) {
 }
 
 // LineBy draws like [Pen.LineTo] using a step from the current point.
-// Positive steps go right and down. A step of (0,0) paints the current
+// Positive steps go right and down. A step of (0,0) samples the current
 // point. A destination outside ±MaxCoordinate cancels the stroke.
 func (p *Pen) LineBy(dx, dy int) {
 	if p.canStep(dx, dy) {
@@ -66,9 +77,18 @@ func (p *Pen) canStep(dx, dy int) bool {
 }
 
 // SetInk changes the opaque color of future strokes on this pen without
-// moving it or changing any pixels.
+// moving it or restarting its pattern. The next stroke can repaint a join.
 func (p *Pen) SetInk(ink Color) {
 	if p.canvas != nil {
 		p.ink = ink
+	}
+}
+
+// SetStyle copies style and restarts its pattern, even for the same style.
+// Invalid styles leave the pen unchanged. See [Canvas.LineWithStyle].
+func (p *Pen) SetStyle(style LineStyle) {
+	if p.canvas != nil && style.valid() {
+		p.style = style
+		p.phase = 0
 	}
 }

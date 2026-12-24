@@ -238,3 +238,51 @@ func ExampleCanvas_BoundaryFillWithStyle() {
 	// 2 WBBBRBBBW WBBBRBBBW
 	// 4 WYYYRBBBW WYYYYYYYW
 }
+
+func ExampleCustomLinePattern() {
+	screen, err := graphics.New(16, 1)
+	if err != nil {
+		panic(err)
+	}
+	style := graphics.LineStyle{Pattern: graphics.CustomLinePattern(0b10110000)}
+	screen.LineWithStyle(0, 0, 15, 0, style, graphics.Yellow)
+	for x := range 16 {
+		if screen.GetPixel(x, 0) == graphics.Yellow {
+			fmt.Print("#")
+		} else {
+			fmt.Print(".")
+		}
+	}
+	fmt.Println()
+	// Output:
+	// #.##....#.##....
+}
+
+func ExamplePen_SetStyle() {
+	screen, err := graphics.New(5, 7)
+	if err != nil {
+		panic(err)
+	}
+	pen := screen.Pen(graphics.Yellow)
+	pen.SetStyle(graphics.LineStyle{Pattern: graphics.CustomLinePattern(0xb0)})
+	for _, lift := range []bool{false, true} {
+		screen.Clear(graphics.Black)
+		pen.MoveTo(1, 1)
+		pen.LineTo(4, 1)
+		if lift {
+			pen.MoveBy(0, 0)
+		}
+		pen.LineTo(4, 6)
+		for y := range 7 {
+			for x := range 5 {
+				if screen.GetPixel(x, y) == graphics.Yellow {
+					fmt.Print(image.Pt(x, y))
+				}
+			}
+		}
+		fmt.Println()
+	}
+	// Output:
+	// (1,1)(3,1)(4,1)(4,6)
+	// (1,1)(3,1)(4,1)(4,3)(4,4)
+}

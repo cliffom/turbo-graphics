@@ -131,8 +131,18 @@ func TestAnimationUploads(t *testing.T) {
 		if c.GetPixel(3, 2) != Blue || c.GetPixel(6, 5) != Yellow || c.state.dirty {
 			t.Fatal("nested fill synchronization")
 		}
-		if callbacks != 19 {
-			t.Fatalf("got %d callbacks, want 19", callbacks)
+		update(func() {
+			copyChild.RectangleWithStyle(0, 0, 3, 3, LineStyle{Pattern: CustomLinePattern(0x80)}, White)
+			child.CircleWithStyle(2, 2, 1, LineStyle{Width: 2}, Red)
+		})
+		present(2, 9)
+		update(nil)
+		present(2, 9)
+		if c.GetPixel(3, 2) != White || c.GetPixel(5, 4) != Red || c.state.dirty {
+			t.Fatal("nested stroke synchronization")
+		}
+		if callbacks != 21 {
+			t.Fatalf("got %d callbacks, want 21", callbacks)
 		}
 		return nil
 	})
@@ -451,5 +461,61 @@ func TestRegionWrites(t *testing.T) {
 		if !root.state.dirty {
 			t.Fatal("same-ink plain write was lost")
 		}
+	}
+}
+
+func TestStrokeWrites(t *testing.T) {
+	for name, draw := range map[string]func(*Canvas, int, LineStyle){
+		"line": func(c *Canvas, x int, s LineStyle) { c.LineWithStyle(x, 0, x, 0, s, Black) },
+		"path": func(c *Canvas, x int, s LineStyle) { c.PolylineWithStyle([]image.Point{{x, 0}, {x, 0}}, s, Black) },
+		"pen":  func(c *Canvas, x int, s LineStyle) { p := c.Pen(Black); p.MoveTo(x, 0); p.SetStyle(s); p.LineBy(0, 0) },
+		"polygon": func(c *Canvas, x int, s LineStyle) {
+			c.PolygonWithStyle([]image.Point{{x, 0}, {x, 0}, {x, 0}}, s, Black)
+		},
+		"box":      func(c *Canvas, x int, s LineStyle) { c.RectangleWithStyle(x, 0, x, 0, s, Black) },
+		"rounded":  func(c *Canvas, x int, s LineStyle) { c.RoundRectangleWithStyle(x, 0, x, 0, 0, s, Black) },
+		"circle":   func(c *Canvas, x int, s LineStyle) { c.CircleWithStyle(x, 0, 0, s, Black) },
+		"ellipse":  func(c *Canvas, x int, s LineStyle) { c.EllipseWithStyle(x, 0, 0, 0, s, Black) },
+		"arc":      func(c *Canvas, x int, s LineStyle) { c.ArcWithStyle(x, 0, 0, 0, 90, s, Black) },
+		"oval arc": func(c *Canvas, x int, s LineStyle) { c.EllipticalArcWithStyle(x, 0, 0, 0, 0, 90, s, Black) },
+	} {
+		t.Run(name, func(t *testing.T) {
+			root := artCanvas(t, 27, 24)
+			child := mustChild(t, mustChild(t, root, image.Rect(1, 1, 26, 23)), image.Rect(2, 4, 19, 17))
+			for _, pending := range []bool{false, true} {
+				for _, tc := range []struct {
+					x     int
+					s     LineStyle
+					write bool
+				}{
+					{0, LineStyle{Pattern: CustomLinePattern(255)}, true},
+					{-10, LineStyle{Width: 3}, false},
+					{0, LineStyle{Pattern: CustomLinePattern(0)}, false},
+					{0, LineStyle{Pattern: CustomLinePattern(1)}, false},
+					{0, LineStyle{Pattern: 512}, name == "pen"}, // Invalid setter retains solid.
+				} {
+					root.state.dirty = pending
+					draw(child, tc.x, tc.s)
+					if root.state.dirty != (pending || tc.write) {
+						t.Fatalf("pending=%t case=%+v", pending, tc)
+					}
+				}
+				root.state.dirty = pending
+				p := child.Pen(White)
+				p.SetStyle(LineStyle{Pattern: CustomLinePattern(0x01)})
+				p.SetInk(Black)
+				p.MoveBy(0, 0)
+				p.LineTo(6, 0)
+				child.PolygonWithStyle([]image.Point{{0, 0}, {1, 0}, {math.MaxInt, 1}}, LineStyle{}, Black)
+				child.CircleWithStyle(0, 0, -1, LineStyle{}, Black)
+				if root.state.dirty != pending || p.Position() != image.Pt(6, 0) {
+					t.Fatal("gap or invalid geometry")
+				}
+				p.LineBy(1, 0)
+				if !root.state.dirty {
+					t.Fatal("lost phase")
+				}
+			}
+		})
 	}
 }

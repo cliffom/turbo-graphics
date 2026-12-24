@@ -3,8 +3,9 @@
 This guide uses [Turbo Graphics v0.19.0](https://github.com/cliffom/turbo-graphics/releases/tag/v0.19.0).
 Start with the [first drawing](../README.md#first-drawing) or
 [upgrade an existing project](../README.md#upgrade-an-existing-project).
-You can also run the [20 examples](#graphics-examples) from the repository
-root. Press **Esc** to close a drawing. In Confirm Quit, also press **Y**.
+You can also run the [21 examples](#graphics-examples) from the repository
+root. Sections marked checkout only require the current source.
+Press **Esc** to close a drawing. In Confirm Quit, also press **Y**.
 
 ## Draw on a canvas
 
@@ -368,8 +369,8 @@ Use a pen when you find the next point as you go.
   `pen.Position()` gives you a copy of its current point.
 - `MoveBy` and `LineBy` take steps from that point. Positive x goes right
   and positive y goes down, so `-height` takes you up to the roof.
-- Moves leave the picture alone. Lines include both endpoints. A line
-  back to the same point paints one pixel. See the
+- Moves leave the picture alone. By default lines include both endpoints
+  and a line back to the same point paints one pixel. See the
   [checked example](../example_test.go) for two buildings with a blue gap.
 
 Only the picture clips. On a 5×5 canvas, move to (2,2), then draw to
@@ -460,7 +461,7 @@ counts, and a square centered just outside can reach the drawing.
 
 - `graphics.LineStyle{}` gives an ordinary solid line. Width 0 means 1.
   Use widths from 0 through `graphics.MaxDimension`. A zero-length line
-  or a path of identical points paints one square.
+  or a path of identical points paints one square if selected.
 - An invalid width, unknown pattern or coordinate outside
   ±`graphics.MaxCoordinate` cancels the entire call. A path needs at
   least two entries.
@@ -468,6 +469,104 @@ counts, and a square centered just outside can reach the drawing.
 Open [Road Map](../examples/roadmap/main.go) and try the
 [two gallery edits](#graphics-examples). The yellow walking trail has
 its own endpoints and style, so neither road edit changes it.
+
+### Custom strokes (checkout only)
+
+These additions require the repository checkout. Save a copy of the
+[first drawing](../README.md#first-drawing) in a temporary subdirectory
+of the checkout and run `go run .` there. Replace the circle with a line.
+
+```go
+style := graphics.LineStyle{Pattern: graphics.CustomLinePattern(0b10110000)}
+screen.LineWithStyle(0, 0, 15, 0, style, graphics.Yellow)
+```
+
+Read the bits left to right. Predict the second eight pixels, then try
+changing the first bit. The original gives `#.##....#.##....`. A custom
+mask repeats every eight centers at every width. A zero byte skips all
+centers. With wider squares, neighboring marks can cover a gap.
+
+**Upgrading from v0.19.0** keeps named and positional two-field
+`LineStyle` literals and preset values 0, 1 and 2. `LinePattern` now uses
+`uint16`. Update `~uint8` constraints and check binary layouts. For old
+one-byte records, validate and convert preset values explicitly. For new
+records store a separate custom flag and the original mask byte, then
+rebuild with `CustomLinePattern`. Truncating the pattern loses information.
+
+Keep the style above and replace the line call with this route.
+
+```go
+pen := screen.Pen(graphics.Yellow)
+pen.SetStyle(style)
+pen.MoveTo(1, 1)
+pen.LineTo(4, 1)
+// pen.MoveBy(0, 0)
+pen.LineTo(4, 6)
+```
+
+The marks are (1,1), (3,1), (4,1) and (4,6). The corner is step 3.
+The next mark waits for step 8. Uncomment the move to lift the pen.
+Even a zero move restarts the mask, so the vertical marks land at
+y = 1, 3 and 4. Reassigning a valid style also restarts it. Invalid
+styles and destinations leave the pen alone. Each pen keeps its own
+copy. A repeated point samples the current bit without advancing.
+Changing ink keeps the pattern going and can repaint a selected join.
+
+### Closed outlines (checkout only)
+
+A `PolygonWithStyle` needs three entries. Imagine appending the first
+point to the path. The pattern keeps going around the closing leg and
+either visit can paint the start. Use `RectangleWithStyle` to line up
+opposite sides instead. Each horizontal side starts at the original left
+edge and each vertical side at the original top, even when clipped.
+The width grows inward across each side. Where sides overlap, either
+can paint. A single row or column uses its long axis. A point uses bit zero.
+
+```go
+ghost := graphics.LineStyle{Width: 2, Pattern: graphics.CustomLinePattern(0x78)}
+screen.RectangleWithStyle(0, 0, 21, 21, ghost, 0xfff3d4)
+```
+
+Each side has three short dashes at offsets 1–4, 9–12 and 17–20.
+The four outside corners stay clear because the first and last bits
+sampled there are both zero.
+
+For a comparison, add `"image"` to the imports. Keep `ghost` and
+draw a continuous path beside the box. Look at the corners and
+compare the alignment of the top and bottom dashes.
+
+```go
+corners := []image.Point{{32, 0}, {53, 0}, {53, 21}, {32, 21}}
+screen.PolygonWithStyle(corners, ghost, graphics.Yellow)
+```
+
+### Inward curves (checkout only)
+
+**Curved outlines accept only solid or a full custom mask (`0xff`).**
+Other patterns draw nothing, even on a flattened curve or a rounded
+box with radius zero. Curves sample both axes without a single order
+for counting dashes.
+
+```go
+screen.CircleWithStyle(20, 20, 3, graphics.LineStyle{Width: 2}, 0x8185b8)
+```
+
+This replaces two ordinary circles at (20,20) with radii 3 and 2.
+Each layer shrinks both radii by one. Include the last layer with a
+zero radius, then stop. Arcs keep the original angles on every layer,
+including empty and full turns. A rounded box clamps its corner radius
+first, then shrinks it toward zero while the sides move inward. Stop
+before the bounds invert.
+
+| Drawing call | Patterns | Width |
+| --- | --- | --- |
+| `LineWithStyle`, `PolylineWithStyle`, `PolygonWithStyle`, `Pen.SetStyle` | All | Square about each selected center |
+| `RectangleWithStyle` | All | Inward bands |
+| `RoundRectangleWithStyle`, `CircleWithStyle`, `EllipseWithStyle`, `ArcWithStyle`, `EllipticalArcWithStyle` | Solid or custom `0xff` | Inward contours |
+
+Try the [Technical Drawing edits](#technical-drawing-checkout-only).
+Run the [checked examples](../example_test.go) from the repository root
+with `go test -run 'ExampleCustomLinePattern|ExamplePen_SetStyle' .`.
 
 ### Arcs
 
@@ -1302,6 +1401,22 @@ from the defaults.
    **B** and **P** and click again. Now (65,48) turns yellow and (66,48)
    stays blue. The frame stays white. Restore `0x80`.
 
+### Technical Drawing (checkout only)
+
+Run [Technical Drawing](../examples/technical/main.go) with
+`go run ./examples/technical` from the repository root.
+Two pens and a yellow line use the same [custom mask](#custom-strokes-checkout-only).
+The pens split each vertical line after 19 steps. Each remembers its
+own place. Look for ink at (88,75), a gap at (88,76) and ink at (88,80).
+
+1. Change only `outline` from width 2 to 4. The white frame grows
+   through (160,42) and (160,43). Pixels (160,39) and (160,44) stay
+   navy. Both holes gain two rings on the inside. Restore width 2.
+2. Change only `center` from `0b11110000` to `0b11000000`. The marks at
+   (50,90), (88,58) and (232,58) disappear. The marks at (48,90),
+   (88,56) and (232,56) stay. The white rims still cross over the axes.
+   Restore `0b11110000`.
+
 ### Gallery
 
 | Source | Example | What to try |
@@ -1326,3 +1441,4 @@ from the defaults.
 | [`dashboard`](../examples/dashboard/main.go) | [Split-Screen Dashboard](#viewports) | Lower one peak or move the other panel. |
 | [`confirm`](../examples/confirm/main.go) | [Confirm Quit](#confirm-before-quitting) | Press Esc, cancel with N, then try again with Y. |
 | [`coloring`](../examples/coloring/main.go) | [Coloring Book](#coloring-book) | Click to fill. Switch rules with B and patterns with P. Reset with R. |
+| [`technical`](../examples/technical/main.go) | [Technical Drawing](#technical-drawing-checkout-only) | Widen the rims or shorten all three centerline marks. Checkout only. |

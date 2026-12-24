@@ -30,6 +30,9 @@ func referenceStroke(path []image.Point, s graphics.LineStyle) lineDrawing {
 				if s.Pattern == graphics.LineDotted && (k+steps)%(4*w) != 0 {
 					continue
 				}
+				if s.Pattern > graphics.LineDotted && byte(s.Pattern)<<((k+steps)%8)&128 == 0 {
+					continue
+				}
 				offset := func(delta int) int { return int(math.Floor(float64(k*delta)/float64(max(n, 1)) + 0.5)) }
 				x, y := a.X+offset(d.X), a.Y+offset(d.Y)
 				for i := range w {
@@ -191,4 +194,101 @@ func TestPolylineWithStyle(t *testing.T) {
 		}
 		c.FillRectangle(0, 2, 5, 2, ink)
 	})
+}
+
+func TestCustomLine(t *testing.T) {
+	for _, tc := range []struct {
+		mask  byte
+		width int
+		row   string
+	}{
+		{0xb0, 1, "#.##....#.##...."}, {0x80, 2, "##......##......"},
+	} {
+		s := graphics.LineStyle{Width: tc.width, Pattern: graphics.CustomLinePattern(tc.mask)}
+		compareLines(t, 16, 2, segment(image.Point{}, image.Pt(15, 0), s), func(c *graphics.Canvas, ink graphics.Color) {
+			for x, v := range tc.row {
+				if v == '#' {
+					for y := range tc.width {
+						c.Pixel(x, y, ink)
+					}
+				}
+			}
+		})
+	}
+	checkSegments(t, graphics.CustomLinePattern(0xb0))
+	path := []image.Point{{11, 3}, {2, -1}, {2, -1}, {0, 7}, {7, 2}}
+	for i := range 256 {
+		for _, w := range []int{0, 1, 2, 3, 9} {
+			s := graphics.LineStyle{Width: w, Pattern: graphics.CustomLinePattern(byte(i))}
+			compareLines(t, 8, 7, styledPath(t, path, s), referenceStroke(path, s))
+		}
+	}
+	c := canvas(t, 8, 1)
+	p := c.Pen(graphics.White)
+	for i := 3; i <= 65535; i++ {
+		if i >= 256 && i <= 511 {
+			continue
+		}
+		invalid := graphics.LineStyle{Pattern: graphics.LinePattern(i)}
+		c.LineWithStyle(0, 0, 7, 0, invalid, graphics.White)
+		for x := range 8 {
+			if c.GetPixel(x, 0) != graphics.Black {
+				t.Fatalf("drew invalid pattern %d", i)
+			}
+		}
+		p.SetStyle(invalid)
+		p.LineTo(0, 0)
+		if c.GetPixel(0, 0) != graphics.White {
+			t.Fatalf("accepted invalid pen pattern %d", i)
+		}
+		c.Clear(graphics.Black)
+	}
+	const m = graphics.MaxCoordinate
+	s := graphics.LineStyle{Pattern: graphics.CustomLinePattern(0x80)}
+	// Travel m + 1 steps before entering the picture.
+	compareLines(t, 9, 1, styledPath(t, []image.Point{{-m, -1}, {-m, 0}, {8, 0}}, s), marks(image.Pt(0, 0), image.Pt(8, 0)))
+	for _, x := range []int{math.MinInt, math.MaxInt} {
+		compareLines(t, 8, 7, styledPath(t, append(path, image.Pt(x, 0)), s), marks())
+	}
+	s.Width = graphics.MaxDimension
+	compareLines(t, 8, 7, segment(image.Point{}, image.Point{}, s), func(c *graphics.Canvas, ink graphics.Color) { c.Clear(ink) })
+}
+
+func TestStrokeDottedClip(t *testing.T) {
+	for _, w := range []int{1, 2, 3, 9} {
+		s := graphics.LineStyle{Width: w, Pattern: graphics.LineDotted}
+		for i := range 4 * w {
+			path := []image.Point{{35 + i, 1}, {35, 1}, {-20, 8}, {7, -2}, {7, 18}}
+			compareLines(t, 16, 12, styledPath(t, path, s), referenceStroke(path, s))
+		}
+	}
+}
+
+func TestCustomLineFull(t *testing.T) {
+	const m = graphics.MaxCoordinate
+	for _, path := range [][]image.Point{
+		{{-m, 2}, {m, 2}}, {{4, m}, {4, -m}}, {{2, 3}, {2, 3}, {10, 3}, {10, 15}},
+	} {
+		for _, w := range []int{0, 1, 2, 9, graphics.MaxDimension} {
+			full := graphics.LineStyle{Width: w, Pattern: graphics.CustomLinePattern(255)}
+			compareLines(t, 17, 13, styledPath(t, path, full), styledPath(t, path, graphics.LineStyle{Width: w}))
+		}
+	}
+}
+
+func BenchmarkFullLine(b *testing.B) {
+	c := canvas(b, 320, 180)
+	for _, tc := range []struct {
+		name    string
+		pattern graphics.LinePattern
+	}{
+		{"Solid", graphics.LineSolid}, {"Full", graphics.CustomLinePattern(255)},
+	} {
+		b.Run(tc.name, func(b *testing.B) {
+			s := graphics.LineStyle{Width: 64, Pattern: tc.pattern}
+			for b.Loop() {
+				c.LineWithStyle(0, 90, 319, 90, s, graphics.White)
+			}
+		})
+	}
 }

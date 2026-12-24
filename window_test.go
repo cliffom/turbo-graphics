@@ -242,6 +242,17 @@ func checkWindow() error {
 			}
 		},
 		func() {},
+		func() {
+			want := bytes.Clone(c.pixels.Pix)
+			for _, x := range []int{3, 5, 6} {
+				copy(want[c.pixels.PixOffset(x, 4):], []byte{255, 255, 255, 255})
+			}
+			local.LineWithStyle(0, 2, 9, 2, LineStyle{Pattern: CustomLinePattern(0xb0)}, White)
+			if !bytes.Equal(c.pixels.Pix, want) {
+				probe.err = errors.New("nested stroke differs from expected root")
+			}
+		},
+		func() {},
 		func() { c.Pixel(1, 1, Red) },
 		func() {},
 		func() { alias.TextScaled(20, 40, "Score 100", 3, Yellow) },
