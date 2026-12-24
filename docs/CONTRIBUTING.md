@@ -155,6 +155,7 @@ From the checkout root with benchstat on PATH, run this shell example
 for existing shape benchmarks. Substitute refs and filters as needed.
 
 ```sh
+sh <<'EOF'
 set -eu
 export GOWORK=off CGO_ENABLED=0 GOMAXPROCS=1 GOFLAGS=''
 out=$(mktemp -d)
@@ -177,6 +178,7 @@ for round in 1 2 3 4 5 6; do
     for name in $order; do sample "$name" >> "$out/$name.txt"; done
 done
 benchstat "$out/base.txt" "$out/new.txt"
+EOF
 ```
 
 Discard one warm-up per binary. Start with six alternating pairs so each
