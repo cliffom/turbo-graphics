@@ -111,11 +111,7 @@ func BenchmarkGotrisText(b *testing.B) {
 				}
 				i = (i + 1) % len(scoreSequence)
 			}
-			for _, line := range scoreSequence[:min(b.N, len(scoreSequence))] {
-				w := 6*len(line) - 1
-				s := min(3, max(1, 50/w))
-				referenceLabel(want, 80-w*s/2, 8, s, line, ivory)
-			}
+			referenceScores(want, b.N)
 			samePixels(b, c, want)
 		})
 	}

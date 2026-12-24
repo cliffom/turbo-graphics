@@ -119,3 +119,21 @@ func BenchmarkTypography(b *testing.B) {
 		}
 	}
 }
+
+// Both glyphs touch a view edge, leaving only their spacing inside.
+func TestTextViewGap(t *testing.T) {
+	for _, nested := range []bool{false, true} {
+		root, want := canvas(t, 27, 24), canvas(t, 27, 24)
+		panel := panelAt(t, root, image.Rect(3, 5, 20, 18), nested)
+		for dir, gap := range []int{17, 13} {
+			face := bitmap(t, 8, 1, gap, map[rune][]byte{'X': {255}})
+			style := graphics.TextStyle{Face: face, Direction: graphics.TextDirection(dir)}
+			if dir == 0 {
+				panel.TextWithStyle(-8, 0, "XX", style, ivory)
+			} else {
+				panel.TextWithStyle(0, -1, "XX", style, ivory)
+			}
+			samePixels(t, root, want)
+		}
+	}
+}

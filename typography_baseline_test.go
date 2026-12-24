@@ -84,7 +84,10 @@ type spriteLetters [128]*graphics.Sprite
 
 func cacheLetters(t testing.TB, ink graphics.Color) *spriteLetters {
 	f := new(spriteLetters)
-	c := canvas(t, 5, 7)
+	c, err := graphics.New(5, 7)
+	if err != nil {
+		t.Fatal(err)
+	}
 	for r, rows := range gotrisRows {
 		c.ClearTransparent()
 		for y, bits := range rows {
@@ -166,16 +169,24 @@ func BenchmarkTypographyBaseline(b *testing.B) {
 					}
 					f.label(c, tc.center, 8, s, line)
 				}
-				c.Clear(graphics.Black)
 				want := canvas(b, 160, 48)
-				line, s := tc.line, tc.s
-				if s == 0 {
-					line, s = "1000", 2
+				if tc.s == 0 {
+					referenceScores(want, b.N)
+				} else {
+					referenceLabel(want, tc.center-(6*len(tc.line)-1)*tc.s/2, 8, tc.s, tc.line, ivory)
 				}
-				f.label(c, tc.center, 8, s, line)
-				referenceLabel(want, tc.center-(6*len(line)-1)*s/2, 8, s, line, ivory)
 				samePixels(b, c, want)
 			})
 		}
+	}
+}
+
+// Each iteration adds the same ink. One complete cycle covers every
+// pixel that later cycles can touch. Short runs paint just the prefix.
+func referenceScores(c *graphics.Canvas, n int) {
+	for i, line := range scoreSequence[:min(n, len(scoreSequence))] {
+		left := [...]int{73, 64, 63, 57}
+		scale := [...]int{3, 3, 2, 2}
+		referenceLabel(c, left[i], 8, scale[i], line, ivory)
 	}
 }
