@@ -90,3 +90,71 @@ func TestRectangleWithStyle(t *testing.T) {
 		}
 	}
 }
+
+func styledButton(c *graphics.Canvas) {
+	c.CircleWithStyle(5, 5, 3, graphics.LineStyle{Width: 2}, buttonInk)
+}
+
+func TestButton(t *testing.T) { checkButton(t, styledButton) }
+
+func TestStrokeCurves(t *testing.T) {
+	const m = graphics.MaxCoordinate
+	for _, s := range []graphics.LineStyle{{}, {Width: 1}, {Width: 2}, {Width: 3}, {Width: 9}, {Width: graphics.MaxDimension, Pattern: graphics.CustomLinePattern(255)}, {Width: -1}, {Width: graphics.MaxDimension + 1}, {Pattern: graphics.LineDashed}, {Pattern: graphics.LineDotted}, {Pattern: graphics.CustomLinePattern(0x80)}, {Pattern: 255}} {
+		n := max(1, s.Width)
+		if s.Width < 0 || s.Width > graphics.MaxDimension || s.Pattern != graphics.LineSolid && s.Pattern != graphics.CustomLinePattern(255) {
+			n = 0
+		}
+		for _, tc := range [][6]int{
+			{4, 4, 4, 2, 300, 60}, {0, 0, 3, 0, 0, 360}, {6, 5, 0, 3, 90, 180}, {5, 4, 2, 1, math.MinInt, math.MaxInt}, {3, 3, 0, 0, 45, 45}, {3, 2, -1, 2, 0, 90}, {4, 4, math.MaxInt, 0, 0, 90}, {4, 4, m + 1, m, 0, 360}, {-m, 3, m, 2, 270, 90}, {m + 1, 0, 3, 3, 0, 90},
+		} {
+			x, y, rx, ry, a, b := tc[0], tc[1], tc[2], tc[3], tc[4], tc[5]
+			for kind := range 4 {
+				compareLines(t, 10, 9, func(c *graphics.Canvas, k graphics.Color) {
+					switch kind {
+					case 0:
+						c.CircleWithStyle(x, y, rx, s, k)
+					case 1:
+						c.EllipseWithStyle(x, y, rx, ry, s, k)
+					case 2:
+						c.ArcWithStyle(x, y, rx, a, b, s, k)
+					case 3:
+						c.EllipticalArcWithStyle(x, y, rx, ry, a, b, s, k)
+					}
+				}, func(c *graphics.Canvas, k graphics.Color) {
+					if rx > m {
+						return
+					}
+					for i := range n {
+						switch kind {
+						case 0:
+							c.Circle(x, y, rx-i, k)
+						case 1:
+							c.Ellipse(x, y, rx-i, ry-i, k)
+						case 2:
+							c.Arc(x, y, rx-i, a, b, k)
+						case 3:
+							c.EllipticalArc(x, y, rx-i, ry-i, a, b, k)
+						}
+					}
+				})
+			}
+		}
+		for _, r := range []int{0, 1, 3, 99, -1, math.MaxInt} {
+			compareLines(t, 10, 9, func(c *graphics.Canvas, k graphics.Color) { c.RoundRectangleWithStyle(10, 7, -2, 1, r, s, k) }, func(c *graphics.Canvas, k graphics.Color) {
+				if r < 0 || r > m {
+					return
+				}
+				for i := range min(n, 4) {
+					c.RoundRectangle(-2+i, 1+i, 10-i, 7-i, max(0, min(3, r)-i), k)
+				}
+			})
+		}
+		compareLines(t, 10, 9, func(c *graphics.Canvas, k graphics.Color) {
+			c.RoundRectangleWithStyle(math.MaxInt, 3, math.MinInt, 3, 99, s, k)
+		}, func(c *graphics.Canvas, k graphics.Color) {
+			if n > 0 {
+				c.Line(0, 3, 9, 3, k)
+			}
+		})
+	}
+}

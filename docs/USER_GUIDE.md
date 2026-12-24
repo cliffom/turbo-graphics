@@ -530,6 +530,24 @@ Each side has three short dashes at offsets 1–4, 9–12 and 17–20.
 The four outside corners stay clear because the first and last bits
 sampled there are both zero.
 
+### Inward curves (checkout only)
+
+**Curved outlines accept only solid or a full custom mask (`0xff`).**
+Other patterns draw nothing, even on a flattened curve or a rounded
+box with radius zero. Curves sample both axes without a single order
+for counting dashes.
+
+```go
+screen.CircleWithStyle(20, 20, 3, graphics.LineStyle{Width: 2}, 0x8185b8)
+```
+
+This replaces two ordinary circles at (20,20) with radii 3 and 2.
+Each layer shrinks both radii by one. Include the last layer with a
+zero radius, then stop. Arcs keep the original angles on every layer,
+including empty and full turns. A rounded box clamps its corner radius
+first, then shrinks it toward zero while the sides move inward. Stop
+before the bounds invert.
+
 ### Arcs
 
 Replace the first drawing's circle with two curves.

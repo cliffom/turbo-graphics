@@ -158,6 +158,12 @@ func BenchmarkGhost(b *testing.B) {
 }
 
 func BenchmarkButton(b *testing.B) {
+	b.Run("Styled", func(b *testing.B) {
+		c := canvas(b, 11, 11)
+		for b.Loop() {
+			styledButton(c)
+		}
+	})
 	c := canvas(b, 11, 11)
 	b.Run("Circles", func(b *testing.B) {
 		for b.Loop() {

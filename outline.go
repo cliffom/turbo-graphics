@@ -45,3 +45,64 @@ func (c *Canvas) RectangleWithStyle(x0, y0, x1, y1 int, style LineStyle, ink Col
 		}
 	}
 }
+
+// Curves sample both axes without a traversal order for dashes.
+func (s LineStyle) contours() int {
+	if !s.valid() || (s.Pattern != LineSolid && s.Pattern != CustomLinePattern(0xff)) {
+		return 0
+	}
+	return max(1, s.Width)
+}
+
+// RoundRectangleWithStyle draws inward [Canvas.RoundRectangle] contours.
+// Only solid and all-ones custom patterns draw. Clamp the radius before
+// insetting, shrink it toward zero and stop when either side runs out.
+func (c *Canvas) RoundRectangleWithStyle(x0, y0, x1, y1, radius int, style LineStyle, ink Color) {
+	if radius < 0 || radius > MaxCoordinate {
+		return
+	}
+	x0, x1 = min(x0, x1), max(x0, x1)
+	y0, y1 = min(y0, y1), max(y0, y1)
+	// Half the ordered distance fits in int even for opposite extremes.
+	last := min(int((uint(x1)-uint(x0))/2), int((uint(y1)-uint(y0))/2))
+	radius = min(radius, last)
+	for i, n := 0, style.contours(); i < n && i <= last; i++ {
+		c.RoundRectangle(x0+i, y0+i, x1-i, y1-i, max(0, radius-i), ink)
+	}
+}
+
+// CircleWithStyle draws inward [Canvas.Circle] contours down to radius
+// zero. Only solid and all-ones custom patterns draw.
+func (c *Canvas) CircleWithStyle(x, y, radius int, style LineStyle, ink Color) {
+	c.EllipseWithStyle(x, y, radius, radius, style, ink)
+}
+
+// EllipseWithStyle draws inward [Canvas.Ellipse] contours, reducing both
+// radii by one per layer through the first zero radius. Only solid and
+// all-ones custom patterns draw.
+func (c *Canvas) EllipseWithStyle(x, y, rx, ry int, style LineStyle, ink Color) {
+	if !validPoint(rx, ry) {
+		return
+	}
+	for i, n := 0, style.contours(); i < n && i <= min(rx, ry); i++ {
+		c.Ellipse(x, y, rx-i, ry-i, ink)
+	}
+}
+
+// ArcWithStyle draws inward [Canvas.Arc] contours at the original angles,
+// including radius zero. Only solid and all-ones custom patterns draw.
+func (c *Canvas) ArcWithStyle(x, y, radius, start, end int, style LineStyle, ink Color) {
+	c.EllipticalArcWithStyle(x, y, radius, radius, start, end, style, ink)
+}
+
+// EllipticalArcWithStyle draws inward [Canvas.EllipticalArc] contours at
+// the original angles through the first zero radius. Only solid and
+// all-ones custom patterns draw.
+func (c *Canvas) EllipticalArcWithStyle(x, y, rx, ry, start, end int, style LineStyle, ink Color) {
+	if !validPoint(rx, ry) {
+		return
+	}
+	for i, n := 0, style.contours(); i < n && i <= min(rx, ry); i++ {
+		c.EllipticalArc(x, y, rx-i, ry-i, start, end, ink)
+	}
+}
