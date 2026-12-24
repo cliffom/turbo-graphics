@@ -29,7 +29,7 @@ add [interaction](#motion-and-input) or explore [games](#sprites-and-games).
 
 [Source](../examples/circles/main.go) · [Lesson](GETTING_STARTED.md#loops-and-functions) · `go run ./examples/circles`
 
-Release · `go run github.com/cliffom/turbo-graphics/examples/circles@v0.21.0`
+Release · `go run github.com/cliffom/turbo-graphics/examples/circles@v0.21.1`
 
 Draw a ring at each radius. Replace `Yellow` with `LightCyan` to recolor all ten.
 
@@ -39,7 +39,7 @@ Draw a ring at each radius. Replace `Yellow` with `LightCyan` to recolor all ten
 
 [Source](../examples/palette/main.go) · [Lesson](GETTING_STARTED.md#draw-on-a-canvas) · `go run ./examples/palette`
 
-Release · `go run github.com/cliffom/turbo-graphics/examples/palette@v0.21.0`
+Release · `go run github.com/cliffom/turbo-graphics/examples/palette@v0.21.1`
 
 Compare named colors. Increase `gap` from 8 to 12 for more dark navy between swatches.
 
@@ -49,7 +49,7 @@ Compare named colors. Increase `gap` from 8 to 12 for more dark navy between swa
 
 [Source](../examples/lines/main.go) · [Lesson](STYLES.md#line-styles) · `go run ./examples/lines`
 
-Release · `go run github.com/cliffom/turbo-graphics/examples/lines@v0.21.0`
+Release · `go run github.com/cliffom/turbo-graphics/examples/lines@v0.21.1`
 
 Run twice to see different endpoints. Double `count` from 100 to 200 for a denser web. This is one random run.
 
@@ -59,7 +59,7 @@ Run twice to see different endpoints. Double `count` from 100 to 200 for a dense
 
 [Source](../examples/house/main.go) · [Lesson](DRAWING.md#paths-and-polygons) · `go run ./examples/house`
 
-Release · `go run github.com/cliffom/turbo-graphics/examples/house@v0.21.0`
+Release · `go run github.com/cliffom/turbo-graphics/examples/house@v0.21.1`
 
 Move the second
 roof point to (280, 90). Watch the outline follow the fill. Then change
@@ -71,7 +71,7 @@ the [window radius](DRAWING.md#rounded-rectangles) to 40. The sides become semic
 
 [Source](../examples/pie/main.go) · [Lesson](DRAWING.md#filled-slices) · `go run ./examples/pie`
 
-Release · `go run github.com/cliffom/turbo-graphics/examples/pie@v0.21.0`
+Release · `go run github.com/cliffom/turbo-graphics/examples/pie@v0.21.1`
 
 The yellow slice starts
 at the right and ends at the top. Set `angle` to 60. The red slice grows
@@ -84,7 +84,7 @@ on the circle and oval.
 
 [Source](../examples/mandelbrot/main.go) · [Lesson](GETTING_STARTED.md#draw-on-a-canvas) · `go run ./examples/mandelbrot`
 
-Release · `go run github.com/cliffom/turbo-graphics/examples/mandelbrot@v0.21.0`
+Release · `go run github.com/cliffom/turbo-graphics/examples/mandelbrot@v0.21.1`
 
 Color each pixel by its escape time. Raise `limit` from 100 to 200 to reveal more detail along the boundary.
 
@@ -96,7 +96,7 @@ Color each pixel by its escape time. Raise `limit` from 100 to 200 to reveal mor
 
 [Source](../examples/skyline/main.go) · [Lesson](DRAWING.md#pen-drawing) · `go run ./examples/skyline`
 
-Release · `go run github.com/cliffom/turbo-graphics/examples/skyline@v0.21.0`
+Release · `go run github.com/cliffom/turbo-graphics/examples/skyline@v0.21.1`
 
 Try two
 [pen drawing](DRAWING.md#pen-drawing) edits. Change the first height from 48 to 72.
@@ -112,7 +112,7 @@ white walls. Restore 12 when you finish.
 
 [Source](../examples/roadmap/main.go) · [Lesson](STYLES.md#line-styles) · `go run ./examples/roadmap`
 
-Release · `go run github.com/cliffom/turbo-graphics/examples/roadmap@v0.21.0`
+Release · `go run github.com/cliffom/turbo-graphics/examples/roadmap@v0.21.1`
 
 Change `surface` from width 9 to 5. The edges move inward around the same
 white center. Restore 9, then change `center` from `LineDashed` to
@@ -124,7 +124,7 @@ white center. Restore 9, then change `center` from `LineDashed` to
 
 [Source](../examples/quilt/main.go) · [Lesson](STYLES.md#patterned-fills) · `go run ./examples/quilt`
 
-Release · `go run github.com/cliffom/turbo-graphics/examples/quilt@v0.21.0`
+Release · `go run github.com/cliffom/turbo-graphics/examples/quilt@v0.21.1`
 
 Change just the first row of `diamond` from `0b00011000` to `0b00111100`.
 Run again. The yellow tips widen at (26,32) and (34,40). The white
@@ -138,7 +138,7 @@ frame and the other patches stay put. Restore that row and switch
 
 [Source](../examples/technical/main.go) · [Lesson](STYLES.md#custom-strokes) · `go run ./examples/technical`
 
-Release · `go run github.com/cliffom/turbo-graphics/examples/technical@v0.21.0`
+Release · `go run github.com/cliffom/turbo-graphics/examples/technical@v0.21.1`
 
 Two pens and a yellow line use the same [custom mask](STYLES.md#custom-strokes).
 The pens split each vertical line after 19 steps. Each remembers its
@@ -158,7 +158,7 @@ own place. Look for ink at (88,75), a gap at (88,76) and ink at (88,80).
 
 [Source](../examples/scoreboard/main.go) · [Lesson](TEXT.md#scale-and-align-text) · `go run ./examples/scoreboard`
 
-Release · `go run github.com/cliffom/turbo-graphics/examples/scoreboard@v0.21.0`
+Release · `go run github.com/cliffom/turbo-graphics/examples/scoreboard@v0.21.1`
 
 Change "SCORES"
 to "TOP SCORES" and run again. Reduce the heading scale from 3 to 2.
@@ -171,7 +171,7 @@ score stays fixed? The title stays centered and the right edge stays fixed.
 
 [Source](../examples/arcade/main.go) · [Lesson](TEXT.md#anchor-a-label) · `go run ./examples/arcade`
 
-Release · `go run github.com/cliffom/turbo-graphics/examples/arcade@v0.21.0`
+Release · `go run github.com/cliffom/turbo-graphics/examples/arcade@v0.21.1`
 
 Look for the short guides beside the [anchors](TEXT.md#anchor-a-label).
 The ranges below exclude the upper edge.
@@ -193,7 +193,7 @@ The playfield and guides stay fixed through both changes.
 
 [Source](../examples/bounce/main.go) · [Lesson](ANIMATION.md#animate-a-drawing) · `go run ./examples/bounce`
 
-Release · `go run github.com/cliffom/turbo-graphics/examples/bounce@v0.21.0`
+Release · `go run github.com/cliffom/turbo-graphics/examples/bounce@v0.21.1`
 
 Reverse velocity at a wall. Change the first value in `dx, dy` from 3 to 6 to reach the side sooner.
 
@@ -203,7 +203,7 @@ Reverse velocity at a wall. Change the first value in `dx, dy` from 3 to 6 to re
 
 [Source](../examples/starfield/main.go) · [Lesson](ANIMATION.md#animate-a-drawing) · `go run ./examples/starfield`
 
-Release · `go run github.com/cliffom/turbo-graphics/examples/starfield@v0.21.0`
+Release · `go run github.com/cliffom/turbo-graphics/examples/starfield@v0.21.1`
 
 Project moving stars onto a plane. Double `speed` from 0.007 to 0.014 to fly faster. Positions vary each run.
 
@@ -213,7 +213,7 @@ Project moving stars onto a plane. Double `speed` from 0.007 to 0.014 to fly fas
 
 [Source](../examples/paint/main.go) · [Lesson](ANIMATION.md#keyboard-and-mouse) · `go run ./examples/paint`
 
-Release · `go run github.com/cliffom/turbo-graphics/examples/paint@v0.21.0`
+Release · `go run github.com/cliffom/turbo-graphics/examples/paint@v0.21.1`
 
 Hold arrows or drag with the left button. Space changes ink and C clears. Raise `radius` from 2 to 5 for wider brush dots. Then try [Dashboard](#split-screen-dashboard).
 
@@ -223,7 +223,7 @@ Hold arrows or drag with the left button. Space changes ink and C clears. Raise 
 
 [Source](../examples/coloring/main.go) · [Lesson](STYLES.md#region-fills) · `go run ./examples/coloring`
 
-Release · `go run github.com/cliffom/turbo-graphics/examples/coloring@v0.21.0`
+Release · `go run github.com/cliffom/turbo-graphics/examples/coloring@v0.21.1`
 
 Each fresh left click paints once. **B** switches the
 [region rule](STYLES.md#region-fills), **P** switches between solid and a diagonal
@@ -250,7 +250,7 @@ keep the pattern on the left.
 
 [Source](../examples/dashboard/main.go) · [Lesson](IMAGES.md#viewports) · `go run ./examples/dashboard`
 
-Release · `go run github.com/cliffom/turbo-graphics/examples/dashboard@v0.21.0`
+Release · `go run github.com/cliffom/turbo-graphics/examples/dashboard@v0.21.1`
 
 One function
 draws both graphs using [viewports](IMAGES.md#viewports).
@@ -270,7 +270,7 @@ Try [freezing and stamping a panel](IMAGES.md#freeze-a-tile-and-change-the-origi
 
 [Source](../examples/confirm/main.go) · [Lesson](ANIMATION.md#confirm-before-quitting) · `go run ./examples/confirm`
 
-Release · `go run github.com/cliffom/turbo-graphics/examples/confirm@v0.21.0`
+Release · `go run github.com/cliffom/turbo-graphics/examples/confirm@v0.21.1`
 
 Press Esc then N to resume. Click the close button then Y to quit. Either request accepts either answer. Change `LightCyan` to `Yellow` to recolor the ball in both states.
 
@@ -282,7 +282,7 @@ Press Esc then N to resume. Click the close button then Y to quit. Either reques
 
 [Source](../examples/sprites/main.go) · [Lesson](IMAGES.md#pixel-sprites) · `go run ./examples/sprites`
 
-Release · `go run github.com/cliffom/turbo-graphics/examples/sprites@v0.21.0`
+Release · `go run github.com/cliffom/turbo-graphics/examples/sprites@v0.21.1`
 
 Change `LightGreen` to `Yellow` to recolor only the first row. Restore it and prefix every art row with one space. Ink moves right by 1, 2, 4 and 8 pixels.
 
@@ -292,7 +292,7 @@ Change `LightGreen` to `Yellow` to recolor only the first row. Restore it and pr
 
 [Source](../examples/drawsprites/main.go) · [Lesson](IMAGES.md#drawing-sprites) · `go run ./examples/drawsprites`
 
-Release · `go run github.com/cliffom/turbo-graphics/examples/drawsprites@v0.21.0`
+Release · `go run github.com/cliffom/turbo-graphics/examples/drawsprites@v0.21.1`
 
 Change the black outline to yellow before the first snapshot. Both rows change. Restore black and replace `LightBlue` with `LightGreen` in the fill. Only the lower row changes.
 
@@ -302,7 +302,7 @@ Change the black outline to yellow before the first snapshot. Both rows change. 
 
 [Source](../examples/layers/main.go) · [Lesson](IMAGES.md#drawing-layers) · `go run ./examples/layers`
 
-Release · `go run github.com/cliffom/turbo-graphics/examples/layers@v0.21.0`
+Release · `go run github.com/cliffom/turbo-graphics/examples/layers@v0.21.1`
 
 Replace `LightRed` with `LightBlue` after the snapshot. The three canvas flowers start blue and change every 90 frames. The frozen flower stays yellow.
 
@@ -312,7 +312,7 @@ Replace `LightRed` with `LightBlue` after the snapshot. The three canvas flowers
 
 [Source](../examples/bricks/main.go) · [Lesson](GAMES.md#fixed-rate-animation) · `go run ./examples/bricks`
 
-Release · `go run github.com/cliffom/turbo-graphics/examples/bricks@v0.21.0`
+Release · `go run github.com/cliffom/turbo-graphics/examples/bricks@v0.21.1`
 
 Move with ←/→. Space serves or restarts after a miss or win. Increase `paddleWidth` from 100 to 140 to make catches easier without changing the tick rate.
 

@@ -13,9 +13,9 @@ To use the standalone release, follow the upgrade steps below.
 
 ## Upgrade an existing project
 
-[Turbo Graphics v0.21.0](https://github.com/cliffom/turbo-graphics/releases/tag/v0.21.0)
-adds [text anchors](TEXT.md#anchor-a-label), vertical labels and bitmap faces.
-Try fitting a score in Arcade. Existing v0.20.0 calls still work.
+[Turbo Graphics v0.21.1](https://github.com/cliffom/turbo-graphics/releases/tag/v0.21.1)
+updates the [learning paths](USER_GUIDE.md), [example gallery](EXAMPLES.md)
+and documentation checks. Projects using v0.21.0 need no code changes.
 
 **Upgrading from v0.19.0?** Existing two-field `LineStyle` literals and
 preset values still work. `LinePattern` changed from `uint8` to `uint16`.
@@ -36,7 +36,7 @@ keep the previous window pacing.
 Run these commands from your project directory.
 
 ```sh
-go get github.com/cliffom/turbo-graphics@v0.21.0
+go get github.com/cliffom/turbo-graphics@v0.21.1
 go mod tidy
 ```
 
@@ -58,6 +58,10 @@ and dotted presets keep their values of 0, 1 and 2.
   Converting a custom pattern to a byte loses the distinction from presets.
 
 ## Earlier releases
+
+[Turbo Graphics v0.21.0](https://github.com/cliffom/turbo-graphics/releases/tag/v0.21.0)
+adds [text anchors](TEXT.md#anchor-a-label), vertical labels and bitmap faces.
+Try fitting a score in Arcade. Existing v0.20.0 calls still work.
 
 [Turbo Graphics v0.20.0](https://github.com/cliffom/turbo-graphics/releases/tag/v0.20.0)
 adds [custom line patterns and styled pens](STYLES.md#custom-strokes).
