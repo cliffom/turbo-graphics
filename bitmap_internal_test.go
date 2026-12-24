@@ -30,3 +30,23 @@ func TestBitmapFaceCopy(t *testing.T) {
 		t.Fatal("caller changed glyph")
 	}
 }
+
+func TestTextLayout(t *testing.T) {
+	for _, dir := range []TextDirection{TextHorizontal, TextVertical} {
+		for _, s := range []int{1, 2} {
+			w, h := 17*s, 7*s
+			if dir == TextVertical {
+				w, h = 5*s, 23*s
+			}
+			for a, x := range []int{80, 80 - w/2, 80 - w} {
+				for v, y := range []int{80, 80 - h/2, 80 - h} {
+					style := TextStyle{Face: Arcade5x7(), Direction: dir, Scale: s, Align: TextAlign(a), VAlign: TextVAlign(v)}
+					p, ok := style.layout("A B").origin(80, 80)
+					if !ok || p.X != x || p.Y != y {
+						t.Errorf("%+v origin %v, want (%d,%d)", style, p, x, y)
+					}
+				}
+			}
+		}
+	}
+}
