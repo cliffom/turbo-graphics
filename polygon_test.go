@@ -9,7 +9,7 @@ import (
 	graphics "github.com/cliffom/turbo-graphics"
 )
 
-func samePixels(t *testing.T, got, want *graphics.Canvas) {
+func samePixels(t testing.TB, got, want *graphics.Canvas) {
 	t.Helper()
 	size := want.Size()
 	a, b := make([]byte, 4*size.X*size.Y), make([]byte, 4*size.X*size.Y)
