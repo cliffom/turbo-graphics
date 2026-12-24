@@ -136,6 +136,9 @@ Turbo Go owns the offline bundle, menu entries and debugger walkthroughs.
 
 ## Performance regression review
 
+See the [rendering measurements](OPTIMIZATION.md) for a worked review
+of shapes, bitmap text and packed rectangle fills.
+
 Compare the candidate with its merge base on current main and the last
 stable tag. Isolate each change against the same base before combining.
 Record full SHAs, harness differences, CPU, architecture, OS, power mode,
