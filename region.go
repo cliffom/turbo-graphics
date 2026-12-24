@@ -8,17 +8,53 @@ import "image"
 // Ink may equal border. An opening can let paint reach the canvas edges.
 // A seed on the border or outside the canvas has no effect.
 func (c *Canvas) BoundaryFill(x, y int, border, ink Color) {
-	c.fillRegion(image.Pt(x, y), border, ink)
+	c.fillRegion(image.Pt(x, y), &border, solidTile, ink)
 }
 
-func (c *Canvas) fillRegion(seed image.Point, border, ink Color) {
-	bounds := image.Rectangle{Max: c.Size()}
-	if !seed.In(bounds) {
+// FloodFillWithStyle selects pixels from the same exact RGBA region as
+// [Canvas.FloodFill]. Gaps preserve their pixels and allow passage, even
+// at the seed. An off-canvas seed or one already equal to ink does nothing.
+func (c *Canvas) FloodFillWithStyle(x, y int, style FillStyle, ink Color) {
+	tile := style.tile()
+	if tile == solidTile {
+		if c != nil && c.pixels != nil {
+			c.FloodFill(x, y, ink)
+		}
 		return
 	}
-	stop := border.rgba()
-	if c.pixels.RGBAAt(seed.X, seed.Y) == stop {
+	c.fillRegion(image.Pt(x, y), nil, tile, ink)
+}
+
+// BoundaryFillWithStyle selects pixels from the original [Canvas.BoundaryFill]
+// region. Gaps allow passage and preserve all four channels. The border
+// itself is excluded, even when ink matches it.
+func (c *Canvas) BoundaryFillWithStyle(x, y int, border Color, style FillStyle, ink Color) {
+	c.fillRegion(image.Pt(x, y), &border, style.tile(), ink)
+}
+
+func (c *Canvas) fillRegion(seed image.Point, border *Color, tile fillTile, ink Color) {
+	bounds := image.Rectangle{Max: c.Size()}
+	if tile == 0 || !seed.In(bounds) {
 		return
+	}
+	from := c.pixels.RGBAAt(seed.X, seed.Y)
+	// Flood includes the seed color. Boundary excludes the border color.
+	match := from
+	if border != nil {
+		match = border.rgba()
+		if from == match {
+			return
+		}
+	} else if from == ink.rgba() {
+		return
+	}
+
+	accepts := func(p image.Point) bool {
+		pixel := c.pixels.RGBAAt(p.X, p.Y)
+		if border != nil {
+			return pixel != match
+		}
+		return pixel == match
 	}
 
 	// Mark discovery before painting. Only undiscovered pixels need a
@@ -39,9 +75,9 @@ func (c *Canvas) fillRegion(seed image.Point, border, ink Color) {
 	var next []image.Point
 	for len(front) > 0 {
 		for _, p := range front {
-			c.Pixel(p.X, p.Y, ink)
+			c.fillPixel(p.X, p.Y, tile, ink)
 			for _, q := range [...]image.Point{{p.X - 1, p.Y}, {p.X + 1, p.Y}, {p.X, p.Y - 1}, {p.X, p.Y + 1}} {
-				if q.In(bounds) && mark(q) && c.pixels.RGBAAt(q.X, q.Y) != stop {
+				if q.In(bounds) && mark(q) && accepts(q) {
 					next = append(next, q)
 				}
 			}

@@ -173,3 +173,78 @@ func TestBoundaryFill(t *testing.T) {
 		c.BoundaryFill(0, 0, graphics.White, graphics.Yellow)
 	}
 }
+
+func TestRegionStyles(t *testing.T) {
+	for _, tc := range fillCases {
+		t.Run(tc.name, func(t *testing.T) {
+			for _, rows := range [][]string{
+				{"B"}, {"..KK", "K.K."}, {"YBY", "BYB", "YBY"},
+				{"B.KRYK", "BK.RYR", "..BK.Y", "BK.RRK"},
+				{"BBBBBBBBBBBBBBBBB", "WWWWWWWWWWWWWWWWB", "BBBBBBBBBBBBBBBBB"},
+			} {
+				for y, row := range rows {
+					for x := range len(row) {
+						for _, wall := range []byte{0, 'W', 'K', 'Y'} {
+							c := picture(t, rows...)
+							want := regionWant(c, image.Pt(x, y), wall, tc.rows)
+							if wall == 0 {
+								c.FloodFillWithStyle(x, y, tc.style, graphics.Yellow)
+							} else {
+								v := regionColors[wall]
+								c.BoundaryFillWithStyle(x, y, graphics.RGB(v[0], v[1], v[2]), tc.style, graphics.Yellow)
+							}
+							checkRegion(t, c, want)
+						}
+					}
+				}
+			}
+			for _, wall := range []byte{0, 'W'} {
+				for _, transparent := range []bool{true, false} {
+					c := canvas(t, 17, 17)
+					if transparent {
+						c.ClearTransparent()
+					}
+					want := regionWant(c, image.Pt(16, 16), wall, tc.rows)
+					style := tc.style
+					if wall == 0 {
+						c.FloodFillWithStyle(16, 16, style, graphics.Yellow)
+					} else {
+						c.BoundaryFillWithStyle(16, 16, graphics.White, style, graphics.Yellow)
+					}
+					style.Rows[0] ^= 255
+					checkRegion(t, c, want)
+				}
+			}
+		})
+	}
+}
+
+func TestRegionGapSeed(t *testing.T) {
+	s := graphics.FillStyle{Pattern: graphics.FillHorizontal}
+	for _, row := range []string{"WYYYRBBBW", "WYYYYYYYW"} {
+		c := canvas(t, 9, 7)
+		splitBox(c)
+		want := packed(c)
+		copy(want[4*9*4:5*9*4], boxBytes(row)[4*9*4:])
+		if row[4] == 'R' {
+			c.FloodFillWithStyle(2, 2, s, graphics.Yellow)
+		} else {
+			c.BoundaryFillWithStyle(2, 2, graphics.White, s, graphics.Yellow)
+		}
+		checkRegion(t, c, want)
+	}
+	for _, c := range []*graphics.Canvas{nil, {}, canvas(t, 9, 7)} {
+		for _, style := range []graphics.FillStyle{{}, s} {
+			for _, p := range outsideSeeds {
+				c.FloodFillWithStyle(p.X, p.Y, style, graphics.Yellow)
+				c.BoundaryFillWithStyle(p.X, p.Y, graphics.White, style, graphics.Yellow)
+			}
+			if c.Size().X == 0 {
+				c.FloodFillWithStyle(0, 0, style, graphics.Yellow)
+				c.BoundaryFillWithStyle(0, 0, graphics.White, style, graphics.Yellow)
+			} else {
+				samePixels(t, c, canvas(t, 9, 7))
+			}
+		}
+	}
+}

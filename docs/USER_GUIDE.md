@@ -66,6 +66,21 @@ and stop at white, replace only the last line and run again.
 screen.BoundaryFill(2, 2, graphics.White, graphics.Yellow)
 ```
 
+To keep some blue and red, replace the final call with these two lines.
+
+```go
+style := graphics.FillStyle{Pattern: graphics.FillHorizontal}
+screen.FloodFillWithStyle(2, 2, style, graphics.Yellow)
+```
+
+Keep the style and try this last line on another fresh box.
+
+```go
+screen.BoundaryFillWithStyle(2, 2, graphics.White, style, graphics.Yellow)
+```
+
+The seed stays blue. Both fills travel through gaps to paint on row 4.
+
 ### Patterned fills
 
 Start with the [first drawing](../README.md#first-drawing).
