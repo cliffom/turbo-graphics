@@ -368,7 +368,7 @@ Use a pen when you find the next point as you go.
   `pen.Position()` gives you a copy of its current point.
 - `MoveBy` and `LineBy` take steps from that point. Positive x goes right
   and positive y goes down, so `-height` takes you up to the roof.
-- Moves leave the picture alone. Lines include both endpoints. A line
+- Moves leave the picture alone. Default lines include both endpoints. A default line
   back to the same point paints one pixel. See the
   [checked example](../example_test.go) for two buildings with a blue gap.
 
@@ -460,7 +460,7 @@ counts, and a square centered just outside can reach the drawing.
 
 - `graphics.LineStyle{}` gives an ordinary solid line. Width 0 means 1.
   Use widths from 0 through `graphics.MaxDimension`. A zero-length line
-  or a path of identical points paints one square.
+  or a path of identical points paints one square if selected.
 - An invalid width, unknown pattern or coordinate outside
   ±`graphics.MaxCoordinate` cancels the entire call. A path needs at
   least two entries.
@@ -491,6 +491,25 @@ centers. With wider squares, neighboring marks can cover a gap.
 one-byte records, validate and convert preset values explicitly. For new
 records store a separate custom flag and the original mask byte, then
 rebuild with `CustomLinePattern`. Truncating the pattern loses information.
+
+Keep the style above and replace the line call with this route.
+
+```go
+pen := screen.Pen(graphics.Yellow)
+pen.SetStyle(style)
+pen.MoveTo(1, 1)
+pen.LineTo(4, 1)
+// pen.MoveBy(0, 0)
+pen.LineTo(4, 6)
+```
+
+The marks are (1,1), (3,1), (4,1) and (4,6). The corner is step 3.
+The next mark waits for step 8. Uncomment the move to lift the pen.
+Even a zero move restarts the mask, so the vertical marks land at
+y = 1, 3 and 4. Reassigning a valid style also restarts it. Invalid
+styles and destinations leave the pen alone. Each pen keeps its own
+copy. A repeated point samples the current bit without advancing.
+Changing ink keeps the pattern going and can repaint a selected join.
 
 ### Arcs
 

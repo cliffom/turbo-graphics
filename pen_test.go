@@ -284,3 +284,93 @@ func TestPenSeparateCanvases(t *testing.T) {
 	want.Line(0, 0, 0, 3, graphics.White)
 	samePixels(t, b, want)
 }
+
+func TestPenStylePrefixes(t *testing.T) {
+	const m = graphics.MaxCoordinate
+	path := []image.Point{{1, 1}, {4, 1}, {4, 6}, {4, 6}, {4, 1}, {-m, 2}, {-m, -m}, {m, -m}, {7, 4}, {1, 1}}
+	for _, pattern := range []graphics.LinePattern{graphics.LineSolid, graphics.LineDotted, graphics.LineDashed, graphics.CustomLinePattern(0), graphics.CustomLinePattern(255), graphics.CustomLinePattern(0xb0)} {
+		for _, w := range []int{0, 1, 2, 3} {
+			s := graphics.LineStyle{Width: w, Pattern: pattern}
+			got, want := canvas(t, 10, 8), canvas(t, 10, 8)
+			p := got.Pen(graphics.Red)
+			p.SetStyle(s)
+			p.MoveTo(1, 1)
+			for i, q := range path[1:] {
+				p.SetStyle(graphics.LineStyle{Pattern: 255})
+				p.SetStyle(graphics.LineStyle{Width: -1})
+				p.LineBy(1, math.MaxInt)
+				p.MoveBy(math.MinInt, 1)
+				p.LineTo(m+1, 1)
+				p.MoveTo(1, -m-1)
+				if i%2 == 0 {
+					p.LineTo(q.X, q.Y)
+				} else {
+					d := q.Sub(path[i])
+					p.LineBy(d.X, d.Y)
+				}
+				checkPosition(t, p, q.X, q.Y)
+				want.Clear(graphics.Black)
+				want.PolylineWithStyle(path[:i+2], s, graphics.Red)
+				samePixels(t, got, want)
+			}
+		}
+	}
+}
+
+func TestPenStyleRestart(t *testing.T) {
+	for _, action := range []string{"continue", "ink", "move", "step", "reassign"} {
+		c, want := canvas(t, 7, 7), canvas(t, 7, 7)
+		s := graphics.LineStyle{Pattern: graphics.CustomLinePattern(0xb0)}
+		p := c.Pen(graphics.Red)
+		p.SetStyle(s)
+		p.MoveTo(1, 1)
+		p.LineBy(3, 0)
+		marks(image.Pt(1, 1), image.Pt(3, 1), image.Pt(4, 1))(want, graphics.Red)
+		ink := graphics.Red
+		switch action {
+		case "ink":
+			ink = graphics.Yellow
+			p.SetInk(ink)
+		case "move":
+			p.MoveTo(4, 1)
+		case "step":
+			p.MoveBy(0, 0)
+		case "reassign":
+			p.SetStyle(s)
+		}
+		p.LineTo(4, 6)
+		want.Pixel(4, 1, ink)
+		if action == "continue" || action == "ink" {
+			want.Pixel(4, 6, ink)
+		} else {
+			want.Pixel(4, 3, ink)
+			want.Pixel(4, 4, ink)
+		}
+		samePixels(t, c, want)
+	}
+}
+
+func TestPenStyleCopies(t *testing.T) {
+	c, want := canvas(t, 10, 10), canvas(t, 10, 10)
+	alias := *c
+	s := graphics.LineStyle{Pattern: graphics.CustomLinePattern(0xb0)}
+	p := alias.Pen(graphics.Red)
+	p.SetStyle(s)
+	p.LineTo(3, 0)
+	q := *p
+	r := c.Pen(graphics.White)
+	r.SetStyle(s)
+	s.Pattern = graphics.LineSolid
+	r.MoveTo(0, 9)
+	r.LineBy(1, 0)
+	q.SetInk(graphics.Green)
+	c.ClearTransparent()
+	want.ClearTransparent()
+	q.LineBy(0, 5)
+	r.LineBy(3, 0)
+	p.LineTo(8, 0)
+	marks(image.Pt(3, 5))(want, graphics.Green)
+	marks(image.Pt(2, 9), image.Pt(3, 9))(want, graphics.White)
+	marks(image.Pt(3, 0), image.Pt(8, 0))(want, graphics.Red)
+	samePixels(t, c, want)
+}
