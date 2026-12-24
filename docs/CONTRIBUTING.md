@@ -19,7 +19,7 @@ programs with ordinary Go.
 
 ## Development checks
 
-Start with [the examples](USER_GUIDE.md#graphics-examples) and use the Go
+Start with [the examples](EXAMPLES.md#graphics-examples) and use the Go
 version in [go.mod](../go.mod). Run these checks from the repository root.
 
 ```sh
@@ -172,7 +172,7 @@ skipped, no connected devices and a supplied standard controller sample.
 The supplied sample measures selection and filtering only. Measure native
 polling separately inside a focused `Animate` callback with a mapped pad.
 
-For a physical check, try the [gamepad example](USER_GUIDE.md#use-a-gamepad)
+For a physical check, try the [gamepad example](GAMES.md#use-a-gamepad)
 with the controller already connected and again after plugging it in.
 Hold the stick to one side and the bottom face button down. Switch windows
 and back, then repeat with a disconnect and reconnect. Check for a single
@@ -210,9 +210,9 @@ texture recreation. It also compares a 384×216 checkerboard presented
 at 2× and 3× with `DrawCanvas`, including the margins at 1280×720.
 Repeat with `TGO_TEST_GRAPHICS_WINDOW=1 go test -race -count=1 .`.
 Ordinary tests count texture creations and uploads without opening a window.
-Try the [window options](USER_GUIDE.md#pixel-art-windows) with Show and
+Try the [window options](GAMES.md#pixel-art-windows) with Show and
 Animate in separate processes on Retina. Try the
-[fixed-rate example](USER_GUIDE.md#fixed-rate-animation) with the local module
+[fixed-rate example](GAMES.md#fixed-rate-animation) with the local module
 too. Check the requested opening size against 80% of the display. Compare
 `go test -run Fixed -bench FixedAnimation -benchmem . ./internal/animation` with a native run.
 The benchmark uses synthetic timestamps and excludes the window and device
@@ -220,7 +220,7 @@ polling. Record physical controller latency separately. Switch away while
 holding a control and verify one interruption on return, with no catch-up
 burst. Check the Unicode title and the default **Turbo Graphics** title
 in the [first drawing](../README.md#first-drawing). Each gallery window
-should match its [example name](USER_GUIDE.md#graphics-examples), including
+should match its [example name](EXAMPLES.md#graphics-examples), including
 **Hello Graphics** for `circles`. Resize through 3×, 2×, below 1× and back.
 Check the four corners and click just outside each edge in the margins.
 For the two circles commands, check that ten rings remain circular after

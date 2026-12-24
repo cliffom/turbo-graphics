@@ -82,7 +82,7 @@ if err != nil {
 Run `go run .`. The yellow ball travels right and starts over at the left.
 Each frame calls your function once while focused. `Clear` erases the last
 frame. Remove it to leave a stripe, then put it back. Press **Esc** to quit.
-Use one display call per process. Next, [steer with the arrow keys](docs/USER_GUIDE.md#animate-a-drawing).
+Use one display call per process. Next, [steer with the arrow keys](docs/ANIMATION.md#animate-a-drawing).
 
 ## Try the examples
 
@@ -96,11 +96,11 @@ Press **Esc** to exit. To experiment, replace your project's `main.go` with
 [a copy](examples/arcade/main.go) and run `go run .` there. In a checkout,
 edit the source and run `go run ./examples/arcade` from the repository root.
 
-- **Draw pictures** with [shapes and colors](docs/USER_GUIDE.md#draw-on-a-canvas).
-- **Make interactive programs** with [keyboard and mouse input](docs/USER_GUIDE.md#keyboard-and-mouse).
-- **Build small games** with [sprites](docs/USER_GUIDE.md#pixel-sprites) and [fixed updates](docs/USER_GUIDE.md#fixed-rate-animation).
+- **Draw pictures** with [shapes and colors](docs/GETTING_STARTED.md#draw-on-a-canvas).
+- **Make interactive programs** with [keyboard and mouse input](docs/ANIMATION.md).
+- **Build small games** with [motion](#first-animation), [sprites](docs/IMAGES.md#pixel-sprites) and [fixed updates](docs/GAMES.md#fixed-rate-animation).
 
-Browse the [user guide](docs/USER_GUIDE.md), [22 examples](docs/USER_GUIDE.md#graphics-examples)
+Browse the [user guide](docs/USER_GUIDE.md), [22 examples](docs/EXAMPLES.md#graphics-examples)
 or [Go documentation](https://pkg.go.dev/github.com/cliffom/turbo-graphics).
 In your module run `go doc -all github.com/cliffom/turbo-graphics` for the API.
 
