@@ -24,12 +24,11 @@ func (c *Canvas) RectangleWithStyle(x0, y0, x1, y1 int, style LineStyle, ink Col
 	}
 
 	// Ordered unsigned differences cover even MinInt through MaxInt.
-	// Cap the inset before adding and reduce distances before converting.
-	period := uint(8 * w)
+	// Cap the inset before adding.
 	if x0 != x1 || y0 == y1 {
 		dy := int(min(uint(w-1), uint(y1)-uint(y0)))
 		for x := left; x <= right; x++ {
-			if style.Pattern.selected(int64((uint(x)-uint(x0))%period), w) {
+			if style.Pattern.selected(uint64(uint(x)-uint(x0)), w) {
 				c.FillRectangle(x, y0, x, y0+dy, ink)
 				c.FillRectangle(x, y1-dy, x, y1, ink)
 			}
@@ -38,7 +37,7 @@ func (c *Canvas) RectangleWithStyle(x0, y0, x1, y1 int, style LineStyle, ink Col
 	if y0 != y1 {
 		dx := int(min(uint(w-1), uint(x1)-uint(x0)))
 		for y := top; y <= bottom; y++ {
-			if style.Pattern.selected(int64((uint(y)-uint(y0))%period), w) {
+			if style.Pattern.selected(uint64(uint(y)-uint(y0)), w) {
 				c.FillRectangle(x0, y, x0+dx, y, ink)
 				c.FillRectangle(x1-dx, y, x1, y, ink)
 			}

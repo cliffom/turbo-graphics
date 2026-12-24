@@ -9,7 +9,7 @@ type Pen struct {
 	point  image.Point
 	ink    Color
 	style  LineStyle
-	phase  int64
+	phase  uint64
 }
 
 // Pen returns an independent pen at (0,0) with the given opaque ink

@@ -243,3 +243,13 @@ func TestCustomLine(t *testing.T) {
 	s.Width = graphics.MaxDimension
 	compareLines(t, 8, 7, segment(image.Point{}, image.Point{}, s), func(c *graphics.Canvas, ink graphics.Color) { c.Clear(ink) })
 }
+
+func TestStrokeDottedClip(t *testing.T) {
+	for _, w := range []int{1, 2, 3, 9} {
+		s := graphics.LineStyle{Width: w, Pattern: graphics.LineDotted}
+		for i := range 4 * w {
+			path := []image.Point{{35 + i, 1}, {35, 1}, {-20, 8}, {7, -2}, {7, 18}}
+			compareLines(t, 16, 12, styledPath(t, path, s), referenceStroke(path, s))
+		}
+	}
+}

@@ -70,7 +70,7 @@ func (c *Canvas) PolygonWithStyle(points []image.Point, style LineStyle, ink Col
 }
 
 func (c *Canvas) strokePath(points []image.Point, style LineStyle, ink Color, closed bool) {
-	var phase int64
+	var phase uint64
 	a := points[0]
 	for _, b := range points[1:] {
 		c.styledLine(a.X, a.Y, b.X, b.Y, style, ink, phase)
@@ -84,12 +84,12 @@ func (c *Canvas) strokePath(points []image.Point, style LineStyle, ink Color, cl
 
 // Eight widths is a multiple of every period, including custom masks.
 // Count hidden travel and reduce after each leg.
-func (s LineStyle) advance(phase int64, a, b image.Point) int64 {
+func (s LineStyle) advance(phase uint64, a, b image.Point) uint64 {
 	d := b.Sub(a)
-	return (phase + int64(max(d.X, -d.X, d.Y, -d.Y))) % int64(8*max(s.Width, 1))
+	return (phase + uint64(max(d.X, -d.X, d.Y, -d.Y))) % uint64(8*max(s.Width, 1))
 }
 
-func (c *Canvas) styledLine(x0, y0, x1, y1 int, style LineStyle, ink Color, phase int64) {
+func (c *Canvas) styledLine(x0, y0, x1, y1 int, style LineStyle, ink Color, phase uint64) {
 	w := max(1, style.Width)
 	if style.Pattern == LineSolid && w == 1 {
 		c.line(x0, y0, x1, y1, ink)
@@ -122,22 +122,38 @@ func (c *Canvas) styledLine(x0, y0, x1, y1 int, style LineStyle, ink Color, phas
 	}
 	n := int64(x1 - x0)
 	base := (int64(y0)+MaxCoordinate)*n + n/2
-	for x := max(x0, -hi); x <= min(x1, limit-1+lo); x++ {
-		k := phase + int64(max(x-start, start-x))
-		if !style.Pattern.selected(k, w) {
+	first, last := max(x0, -hi), min(x1, limit-1+lo)
+	// Jump between dots. Align the first visible center in the original
+	// direction, even when walking the segment backwards.
+	stride := 1
+	if style.Pattern == LineDotted {
+		stride = 4 * w
+		offset := int((phase + uint64(max(first-start, start-first))) % uint64(stride))
+		if start == x0 {
+			offset = (stride - offset) % stride
+		}
+		first += offset
+	}
+	for x := first; x <= last; x += stride {
+		k := phase + uint64(max(x-start, start-x))
+		if stride == 1 && !style.Pattern.selected(k, w) {
 			continue
 		}
 		y := int((base+int64(x-x0)*int64(y1-y0))/n) - MaxCoordinate
+		px, py := x, y
 		if steep {
-			c.FillRectangle(y-lo, x-lo, y+hi, x+hi, ink)
+			px, py = y, x
+		}
+		if w == 1 {
+			c.Pixel(px, py, ink)
 		} else {
-			c.FillRectangle(x-lo, y-lo, x+hi, y+hi, ink)
+			c.FillRectangle(px-lo, py-lo, px+hi, py+hi, ink)
 		}
 	}
 }
 
-func (p LinePattern) selected(k int64, width int) bool {
-	w := int64(width)
+func (p LinePattern) selected(k uint64, width int) bool {
+	w := uint64(width)
 	switch p {
 	case LineDashed:
 		return k%(8*w) < 4*w
