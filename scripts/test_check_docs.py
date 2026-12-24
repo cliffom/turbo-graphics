@@ -2,6 +2,7 @@
 from pathlib import Path
 import os
 import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -85,6 +86,34 @@ class DocumentationTests(unittest.TestCase):
         with patch("subprocess.check_output", return_value=b'{"tag_name":"v0.2.0"}'), \
                 patch.object(docs, "STABLE", "v0.1.0"), self.assertRaisesRegex(ValueError, "latest"):
             docs.verify_public("v0.1.0")
+
+    def test_empty_tag(self):
+        result = subprocess.run([sys.executable, "scripts/check_docs.py", "--published", ""],
+                                text=True, capture_output=True)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("nonempty release tag", result.stderr)
+
+    def test_checkout_only(self):
+        command = f"Release · `go run {docs.MODULE}/examples/paint@{docs.STABLE}`"
+        page = self.pages[docs.GALLERY].replace(command, "**Checkout only**")
+        released = docs.gallery({**self.pages, docs.GALLERY: page}, docs.STABLE)
+        self.assertNotIn("paint", released)
+        self.assertIn("bricks", released)
+        with self.assertRaises(ValueError):
+            docs.gallery({**self.pages, docs.GALLERY: page.replace("**Checkout only**", "")},
+                         docs.STABLE)
+
+    def test_missing_release_package(self):
+        # A standalone local file can build even when its advertised import is absent.
+        project = self.root / "drawing"
+        project.mkdir()
+        docs.go(project, "mod", "init", docs.MODULE)
+        src = project / "examples" / "paint"
+        src.mkdir(parents=True)
+        (src / "main.go").write_text("package main\nfunc main() {}\n")
+        docs.build_released(project, ["paint"])
+        with self.assertRaises(subprocess.CalledProcessError):
+            docs.build_released(project, ["paint2"])
 
     def test_bad_edit(self):
         readme = self.root / "README.md"

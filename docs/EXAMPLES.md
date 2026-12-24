@@ -41,7 +41,7 @@ Draw a ring at each radius. Replace `Yellow` with `LightCyan` to recolor all ten
 
 Release · `go run github.com/cliffom/turbo-graphics/examples/palette@v0.21.0`
 
-Compare named colors. Increase `gap` from 8 to 12 for more black between swatches.
+Compare named colors. Increase `gap` from 8 to 12 for more dark navy between swatches.
 
 ### Random Lines
 

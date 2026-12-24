@@ -139,6 +139,7 @@ def gallery(pages, version):
         counts = re.findall(r"\b(\d+) (?:programs|examples)\b", visible[p])
         require(counts and set(counts) == {str(len(sources))}, p, "wrong example count")
     previews = {"house", "quilt", "technical", "arcade", "dashboard", "bricks"}
+    released = []
     seen = set()
     entries = re.split(r"^### ", visible[GALLERY], flags=re.M)[1:]
     for entry in entries:
@@ -165,11 +166,16 @@ def gallery(pages, version):
         require(len(lessons) == 1 and lessons[0] in
                 {"GETTING_STARTED", "DRAWING", "STYLES", "TEXT", "ANIMATION", "IMAGES", "GAMES"},
                 where, "missing lesson")
-        require(re.findall(r"`go run ([^`]+)`", body) ==
-                [f"./examples/{name}", f"{MODULE}/examples/{name}@{version}"],
-                where, "wrong run commands")
+        commands = [f"./examples/{name}"]
+        if "**Checkout only**" not in body.splitlines():
+            commands.append(f"{MODULE}/examples/{name}@{version}")
+            released.append(name)
+        require(re.findall(r"`go run ([^`]+)`", body) == commands, where, "wrong run commands")
     require(not previews, README, f"missing previews {previews}")
     require(seen == sources.keys(), GALLERY, f"missing entries {sources.keys() - seen}")
+
+    require("arcade" in released, README, "Arcade is advertised as released")
+    return released
 
 
 def tutorials(paths):
@@ -253,29 +259,41 @@ def verify_public(version):
     print("Verified", version, origin, flush=True)
 
 
-def consumer(root, programs, version):
+def build_released(project, released):
+    # Check the commands against the pinned dependency before copying local files.
+    packages = [f"{MODULE}/examples/{name}" for name in released]
+    names = go(project, "list", "-f", "{{.Name}}", *packages, capture=True).splitlines()
+    require(names == ["main"] * len(packages), "gallery", "expected executable packages")
+    output = project.parent / "commands"
+    output.mkdir()
+    go(project, "build", "-o", str(output), *packages)
+
+
+def consumer(root, programs, version, released):
     project = root / "drawing"
     project.mkdir()
     go(project, "mod", "init", "drawing")
-    if version:
+    if version is not None:
         go(project, "get", MODULE + "@" + version)
     else:
         go(project, "mod", "edit", "-replace", f"{MODULE}={Path.cwd()}")
     first = next(code for name, code in programs.items() if name.startswith("README-"))
     (project / "main.go").write_text(first)
     go(project, "mod", "tidy")
-    if version:
+    if version is not None:
         selected = json.loads(go(project, "list", "-m", "-json", MODULE, capture=True))
         require(selected["Version"] == version and "Replace" not in selected,
                 "module", f"wrong selection {selected}")
         print(selected, flush=True)
     go(project, "build", ".")
-    if version:
-        shutil.copytree("examples", project / "examples")
-        for src in sorted((project / "examples").glob("*/main.go")):
-            go(project, "build", "-o", str(root / "single"), str(src))
+    if version is not None:
+        build_released(project, released)
+        for name in released:
+            target = project / "examples" / name
+            shutil.copytree(Path("examples") / name, target)
+            go(project, "build", "-o", str(root / "single"), str(target / "main.go"))
     compile_programs(project, programs)
-    if version:
+    if version is not None:
         go(project, "test", "-count=1", "./...")
         old = root / "old"
         old.mkdir()
@@ -297,20 +315,22 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--published", metavar="TAG")
     version = parser.parse_args().published
+    if version is not None and not version.strip():
+        parser.error("--published needs a nonempty release tag")
     os.environ.update(GOWORK="off", GOFLAGS="", GOPROXY="off", GONOPROXY="none")
     paths = [README, Path("AGENTS.md"), *sorted(Path("docs").rglob("*.md"))]
     pages = {p: p.read_text() for p in paths}
     images = navigation(paths)
     pins(pages, STABLE)
-    gallery(pages, STABLE)
+    released = gallery(pages, STABLE)
     go(".", "run", "scripts/check_png.go", *sorted(images))
     programs = tutorials(paths)
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
-        if version:
+        if version is not None:
             verify_public(version)
             os.environ.update(GOPROXY="https://proxy.golang.org", GOMODCACHE=str(root / "cache"))
-        consumer(root, programs, version)
+        consumer(root, programs, version, released)
     print(f"Checked {len(paths)} pages, {len(images)} images and {len(programs)} tutorial builds")
 
 

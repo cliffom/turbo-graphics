@@ -315,7 +315,9 @@ headings. Keep the linked headings in the [guide](USER_GUIDE.md) for
 incoming URLs. Each third-level gallery heading names a window and needs
 one image, source, lesson and both run commands. Keep current commands
 explicit. Describe older versions in prose and label upcoming material
-**Checkout only** with a checkout command. The checker reads complete
+**Checkout only** with a checkout command. For an unreleased gallery
+entry put that bold marker alone on a line in place of its release command.
+The offline consumer still builds every entry. The checker reads complete
 `package main` Go fences and assembles the README edits, keyboard callback,
 four Arcade replacements and frozen tile from their lesson headings. Add
 new replacement contexts to `tutorials` in [the checker](../scripts/check_docs.py).
@@ -346,8 +348,10 @@ the tag commit and public proxy origin. It sets `GOWORK=off` and
 `GOPROXY=https://proxy.golang.org` with a fresh module cache. It creates
 a fresh module, installs the tag, saves the actual first program, tidies,
 checks `go list -m -json` for the exact version without a replacement and
-builds it. It builds each copied gallery file alone and builds and tests
-all packages. It also upgrades a separate copy of an older project.
+builds it. It checks every advertised gallery path is a main package in
+the pinned module and builds those commands without launching them.
+It then builds each released example's copied file alone and builds and
+tests the copied packages. It also upgrades a separate copy of an older project.
 No vendor directory or workspace supplies the release.
 
 Record the command, tag, hash and results separately from checkout tests.
