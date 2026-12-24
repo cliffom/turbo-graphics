@@ -134,6 +134,113 @@ belong to Turbo Go. Verify the new version from a fresh consumer through
 the public Go proxy before updating the IDE's starter pin and checksums.
 Turbo Go owns the offline bundle, menu entries and debugger walkthroughs.
 
+## Performance regression review
+
+Compare the candidate with its merge base on current main and the last
+stable tag. Isolate each change against the same base before combining.
+Record full SHAs, harness differences, CPU, architecture, OS, power mode,
+Go and benchstat versions, cgo, build flags and scheduler settings. Use
+the same idle machine on power, with profiling and race detection off.
+Separate architectures. Keep shared CI timing informational until runner
+repeatability is demonstrated.
+
+Choose workloads and counts before measuring. Pair public methods with
+a real example or consumer, typical and heavy scenes, small and large
+inputs, clipped cases and unchanged controls. Count calls from the scene
+or label a hypothetical stress estimate. Time drawing after setup. Check
+pixels and allocations separately. Use identical benchmark files, copying
+new tests that compile against both into disposable trees.
+
+From the checkout root with benchstat on PATH, run this shell example
+for existing shape benchmarks. Substitute refs and filters as needed.
+
+```sh
+set -eu
+export GOWORK=off CGO_ENABLED=0 GOMAXPROCS=1 GOFLAGS=''
+out=$(mktemp -d)
+git merge-base HEAD origin/main > "$out/base.ref"
+git rev-parse HEAD > "$out/new.ref"
+for name in base new; do
+    mkdir "$out/$name"
+    git archive "$(cat "$out/$name.ref")" > "$out/src.tar"
+    tar -xf "$out/src.tar" -C "$out/$name"
+    (cd "$out/$name" && go test -c -o "$out/$name.test" .)
+done
+sample() {
+    "$out/$1.test" -test.run '^$' -test.bench '^BenchmarkShapes$' \
+        -test.benchmem -test.benchtime=100ms
+}
+for name in base new; do sample "$name" >/dev/null; done
+for round in 1 2 3 4 5 6; do
+    order='base new'
+    if [ $((round % 2)) = 0 ]; then order='new base'; fi
+    for name in $order; do sample "$name" >> "$out/$name.txt"; done
+done
+benchstat "$out/base.txt" "$out/new.txt"
+```
+
+Discard one warm-up per binary. Start with six alternating pairs so each
+order runs three times and benchstat can estimate a 95% median interval.
+Report both medians, intervals, sample count and two-sided p-value.
+Use p < 0.05 as evidence, never as a measure of cost. Inspect raw samples
+for drift and order effects. Repeat affected cases in a separate series
+of at least ten alternating pairs at 250 ms or longer for conflicting
+directions, drift, or uncertainty that could change a release decision.
+Keep both series. Investigate isolated outliers across many comparisons
+before attributing them to code. Confirm claimed wins and potential
+blocks in a second series. If still inconclusive, claim no gain, record
+the gap and hold a plausible material loss for profiling and isolation.
+
+### Decide per workload
+
+Subtract baseline median ns/op from candidate. Divide by baseline and
+multiply by 100 for percent. Multiply the delta by calls per frame and
+divide by 1,000,000 for estimated ms/frame. Divide by 16.667 or 8.333
+and multiply by 100 for the share of a 60 or 120 Hz budget. Normalize
+multi-frame replays first. Avoid counting both components and their scene.
+
+- **Accept** small changes below both screens, or noise safely below
+  material impact. **Repeat** uncertain cases as above.
+- **Investigate** a significant slowdown of at least 5% or an extra
+  0.20 ms per representative frame (200,000 ns/op for one call,
+  200 ns/op for 1,000). Five percent flags a twentieth of existing work,
+  while 0.20 ms consumes 1.2% or 2.4% of a frame before other changes.
+  Check profiles, controls and actual call volume.
+- **Block** a confirmed timing loss meeting both thresholds on any
+  representative workload. A win elsewhere cannot offset it. **Track**
+  a confirmed one-screen loss as a follow-up with evidence and owner.
+  For new features set a scene and allocation budget up front and test
+  against it. Apply the regression rules to existing operations throughout.
+- **Block** any correctness failure or new allocation or byte on a
+  zero-allocation path. Use allocation tests for rare events hidden by
+  rounding. Investigate any increase in either B/op or allocs/op on
+  allocating paths and block confirmed increases without explicit budget
+  justification. More heap traffic can trigger collections outside the draw.
+- Run the [native checks](#periodic-redraw) separately. Preserve all
+  [polling outcomes](#idle-polling-regression-check), including repeats
+  and inconclusive controls. Block FAIL, incorrect uploads or stale pixels.
+  For matched native scenes investigate a p99 interval increase of 1 ms
+  or 10% and block when both persist in reversed order with stable controls.
+  One millisecond costs 12% at 120 Hz and the relative screen filters
+  small shifts on already slow displays. Repeat unstable results and
+  document unresolved coverage separately from physical input checks.
+
+In [the pattern comparison](https://github.com/cliffom/turbo-graphics/pull/52),
+1,596 → 1,743 ns per circle (+9.2%, +147 ns) would cost 0.147 ms at
+1,000 per frame (0.88% and 1.76%). The shorter +4.6% run calls for
+repeat measurement and investigation, not a timing block at that count.
+By contrast, a confirmed 2,000 → 2,300 ns (+15%, +300 ns) at an observed
+1,000 calls adds 0.30 ms (1.8% and 3.6%). Block and fix it.
+
+### PR performance report
+
+- Base, candidate, harness, machine, toolchain, environment and commands
+- Workload, calls/frame, warm-up, sample order and count
+- Before → after medians and intervals, ns/op delta, percent, p-value
+- B/op and allocs/op before → after, throughput where applicable
+- Estimated ms/frame and both budget shares, measured scene results
+- Correctness, native and physical evidence, uncertainty, decision and reason
+
 ## Fixed-rate checks
 
 Keep scheduling, focus, input filtering and callback dispatch in
