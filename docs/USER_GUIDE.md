@@ -1,6 +1,6 @@
 # Drawing with Turbo Graphics
 
-This guide uses [Turbo Graphics v0.18.0](https://github.com/cliffom/turbo-graphics/releases/tag/v0.18.0).
+This guide uses [Turbo Graphics v0.19.0](https://github.com/cliffom/turbo-graphics/releases/tag/v0.19.0).
 Start with the [first drawing](../README.md#first-drawing) or
 [upgrade an existing project](../README.md#upgrade-an-existing-project).
 You can also run the [20 examples](#graphics-examples) from the repository
@@ -48,11 +48,10 @@ drawing methods and coordinate limits.
 
 ### Region fills
 
-Boundary and styled region fills are available only in the checkout.
-Copy the [first drawing](../README.md#first-drawing) into a new file
-`../experiment.go` beside the checkout. From the repository root, run
-`go run ../experiment.go` after each edit to start fresh. Replace the circle
-with a tiny box split by a red stripe.
+Start with the [first drawing](../README.md#first-drawing) using
+Turbo Graphics v0.19.0 or later. Replace the circle with a tiny box
+split by a red stripe. Run `go run .` from your project directory after
+each edit to start with a fresh box.
 
 ```go
 screen.FillRectangle(1, 1, 7, 5, graphics.Blue)
@@ -1274,11 +1273,15 @@ Restore 44 when you finish.
 
 ### Coloring Book
 
-Run `go run ./examples/coloring` from the checkout. In
-[Coloring Book](../examples/coloring/main.go), each fresh left click
-paints once. **B** switches the [region rule](#region-fills), **P**
-switches between solid and a diagonal tile, and **R** restores just the
-art. **Esc** exits.
+Run [Coloring Book](../examples/coloring/main.go) from any directory.
+
+```sh
+go run github.com/cliffom/turbo-graphics/examples/coloring@v0.19.0
+```
+
+Each fresh left click paints once. **B** switches the
+[region rule](#region-fills), **P** switches between solid and a diagonal
+tile, and **R** restores just the art. **Esc** exits.
 
 Click screen pixel (97,88). The art starts at (32,40), so this is local
 (65,48). All coordinates below are local. Only the left patch turns
@@ -1288,7 +1291,9 @@ Look for yellow at (64,48), (128,48) and (192,48). The gaps at (65,48),
 (128,49) and (192,49) stay blue, red and blue. Try **R**, then **B** to
 keep the pattern on the left.
 
-Try each edit separately and run again from the defaults.
+To try the edits, change [main.go](../examples/coloring/main.go) and run
+`go run ./examples/coloring` from the repository root. Start each edit
+from the defaults.
 
 1. Set `openBorder` to `true`. Press **B** and click the same spot. Yellow
    escapes through (64,8) to (0,0). The remaining white and the legend
@@ -1320,4 +1325,4 @@ Try each edit separately and run again from the defaults.
 | [`skyline`](../examples/skyline/main.go) | [Skyline](#pen-drawing) | Raise the first roof or widen the gaps. |
 | [`dashboard`](../examples/dashboard/main.go) | [Split-Screen Dashboard](#viewports) | Lower one peak or move the other panel. |
 | [`confirm`](../examples/confirm/main.go) | [Confirm Quit](#confirm-before-quitting) | Press Esc, cancel with N, then try again with Y. |
-| [`coloring`](../examples/coloring/main.go) | [Coloring Book](#coloring-book) (checkout only) | Click to fill. Switch rules with B and patterns with P. Reset with R. |
+| [`coloring`](../examples/coloring/main.go) | [Coloring Book](#coloring-book) | Click to fill. Switch rules with B and patterns with P. Reset with R. |

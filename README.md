@@ -84,7 +84,7 @@ Press **Esc** and then **N** to keep playing. Close the window again
 and press **Y** to quit.
 
 Try [region fills](docs/USER_GUIDE.md#region-fills) in
-[Coloring Book](examples/coloring/main.go) from the checkout only.
+[Coloring Book](examples/coloring/main.go) with Turbo Graphics v0.19.0.
 
 ```sh
 go run ./examples/coloring
@@ -106,7 +106,7 @@ With Go 1.27.5 or later, create a project and install Turbo Graphics.
 ```sh
 mkdir first-drawing && cd first-drawing
 go mod init drawing
-go get github.com/cliffom/turbo-graphics@v0.18.0
+go get github.com/cliffom/turbo-graphics@v0.19.0
 ```
 
 Save this as `main.go`. The package name is `graphics`.
@@ -160,6 +160,14 @@ Existing Turbo Go projects can keep their imports and vendored dependencies.
 To use the standalone release, follow the upgrade steps below.
 
 ## Upgrade an existing project
+
+[Turbo Graphics v0.19.0](https://github.com/cliffom/turbo-graphics/releases/tag/v0.19.0)
+adds [region fills](docs/USER_GUIDE.md#region-fills). Use `Canvas.BoundaryFill`
+to paint across several colors up to a chosen border. Use
+`Canvas.FloodFillWithStyle` or `Canvas.BoundaryFillWithStyle` to apply a
+pattern. Gaps keep their original colors and transparency. Existing
+programs can upgrade from v0.18.0 without code changes. `Canvas.FloodFill`
+works as before.
 
 [Turbo Graphics v0.18.0](https://github.com/cliffom/turbo-graphics/releases/tag/v0.18.0)
 lets animations [confirm before quitting](docs/USER_GUIDE.md#confirm-before-quitting).
@@ -227,7 +235,7 @@ keep the previous window pacing.
 Run these commands from your project directory.
 
 ```sh
-go get github.com/cliffom/turbo-graphics@v0.18.0
+go get github.com/cliffom/turbo-graphics@v0.19.0
 go mod tidy
 ```
 
