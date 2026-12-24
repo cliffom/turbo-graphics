@@ -107,13 +107,14 @@ class DocumentationTests(unittest.TestCase):
         # A standalone local file can build even when its advertised import is absent.
         project = self.root / "drawing"
         project.mkdir()
-        docs.go(project, "mod", "init", docs.MODULE)
+        (project / "go.mod").write_text(f"module {docs.MODULE}\n")
         src = project / "examples" / "paint"
         src.mkdir(parents=True)
         (src / "main.go").write_text("package main\nfunc main() {}\n")
         docs.build_released(project, ["paint"])
-        with self.assertRaises(subprocess.CalledProcessError):
+        with self.assertRaises(subprocess.CalledProcessError) as error:
             docs.build_released(project, ["paint2"])
+        self.assertIn("examples/paint2", error.exception.stderr)
 
     def test_bad_edit(self):
         readme = self.root / "README.md"

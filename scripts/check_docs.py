@@ -213,8 +213,9 @@ def tutorials(paths):
 
 
 def go(directory, *args, capture=False):
-    return subprocess.run(["go", *args], cwd=directory, check=True, text=True,
-                          stdout=subprocess.PIPE if capture else None).stdout
+    result = subprocess.run(["go", *args], cwd=directory, text=True, capture_output=capture)
+    result.check_returncode()
+    return result.stdout
 
 
 def compile_programs(directory, programs):
@@ -335,4 +336,9 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except subprocess.CalledProcessError as error:
+        if error.stderr:
+            print(error.stderr)
+        raise
