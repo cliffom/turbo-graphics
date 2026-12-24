@@ -18,6 +18,7 @@ func checkPosition(t *testing.T, p *graphics.Pen, x, y int) {
 func TestPenInert(t *testing.T) {
 	var missing *graphics.Canvas
 	for _, p := range []*graphics.Pen{{}, missing.Pen(graphics.White), new(graphics.Canvas).Pen(graphics.White)} {
+		p.SetStyle(graphics.LineStyle{Width: 2})
 		p.SetInk(graphics.Red)
 		checkPosition(t, p, 0, 0)
 		p.MoveTo(1, 2)

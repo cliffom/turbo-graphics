@@ -223,15 +223,25 @@ func TestCustomLine(t *testing.T) {
 			compareLines(t, 8, 7, styledPath(t, path, s), referenceStroke(path, s))
 		}
 	}
+	c := canvas(t, 8, 1)
+	p := c.Pen(graphics.White)
 	for i := 3; i <= 65535; i++ {
 		if i >= 256 && i <= 511 {
 			continue
 		}
-		c := canvas(t, 1, 1)
-		c.LineWithStyle(0, 0, 0, 0, graphics.LineStyle{Pattern: graphics.LinePattern(i)}, graphics.White)
-		if c.GetPixel(0, 0) != graphics.Black {
-			t.Fatal(i)
+		invalid := graphics.LineStyle{Pattern: graphics.LinePattern(i)}
+		c.LineWithStyle(0, 0, 7, 0, invalid, graphics.White)
+		for x := range 8 {
+			if c.GetPixel(x, 0) != graphics.Black {
+				t.Fatalf("drew invalid pattern %d", i)
+			}
 		}
+		p.SetStyle(invalid)
+		p.LineTo(0, 0)
+		if c.GetPixel(0, 0) != graphics.White {
+			t.Fatalf("accepted invalid pen pattern %d", i)
+		}
+		c.Clear(graphics.Black)
 	}
 	const m = graphics.MaxCoordinate
 	s := graphics.LineStyle{Pattern: graphics.CustomLinePattern(0x80)}
@@ -251,5 +261,34 @@ func TestStrokeDottedClip(t *testing.T) {
 			path := []image.Point{{35 + i, 1}, {35, 1}, {-20, 8}, {7, -2}, {7, 18}}
 			compareLines(t, 16, 12, styledPath(t, path, s), referenceStroke(path, s))
 		}
+	}
+}
+
+func TestCustomLineFull(t *testing.T) {
+	const m = graphics.MaxCoordinate
+	for _, path := range [][]image.Point{
+		{{-m, 2}, {m, 2}}, {{4, m}, {4, -m}}, {{2, 3}, {2, 3}, {10, 3}, {10, 15}},
+	} {
+		for _, w := range []int{0, 1, 2, 9, graphics.MaxDimension} {
+			full := graphics.LineStyle{Width: w, Pattern: graphics.CustomLinePattern(255)}
+			compareLines(t, 17, 13, styledPath(t, path, full), styledPath(t, path, graphics.LineStyle{Width: w}))
+		}
+	}
+}
+
+func BenchmarkFullLine(b *testing.B) {
+	c := canvas(b, 320, 180)
+	for _, tc := range []struct {
+		name    string
+		pattern graphics.LinePattern
+	}{
+		{"Solid", graphics.LineSolid}, {"Full", graphics.CustomLinePattern(255)},
+	} {
+		b.Run(tc.name, func(b *testing.B) {
+			s := graphics.LineStyle{Width: 64, Pattern: tc.pattern}
+			for b.Loop() {
+				c.LineWithStyle(0, 90, 319, 90, s, graphics.White)
+			}
+		})
 	}
 }

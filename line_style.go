@@ -90,6 +90,10 @@ func (s LineStyle) advance(phase uint64, a, b image.Point) uint64 {
 }
 
 func (c *Canvas) styledLine(x0, y0, x1, y1 int, style LineStyle, ink Color, phase uint64) {
+	// A full mask can use the ordinary line and single-box fast paths.
+	if style.Pattern == CustomLinePattern(0xff) {
+		style.Pattern = LineSolid
+	}
 	w := max(1, style.Width)
 	if style.Pattern == LineSolid && w == 1 {
 		c.line(x0, y0, x1, y1, ink)
