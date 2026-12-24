@@ -110,7 +110,12 @@ Change the outline width from 2 to 4. The frame grows inward through
 at (50,90), (88,58) and (232,58) disappear. Restore the first mask when
 you finish.
 
-See all [21 examples](docs/USER_GUIDE.md#graphics-examples).
+In this checkout, try [Arcade Title Screen](examples/arcade/main.go)
+with `go run ./examples/arcade`. [Change the title face](docs/USER_GUIDE.md#arcade-title-screen),
+restore it, then grow the score from 9 to 1000. Watch the center and
+right guides. Learn to [anchor a label](docs/USER_GUIDE.md#anchor-a-label).
+
+See all [22 examples](docs/USER_GUIDE.md#graphics-examples).
 
 ## First drawing
 
