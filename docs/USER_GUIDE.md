@@ -1,10 +1,21 @@
 # Drawing with Turbo Graphics
 
-This guide uses [Turbo Graphics v0.19.0](https://github.com/cliffom/turbo-graphics/releases/tag/v0.19.0).
-Start with the [first drawing](../README.md#first-drawing) or
-[upgrade an existing project](../README.md#upgrade-an-existing-project).
-You can also run the [21 examples](#graphics-examples) from the repository
-root. Sections marked checkout only require the current source.
+This guide uses [Turbo Graphics v0.20.0](https://github.com/cliffom/turbo-graphics/releases/tag/v0.20.0).
+With Go 1.27.5 or later, follow the [first drawing](../README.md#first-drawing)
+to create a module and install the library. To upgrade a project that
+already imports Turbo Graphics, run these commands in its module directory.
+
+```sh
+go get github.com/cliffom/turbo-graphics@v0.20.0
+go mod tidy
+```
+
+Check [`LinePattern` compatibility](#upgrading-linepattern) if you store
+patterns or use generic constraints. See the [upgrade guide](../README.md#upgrade-an-existing-project)
+for older imports, local replacements and vendoring.
+
+You can run [Technical Drawing](#technical-drawing) from any directory
+or try all [21 examples](#graphics-examples) from the repository root.
 Press **Esc** to close a drawing. In Confirm Quit, also press **Y**.
 
 ## Draw on a canvas
@@ -470,11 +481,11 @@ Open [Road Map](../examples/roadmap/main.go) and try the
 [two gallery edits](#graphics-examples). The yellow walking trail has
 its own endpoints and style, so neither road edit changes it.
 
-### Custom strokes (checkout only)
+### Custom strokes
 
-These additions require the repository checkout. Save a copy of the
-[first drawing](../README.md#first-drawing) in a temporary subdirectory
-of the checkout and run `go run .` there. Replace the circle with a line.
+Start with the [first drawing](../README.md#first-drawing) using
+Turbo Graphics v0.20.0 or later. Replace the circle with this line
+and run `go run .` from your project directory.
 
 ```go
 style := graphics.LineStyle{Pattern: graphics.CustomLinePattern(0b10110000)}
@@ -485,13 +496,6 @@ Read the bits left to right. Predict the second eight pixels, then try
 changing the first bit. The original gives `#.##....#.##....`. A custom
 mask repeats every eight centers at every width. A zero byte skips all
 centers. With wider squares, neighboring marks can cover a gap.
-
-**Upgrading from v0.19.0** keeps named and positional two-field
-`LineStyle` literals and preset values 0, 1 and 2. `LinePattern` now uses
-`uint16`. Update `~uint8` constraints and check binary layouts. For old
-one-byte records, validate and convert preset values explicitly. For new
-records store a separate custom flag and the original mask byte, then
-rebuild with `CustomLinePattern`. Truncating the pattern loses information.
 
 Keep the style above and replace the line call with this route.
 
@@ -512,7 +516,21 @@ styles and destinations leave the pen alone. Each pen keeps its own
 copy. A repeated point samples the current bit without advancing.
 Changing ink keeps the pattern going and can repaint a selected join.
 
-### Closed outlines (checkout only)
+### Upgrading LinePattern
+
+In v0.20.0, `LinePattern` changed from `uint8` to `uint16`. Named and
+positional two-field `LineStyle` literals still work. The solid, dashed
+and dotted presets keep their values of 0, 1 and 2.
+
+- If a generic function accepts only `~uint8`, allow `~uint16` too
+  or accept `graphics.LinePattern` directly.
+- For old one-byte records, validate the preset value before converting
+  it to `graphics.LinePattern`. Check binary layouts before writing new data.
+- For custom patterns, store a separate custom flag and the original mask
+  byte. Rebuild the pattern with `graphics.CustomLinePattern` when reading.
+  Converting a custom pattern to a byte loses the distinction from presets.
+
+### Closed outlines
 
 A `PolygonWithStyle` needs three entries. Imagine appending the first
 point to the path. The pattern keeps going around the closing leg and
@@ -540,7 +558,7 @@ corners := []image.Point{{32, 0}, {53, 0}, {53, 21}, {32, 21}}
 screen.PolygonWithStyle(corners, ghost, graphics.Yellow)
 ```
 
-### Inward curves (checkout only)
+### Inward curves
 
 **Curved outlines accept only solid or a full custom mask (`0xff`).**
 Other patterns draw nothing, even on a flattened curve or a rounded
@@ -564,7 +582,7 @@ before the bounds invert.
 | `RectangleWithStyle` | All | Inward bands |
 | `RoundRectangleWithStyle`, `CircleWithStyle`, `EllipseWithStyle`, `ArcWithStyle`, `EllipticalArcWithStyle` | Solid or custom `0xff` | Inward contours |
 
-Try the [Technical Drawing edits](#technical-drawing-checkout-only).
+Try the [Technical Drawing edits](#technical-drawing).
 Run the [checked examples](../example_test.go) from the repository root
 with `go test -run 'ExampleCustomLinePattern|ExamplePen_SetStyle' .`.
 
@@ -1375,7 +1393,7 @@ Restore 44 when you finish.
 Run [Coloring Book](../examples/coloring/main.go) from any directory.
 
 ```sh
-go run github.com/cliffom/turbo-graphics/examples/coloring@v0.19.0
+go run github.com/cliffom/turbo-graphics/examples/coloring@v0.20.0
 ```
 
 Each fresh left click paints once. **B** switches the
@@ -1401,13 +1419,22 @@ from the defaults.
    **B** and **P** and click again. Now (65,48) turns yellow and (66,48)
    stays blue. The frame stays white. Restore `0x80`.
 
-### Technical Drawing (checkout only)
+### Technical Drawing
 
-Run [Technical Drawing](../examples/technical/main.go) with
-`go run ./examples/technical` from the repository root.
-Two pens and a yellow line use the same [custom mask](#custom-strokes-checkout-only).
+Run [Technical Drawing](../examples/technical/main.go) from any directory.
+
+```sh
+go run github.com/cliffom/turbo-graphics/examples/technical@v0.20.0
+```
+
+Two pens and a yellow line use the same [custom mask](#custom-strokes).
 The pens split each vertical line after 19 steps. Each remembers its
 own place. Look for ink at (88,75), a gap at (88,76) and ink at (88,80).
+
+To try the edits, copy [main.go](../examples/technical/main.go) into a
+new module with Turbo Graphics v0.20.0 and run `go run .` after each edit.
+Alternatively, edit the example in the repository and run
+`go run ./examples/technical` from the repository root.
 
 1. Change only `outline` from width 2 to 4. The white frame grows
    through (160,42) and (160,43). Pixels (160,39) and (160,44) stay
@@ -1441,4 +1468,4 @@ own place. Look for ink at (88,75), a gap at (88,76) and ink at (88,80).
 | [`dashboard`](../examples/dashboard/main.go) | [Split-Screen Dashboard](#viewports) | Lower one peak or move the other panel. |
 | [`confirm`](../examples/confirm/main.go) | [Confirm Quit](#confirm-before-quitting) | Press Esc, cancel with N, then try again with Y. |
 | [`coloring`](../examples/coloring/main.go) | [Coloring Book](#coloring-book) | Click to fill. Switch rules with B and patterns with P. Reset with R. |
-| [`technical`](../examples/technical/main.go) | [Technical Drawing](#technical-drawing-checkout-only) | Widen the rims or shorten all three centerline marks. Checkout only. |
+| [`technical`](../examples/technical/main.go) | [Technical Drawing](#technical-drawing) | Widen the rims or shorten all three centerline marks. |

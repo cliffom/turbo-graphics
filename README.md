@@ -84,7 +84,7 @@ Press **Esc** and then **N** to keep playing. Close the window again
 and press **Y** to quit.
 
 Try [region fills](docs/USER_GUIDE.md#region-fills) in
-[Coloring Book](examples/coloring/main.go) with Turbo Graphics v0.19.0.
+[Coloring Book](examples/coloring/main.go) with Turbo Graphics v0.19.0 or later.
 
 ```sh
 go run ./examples/coloring
@@ -97,13 +97,18 @@ separately. Set `openBorder` to true for solid boundary paint to escape
 to local (0,0). Restore false and change `0x80` to `0xc0` for a patterned
 boundary fill that paints local (65,48) and leaves (66,48) blue.
 
-From this checkout, run `go run ./examples/technical` to try
-[Technical Drawing](examples/technical/main.go). Change the outline
-width from 2 to 4. The frame grows inward through (160,43). Restore 2,
-then change `0b11110000` to `0b11000000`. The marks at (50,90), (88,58)
-and (232,58) disappear. Restore the first mask when you finish.
-See [custom strokes](docs/USER_GUIDE.md#custom-strokes-checkout-only)
-for the new API and the change to `LinePattern` storage.
+Try [custom strokes](docs/USER_GUIDE.md#custom-strokes) in
+[Technical Drawing](examples/technical/main.go) with Turbo Graphics v0.20.0.
+
+```sh
+go run ./examples/technical
+```
+
+Try the [two edits](docs/USER_GUIDE.md#technical-drawing) separately.
+Change the outline width from 2 to 4. The frame grows inward through
+(160,43). Restore 2, then change `0b11110000` to `0b11000000`. The marks
+at (50,90), (88,58) and (232,58) disappear. Restore the first mask when
+you finish.
 
 See all [21 examples](docs/USER_GUIDE.md#graphics-examples).
 
@@ -114,7 +119,7 @@ With Go 1.27.5 or later, create a project and install Turbo Graphics.
 ```sh
 mkdir first-drawing && cd first-drawing
 go mod init drawing
-go get github.com/cliffom/turbo-graphics@v0.19.0
+go get github.com/cliffom/turbo-graphics@v0.20.0
 ```
 
 Save this as `main.go`. The package name is `graphics`.
@@ -168,6 +173,42 @@ Existing Turbo Go projects can keep their imports and vendored dependencies.
 To use the standalone release, follow the upgrade steps below.
 
 ## Upgrade an existing project
+
+[Turbo Graphics v0.20.0](https://github.com/cliffom/turbo-graphics/releases/tag/v0.20.0)
+adds [custom line patterns and styled pens](docs/USER_GUIDE.md#custom-strokes).
+Create an eight-step pattern with `graphics.CustomLinePattern` and apply it
+with `pen.SetStyle`. Use `Canvas.PolygonWithStyle` to continue a pattern
+around a closed path or `Canvas.RectangleWithStyle` to align opposite
+edges. Solid [curved outlines](docs/USER_GUIDE.md#inward-curves) grow
+inward as you increase the width.
+
+**Upgrading from v0.19.0?** Existing two-field `LineStyle` literals and
+preset values still work. `LinePattern` changed from `uint8` to `uint16`.
+If you store patterns in one byte, depend on a binary layout or use a
+`~uint8` constraint, review the [migration steps](docs/USER_GUIDE.md#upgrading-linepattern).
+
+Work in a copy of your project. If your source still imports
+`github.com/cliffom/turbo-go/graphics`, change that path to
+`github.com/cliffom/turbo-graphics`. Keep calls such as `graphics.New`
+unchanged. If you added a local replacement for the standalone module,
+remove it with `go mod edit -dropreplace github.com/cliffom/turbo-graphics`.
+
+Turbo Graphics v0.11.0 added `MaxFPS` to `graphics.WindowOptions`. If an older
+project sets these options by position, switch to
+[named fields](docs/USER_GUIDE.md#pixel-art-windows). Omit `MaxFPS` to
+keep the previous window pacing.
+
+Run these commands from your project directory.
+
+```sh
+go get github.com/cliffom/turbo-graphics@v0.20.0
+go mod tidy
+```
+
+If the project uses vendoring, save any changes under `vendor/` elsewhere
+before running `go mod vendor`. Run `go test ./...` and `go build ./...`.
+
+### Earlier releases
 
 [Turbo Graphics v0.19.0](https://github.com/cliffom/turbo-graphics/releases/tag/v0.19.0)
 adds [region fills](docs/USER_GUIDE.md#region-fills). Use `Canvas.BoundaryFill`
@@ -228,27 +269,6 @@ now runs at [60 ticks per second](docs/USER_GUIDE.md#fixed-rate-animation),
 and Paint [skips drawing when idle](docs/USER_GUIDE.md#limit-window-work).
 The public API and dependencies are unchanged. Upgrading from v0.11.2
 requires no code changes.
-
-Work in a copy of your project. If your source still imports
-`github.com/cliffom/turbo-go/graphics`, change that path to
-`github.com/cliffom/turbo-graphics`. Keep calls such as `graphics.New`
-unchanged. If you added a local replacement for the standalone module,
-remove it with `go mod edit -dropreplace github.com/cliffom/turbo-graphics`.
-
-Turbo Graphics v0.11.0 added `MaxFPS` to `graphics.WindowOptions`. If an older
-project sets these options by position, switch to
-[named fields](docs/USER_GUIDE.md#pixel-art-windows). Omit `MaxFPS` to
-keep the previous window pacing.
-
-Run these commands from your project directory.
-
-```sh
-go get github.com/cliffom/turbo-graphics@v0.19.0
-go mod tidy
-```
-
-If the project uses vendoring, save any changes under `vendor/` elsewhere
-before running `go mod vendor`. Run `go test ./...` and `go build ./...`.
 
 ## Contributing
 
