@@ -262,6 +262,8 @@ drops from (68,68) to (68,92). Restore 24, then change `rightTop` from
 line at (188,116) to (188,128). The labels and left panel stay fixed.
 Restore 44 when you finish.
 
+Try [freezing and stamping a panel](IMAGES.md#freeze-a-tile-and-change-the-original).
+
 ### Confirm Quit
 
 ![Quit prompt above a paused cyan ball](assets/confirm.png)

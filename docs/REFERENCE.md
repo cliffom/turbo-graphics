@@ -40,12 +40,12 @@ use [New](https://pkg.go.dev/github.com/cliffom/turbo-graphics#New) and [DrawCan
 
 **How do I copy between siblings?** Freeze the source with
 [Sprite](https://pkg.go.dev/github.com/cliffom/turbo-graphics#Canvas.Sprite), then stamp with [DrawSprite](https://pkg.go.dev/github.com/cliffom/turbo-graphics#Canvas.DrawSprite).
-Later edits stay out of the snapshot. Try [copying panels](IMAGES.md#copy-between-panels)
-and the [checked examples](../example_test.go).
+Later edits stay out of the snapshot. Try [copying panels](IMAGES.md#freeze-a-tile-and-change-the-original)
+and the [checked example](../example_tile_test.go).
 
 **How do I select a frame?** [DrawSpriteRegion](https://pkg.go.dev/github.com/cliffom/turbo-graphics#Canvas.DrawSpriteRegion)
 uses [unscaled sprite coordinates](IMAGES.md#flip-a-pose-and-select-a-frame).
-An overhanging selection draws nothing. See [sprite examples](../example_sprite_test.go).
+An overhanging selection draws nothing. See [region tests](../sprite_region_test.go).
 
 **How do I inspect color?** [GetPixel](https://pkg.go.dev/github.com/cliffom/turbo-graphics#Canvas.GetPixel) gives RGB at a point.
 Use [ReadPixels](https://pkg.go.dev/github.com/cliffom/turbo-graphics#Canvas.ReadPixels) for [all four channels](IMAGES.md#capture-a-frame).

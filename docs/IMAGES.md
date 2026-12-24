@@ -190,6 +190,49 @@ dst.DrawSprite(0, 0, snap, 1)
 The yellow line appears on green. Transparent gaps leave the green
 alone. Remove the last two lines to see the untouched destination.
 
+### Freeze a tile and change the original
+
+Return to the [first drawing](../README.md#first-drawing). Keep `log`,
+add `"image"` to the imports and replace only the circle. These two
+views share the root's storage. Even here, where they never overlap,
+**DrawCanvas cannot copy between them**.
+
+```go
+src, err := screen.View(image.Rect(17, 11, 49, 35))
+if err != nil {
+    log.Fatal(err)
+}
+dst, err := screen.View(image.Rect(67, 11, 147, 35))
+if err != nil {
+    log.Fatal(err)
+}
+src.ClearTransparent()
+src.Line(0, 12, 31, 12, graphics.Yellow)
+dst.Clear(graphics.Green)
+dst.DrawCanvas(0, 0, src, 1) // Shared storage. Still green.
+tile := src.Sprite()
+src.Clear(graphics.Blue)
+dst.DrawSprite(0, 0, tile, 1)
+dst.DrawSprite(48, 0, tile, 1)
+```
+
+Run `go run .`. The source turns blue, but the stamp remembers the yellow
+stroke. Only the 32×24 local pixels at capture time went into `tile`.
+At root y = 23 look for yellow at x = 67…98 and 115…146 inclusive.
+The 16 columns between them and the transparent margins above and below
+the strokes stay green. Before either stamp the entire destination is green.
+
+Move `tile := src.Sprite()` just after the blue clear. Both stamps now
+paint blue boxes. Restore the original order. For a single row, replace the
+last stamp with `dst.DrawSpriteRegion(48, 12, tile, image.Rect(0, 12, 32, 13), 1, graphics.FlipNone)`.
+It selects the yellow row in unscaled sprite coordinates and gives the same
+picture. An invalid selection draws nothing. For an independent byte copy
+before clearing, use [ReadPixels](#capture-a-frame) with exactly 3072 bytes.
+Transparent black has alpha 0 and opaque black 255. Both look black to
+`GetPixel`. Prepare reusable sprites before the animation loop.
+
+See the [checked example and pixel test](../example_tile_test.go).
+
 ### Mouse input in a panel
 
 Return to the first panel and leave out the copy experiment. Replace
@@ -250,7 +293,8 @@ second `FillCircle` to use `graphics.LightGreen` and run again.
   Each opaque pixel becomes a square with sides of length `scale`. Black
   draws black. Gaps preserve the background, even if it is transparent.
   The screen clips the edges. A nil source or nonpositive scale draws nothing.
-- Drawing a canvas onto itself does nothing. A copy like `alias := *art`
+- **DrawCanvas skips all shared storage, even disjoint siblings.**
+  Use the [snapshot remedy](#freeze-a-tile-and-change-the-original). A copy like `alias := *art`
   still shares its pixels. To copy a picture within the same canvas, use
   `art.DrawSprite(x, y, art.Sprite(), 1)`. Draw from one goroutine.
 

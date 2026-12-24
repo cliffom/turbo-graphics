@@ -69,6 +69,7 @@ or [contribution guide](CONTRIBUTING.md).
 #### [Drawing sprites](IMAGES.md#drawing-sprites)
 #### [Viewports](IMAGES.md#viewports)
 #### [Copy between panels](IMAGES.md#copy-between-panels)
+#### [Freeze a tile and change the original](IMAGES.md#freeze-a-tile-and-change-the-original)
 #### [Mouse input in a panel](IMAGES.md#mouse-input-in-a-panel)
 #### [Drawing layers](IMAGES.md#drawing-layers)
 #### [Flip a pose and select a frame](IMAGES.md#flip-a-pose-and-select-a-frame)
