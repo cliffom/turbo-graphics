@@ -511,6 +511,25 @@ styles and destinations leave the pen alone. Each pen keeps its own
 copy. A repeated point samples the current bit without advancing.
 Changing ink keeps the pattern going and can repaint a selected join.
 
+### Closed outlines (checkout only)
+
+A `PolygonWithStyle` needs three entries. Imagine appending the first
+point to the path. The pattern keeps going around the closing leg and
+either visit can paint the start. Use `RectangleWithStyle` to line up
+opposite sides instead. Each horizontal side starts at the original left
+edge and each vertical side at the original top, even when clipped.
+The width grows inward across each side. Where sides overlap, either
+can paint. A single row or column uses its long axis. A point uses bit zero.
+
+```go
+ghost := graphics.LineStyle{Width: 2, Pattern: graphics.CustomLinePattern(0x78)}
+screen.RectangleWithStyle(0, 0, 21, 21, ghost, 0xfff3d4)
+```
+
+Each side has three short dashes at offsets 1–4, 9–12 and 17–20.
+The four outside corners stay clear because the first and last bits
+sampled there are both zero.
+
 ### Arcs
 
 Replace the first drawing's circle with two curves.

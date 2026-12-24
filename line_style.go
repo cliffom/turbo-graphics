@@ -57,12 +57,28 @@ func (c *Canvas) PolylineWithStyle(points []image.Point, style LineStyle, ink Co
 	if !style.valid() || !validPath(points, 2) {
 		return
 	}
+	c.strokePath(points, style, ink, false)
+}
+
+// PolygonWithStyle closes a path of at least three points using
+// [Canvas.PolylineWithStyle] rules. The pattern continues back to the
+// first point, where either sample can paint. Invalid paths draw nothing.
+func (c *Canvas) PolygonWithStyle(points []image.Point, style LineStyle, ink Color) {
+	if style.valid() && validPath(points, 3) {
+		c.strokePath(points, style, ink, true)
+	}
+}
+
+func (c *Canvas) strokePath(points []image.Point, style LineStyle, ink Color, closed bool) {
 	var phase int64
 	a := points[0]
 	for _, b := range points[1:] {
 		c.styledLine(a.X, a.Y, b.X, b.Y, style, ink, phase)
 		phase = style.advance(phase, a, b)
 		a = b
+	}
+	if closed {
+		c.styledLine(a.X, a.Y, points[0].X, points[0].Y, style, ink, phase)
 	}
 }
 

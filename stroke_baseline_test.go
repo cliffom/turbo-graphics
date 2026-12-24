@@ -153,6 +153,7 @@ func benchmarkGhost(b *testing.B, draw func(*graphics.Canvas)) {
 }
 
 func BenchmarkGhost(b *testing.B) {
+	b.Run("Rectangle", func(b *testing.B) { benchmarkGhost(b, ghostRectangle) })
 	b.Run("Lines", func(b *testing.B) { benchmarkGhost(b, ghostLines) })
 }
 
