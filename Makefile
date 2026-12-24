@@ -4,7 +4,7 @@ LINT := $(TOOLS)/golangci-lint-$(LINT_VERSION)
 export GOLANGCI_LINT_CACHE := $(CURDIR)/.cache/lint
 export GOWORK := off
 
-.PHONY: build fmt lint test check integration
+.PHONY: build fmt lint test check check-docs integration
 
 build:
 	CGO_ENABLED=0 go build ./...
@@ -31,7 +31,11 @@ lint: $(LINT)
 test:
 	go test -race ./...
 
-check: lint test build
+check: lint test build check-docs
+
+check-docs:
+	GOPROXY=off python3 -B scripts/test_check_docs.py
+	python3 -B scripts/check_docs.py
 
 integration:
 	sh scripts/check-consumer.sh

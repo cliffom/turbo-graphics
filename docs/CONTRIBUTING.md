@@ -19,7 +19,7 @@ programs with ordinary Go.
 
 ## Development checks
 
-Start with [the examples](USER_GUIDE.md#graphics-examples) and use the Go
+Start with [the examples](EXAMPLES.md#graphics-examples) and use the Go
 version in [go.mod](../go.mod). Run these checks from the repository root.
 
 ```sh
@@ -172,7 +172,7 @@ skipped, no connected devices and a supplied standard controller sample.
 The supplied sample measures selection and filtering only. Measure native
 polling separately inside a focused `Animate` callback with a mapped pad.
 
-For a physical check, try the [gamepad example](USER_GUIDE.md#use-a-gamepad)
+For a physical check, try the [gamepad example](GAMES.md#use-a-gamepad)
 with the controller already connected and again after plugging it in.
 Hold the stick to one side and the bottom face button down. Switch windows
 and back, then repeat with a disconnect and reconnect. Check for a single
@@ -210,9 +210,9 @@ texture recreation. It also compares a 384×216 checkerboard presented
 at 2× and 3× with `DrawCanvas`, including the margins at 1280×720.
 Repeat with `TGO_TEST_GRAPHICS_WINDOW=1 go test -race -count=1 .`.
 Ordinary tests count texture creations and uploads without opening a window.
-Try the [window options](USER_GUIDE.md#pixel-art-windows) with Show and
+Try the [window options](GAMES.md#pixel-art-windows) with Show and
 Animate in separate processes on Retina. Try the
-[fixed-rate example](USER_GUIDE.md#fixed-rate-animation) with the local module
+[fixed-rate example](GAMES.md#fixed-rate-animation) with the local module
 too. Check the requested opening size against 80% of the display. Compare
 `go test -run Fixed -bench FixedAnimation -benchmem . ./internal/animation` with a native run.
 The benchmark uses synthetic timestamps and excludes the window and device
@@ -220,7 +220,7 @@ polling. Record physical controller latency separately. Switch away while
 holding a control and verify one interruption on return, with no catch-up
 burst. Check the Unicode title and the default **Turbo Graphics** title
 in the [first drawing](../README.md#first-drawing). Each gallery window
-should match its [example name](USER_GUIDE.md#graphics-examples), including
+should match its [example name](EXAMPLES.md#graphics-examples), including
 **Hello Graphics** for `circles`. Resize through 3×, 2×, below 1× and back.
 Check the four corners and click just outside each edge in the margins.
 For the two circles commands, check that ten rings remain circular after
@@ -273,3 +273,89 @@ the two builds as above.
 ```sh
 go test -run '^$' -bench '^BenchmarkDrawCanvas$/(13x8|13x1|52x8)/' -benchmem .
 ```
+
+## Gallery captures
+
+From the checkout root run `out=$(mktemp -d) && sh scripts/capture-gallery.sh "$out"`
+or pass an empty output directory of your choice. Inspect the resulting PNGs
+before copying selected files into `docs/assets`. The script substitutes
+display calls in temporary copies, runs the original drawing code and
+encodes `ReadPixels` with Go's PNG encoder at canvas resolution. Keep
+the native aspect ratio. Compare decoded RGBA pixels on a second run.
+Random Lines and Starfield are representative runs with fresh randomness.
+
+Static captures use the picture at Show. Animated captures use
+`graphicstest` with a neutral starting sample and one tick per sample
+at 60 Hz. Count callbacks from one. Unless listed, leave controls up.
+
+| Canvas | Scene |
+| --- | --- |
+| 640×480 | Hello Graphics, Color Palette, Random Lines, Draw a House, Mandelbrot |
+| 640×360 | Pie Chart |
+| 320×180 | Skyline, Road Map, Patchwork Quilt, Technical Drawing, Text Scoreboard, Arcade Title Screen, Split-Screen Dashboard |
+| 640×320 | Pixel Sprites, Drawing Sprites |
+| 640×480 | Bouncing Ball 41, Starfield 60, Brick Breaker before serve (initial draw) |
+| 640×480 | Paint 161, holding Right with Up for 80 ticks then Down for 81, Space on tick 81 |
+| 640×320 | Drawing Layers 221 (white petals) |
+| 320×180 | Coloring Book 1, left click at (97,88) |
+| 320×120 | Confirm Quit 73, close request on final tick |
+
+## Documentation checks
+
+Run `make check-docs` from the checkout root with Python 3 and the module's
+Go version after downloading dependencies. It also runs in `make check`
+in Go checks. It uses the standard libraries, disables the Go proxy and
+never launches the window programs. The negative tests use temporary
+fixtures. The checkout consumer uses a temporary local replacement.
+Run `make integration` separately for a vendored checkout build with an
+empty module cache, proxy and cgo off, including the public driver example.
+
+Use relative inline links, local PNGs with descriptions and Markdown
+headings. Keep the linked headings in the [guide](USER_GUIDE.md) for
+incoming URLs. Each third-level gallery heading names a window and needs
+one image, source, lesson and both run commands. Keep current commands
+explicit. Describe older versions in prose and label upcoming material
+**Checkout only** with a checkout command. For an unreleased gallery
+entry put that bold marker alone on a line in place of its release command.
+The offline consumer still builds every entry. The checker reads complete
+`package main` Go fences and assembles the README edits, keyboard callback,
+four Arcade replacements and frozen tile from their lesson headings. Add
+new replacement contexts to `tutorials` in [the checker](../scripts/check_docs.py).
+Other partial Go examples are illustrative. Shell fences are never executed.
+Also inspect the rendered pages offline at phone and desktop widths, follow
+the three guide routes and repeat the [window checks](#standalone-window-checks).
+
+## Verify a published release
+
+1. Before publication keep current instructions and `STABLE` in
+   [check_docs.py](../scripts/check_docs.py) on the last verified release.
+   Keep new checkout material separate from the published examples.
+2. After an authorized release check the [latest stable release](https://github.com/cliffom/turbo-graphics/releases/latest)
+   and its public root tag. Wait for the public proxy to serve the tag.
+   In a documentation follow-up update `STABLE`, the README, guide,
+   [upgrade commands](UPGRADING.md) and gallery together. Promote released
+   lessons and examples, retire checkout warnings and preserve migration
+   advice in history. Update the upgrade fixture to the previous release.
+3. From the repository root run the following with the independently
+   confirmed tag, Python 3, curl and Go. Rerun on the final Markdown.
+
+```sh
+python3 scripts/check_docs.py --published v0.21.0
+```
+
+The script compares the supplied tag with GitHub's latest release,
+the tag commit and public proxy origin. It sets `GOWORK=off` and
+`GOPROXY=https://proxy.golang.org` with a fresh module cache. It creates
+a fresh module, installs the tag, saves the actual first program, tidies,
+checks `go list -m -json` for the exact version without a replacement and
+builds it. It checks every advertised gallery path is a main package in
+the pinned module and builds those commands without launching them.
+It then builds each released example's copied file alone and builds and
+tests the copied packages. It also upgrades a separate copy of an older project.
+No vendor directory or workspace supplies the release.
+
+Record the command, tag, hash and results separately from checkout tests.
+If GitHub or the proxy is unavailable, report the failing endpoint and
+retry before declaring the release verified. If no desktop is available,
+record the unobserved interactions separately. A successful build alone
+cannot verify inputs or appearance. No release or Turbo Go changes run here.
