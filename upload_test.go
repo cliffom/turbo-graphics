@@ -543,3 +543,45 @@ func TestStrokeWrites(t *testing.T) {
 		})
 	}
 }
+
+func TestVerticalGlyphWrites(t *testing.T) {
+	face, err := NewBitmapFace(2, 2, 1, map[rune][]byte{'X': {2, 1}, 'Z': {0, 0}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, scale := range []int{3, 4} {
+		style := TextStyle{Face: face, Scale: scale, Direction: TextVertical}
+		root := artCanvas(t, 8*scale, 8*scale)
+		root.ClearTransparent()
+		outer, err := root.View(image.Rect(1, 1, 7*scale, 7*scale))
+		if err != nil {
+			t.Fatal(err)
+		}
+		panel, err := outer.View(image.Rect(2, 2, 2+2*scale, 2+5*scale))
+		if err != nil {
+			t.Fatal(err)
+		}
+		root.state.dirty = false
+		panel.TextWithStyle(0, 0, "ZZ", style, Black)
+		panel.TextWithStyle(-scale, 4*scale, "X", style, Black)
+		if root.state.dirty {
+			t.Fatal("blank glyph dirtied parent")
+		}
+		want := artCanvas(t, 8*scale, 8*scale)
+		want.ClearTransparent()
+		for _, offset := range []int{0, scale} {
+			for y := range scale {
+				for x := range scale {
+					want.Pixel(3+offset+x, 3+3*scale+offset+y, Black)
+				}
+			}
+		}
+		for range 2 {
+			root.state.dirty = false
+			panel.TextWithStyle(0, 0, "ZX", style, Black)
+			if !root.state.dirty || !bytes.Equal(root.pixels.Pix, want.pixels.Pix) {
+				t.Fatalf("incorrect vertical glyph or dirty flag at scale %d", scale)
+			}
+		}
+	}
+}
