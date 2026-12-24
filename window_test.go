@@ -233,6 +233,15 @@ func checkWindow() error {
 			}
 		},
 		func() {},
+		func() {
+			want := bytes.Clone(c.pixels.Pix)
+			copy(want[c.pixels.PixOffset(3, 2):], []byte{255, 255, 85, 255})
+			local.BoundaryFillWithStyle(2, 1, White, FillStyle{Pattern: FillCustom, Rows: [8]byte{0x80}}, Yellow)
+			if !bytes.Equal(c.pixels.Pix, want) {
+				probe.err = errors.New("patterned child fill differs from expected root")
+			}
+		},
+		func() {},
 		func() { c.Pixel(1, 1, Red) },
 		func() {},
 		func() { alias.TextScaled(20, 40, "Score 100", 3, Yellow) },
