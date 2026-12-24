@@ -17,6 +17,79 @@ programs with ordinary Go.
   measure its benefit in a representative program as well as a benchmark
   of the public method.
 
+## Documentation organization
+
+Choose the reader's task first. Extend its existing lesson and link back
+to that explanation from other pages. Give a topic its own page only if
+it teaches a distinct task with its own starting point and outcome.
+
+| Home | What belongs there |
+| --- | --- |
+| [README](../README.md) | First success, the circle and one callback, then a few ways to explore |
+| [User guide](USER_GUIDE.md) | The three learning paths, topic index and links from older versions |
+| [Getting started](GETTING_STARTED.md) | Coordinates, colors, loops and functions |
+| [Drawing](DRAWING.md) | Geometry, paths and pens |
+| [Styles](STYLES.md) | Strokes, patterns and fill rules |
+| [Text](TEXT.md) | Lettering, measurement, anchors and faces |
+| [Animation](ANIMATION.md) | Frame callbacks, keyboard, mouse, focus and closing |
+| [Images](IMAGES.md) | Sprites, layers, views, copying and readback |
+| [Games](GAMES.md) | Fixed updates, gamepads, window options and deterministic tests |
+| [Reference](REFERENCE.md) | Task choices, symptoms and remedies with direct lesson and API links |
+| [Examples](EXAMPLES.md) | One entry per program, with source, controls, picture and experiments |
+| [Upgrading](UPGRADING.md) | Migration steps, compatibility warnings and release history |
+
+Link every new reader page directly from the guide and include a link
+back. Keep the picture, interaction and game paths short. Offer advanced
+topics as optional branches. When moving material, update internal links
+and leave the previous heading with a working onward link. Preserve
+licenses, attribution and historical warnings. Keep benchmark reports and
+contributor procedures linked from CONTRIBUTING.md.
+
+### Teach one change at a time
+
+1. Name the prerequisite and link to a runnable starting point. Say where
+   to save the file, which imports to add, exactly what to replace and
+   which directory to run the command in. Identify checkout-only steps.
+2. Show the smallest useful result. Describe what appears, where to look,
+   which controls to use and how to quit. Keep rules in ordinary caller
+   code. Avoid requiring a game loop to draw a picture.
+3. Give a **change → observe → restore** exercise. For example, in
+   [Road Map](EXAMPLES.md#road-map), change the surface width from 9 to 5.
+   Its edges move inward while the center stays put. Restore 9 before
+   changing the dash pattern.
+4. Explain relevant errors, boundaries and costs such as repeated setup or
+   allocation. Link the Go symbol, a local example, the guide and a next
+   step. Keep the lesson usable offline with relative links and descriptive
+   image alternatives.
+
+### Feature documentation checklist
+
+Copy these items into feature and milestone issues. In the PR, link the
+affected sections and record results or a short reason for each omission.
+
+- [ ] Identify the reader's task, the lesson that owns it and its place in
+      the guide. Check all three routes, return links and older URLs.
+- [ ] Update public Go comments, checked examples, edge-case tests and
+      reference choices or troubleshooting alongside the behavior.
+- [ ] Try the exact lesson edit in a fresh file. Check the expected result
+      and restore step. Register new contexts in the [documentation checks](#documentation-checks).
+- [ ] Keep each example independently copyable as one `main.go`. Review
+      commands, controls and edits against the source. For changed visuals
+      [recapture the scene](#gallery-captures), compare pixels and update
+      the image and description. Inspect random scenes by eye.
+- [ ] Distinguish checkout features from released functionality. Review
+      compatibility and upgrade notes. Follow the [release procedure](#verify-a-published-release)
+      before promoting published instructions.
+- [ ] Record automated and offline checks, rendered review, applicable
+      public-module and native checks, and physical observations separately.
+      Identify any unavailable checks.
+
+For a proposed image-region feature, start in [Images](IMAGES.md) beside
+the existing view and snapshot choices. Plan a reference row explaining
+when to choose it, a checked boundary example and a gallery exercise with
+before and after observations. Keep the first circle unchanged. Mark any
+new checkout material until the public dependency supports it.
+
 ## Development checks
 
 Start with [the examples](EXAMPLES.md#graphics-examples) and use the Go
@@ -317,11 +390,23 @@ one image, source, lesson and both run commands. Keep current commands
 explicit. Describe older versions in prose and label upcoming material
 **Checkout only** with a checkout command. For an unreleased gallery
 entry put that bold marker alone on a line in place of its release command.
-The offline consumer still builds every entry. The checker reads complete
-`package main` Go fences and assembles the README edits, keyboard callback,
-four Arcade replacements and frozen tile from their lesson headings. Add
-new replacement contexts to `tutorials` in [the checker](../scripts/check_docs.py).
-Other partial Go examples are illustrative. Shell fences are never executed.
+The offline consumer still builds every entry.
+
+The [checker](../scripts/check_docs.py) treats new Markdown pages under
+`docs/` as reader pages by default. Add a contributor-only report to
+`CONTRIBUTOR_PAGES` and link it here. Keep required stops in `ROUTES` in
+order when adding optional links. Update those stops and the tests together
+if a learning path intentionally changes.
+
+Use a `go` fence for Go code. Complete `package main` programs build
+directly. By default, shorter blocks replace the README circle and get
+the `image` import if needed. For a different context, use `snippets` in
+`tutorials` or its helpers to assemble the actual fences with their
+prerequisites. Add a failing fixture for each new rule. Shell commands
+are never executed. Compilation checks syntax and types. Reviewers still
+need to check placement instructions, visual results, exercise outcomes,
+accessibility and whether every changed feature is covered.
+
 Also inspect the rendered pages offline at phone and desktop widths, follow
 the three guide routes and repeat the [window checks](#standalone-window-checks).
 

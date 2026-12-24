@@ -17,6 +17,13 @@ staged and unstaged changes before editing. Preserve unrelated work.
   Turbo Go owns IDE integration, starter pins and offline packaging.
 - Preserve the public package name `graphics`. Keep canvas operations
   independent of the window backend and draw on one goroutine.
+- Follow the [documentation organization](docs/CONTRIBUTING.md#documentation-organization)
+  and use the [feature checklist](docs/CONTRIBUTING.md#feature-documentation-checklist)
+  in plans and PRs. For API, behavior or example changes, review and update
+  the affected lessons, reference and gallery in the same change. Keep the
+  README focused on first success, preserve all three paths and old links,
+  and distinguish checkout-only work from published instructions. Extend
+  `make check-docs` coverage for new tutorial contexts.
 - Add regression tests for fixes and cover errors and edge cases. Keep
   example programs usable from a separate consumer module.
 - Run `make fmt`, review the diff, then run `make check`, `make integration`
