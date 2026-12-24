@@ -1,6 +1,7 @@
 package graphics_test
 
 import (
+	"fmt"
 	"image"
 	"testing"
 
@@ -165,6 +166,37 @@ func TestTextViewGap(t *testing.T) {
 				panel.TextWithStyle(0, -1, "XX", style, ivory)
 			}
 			samePixels(t, root, want)
+		}
+	}
+}
+
+func BenchmarkGlyphScale(b *testing.B) {
+	for _, face := range []struct {
+		name string
+		font graphics.BitmapFace
+	}{
+		{"Arcade", graphics.Arcade5x7()},
+		{"Custom", bitmap(b, 5, 7, 1, gotrisRows)},
+	} {
+		for _, scale := range []int{1, 2, 3, 4, 5} {
+			style := graphics.TextStyle{Face: face.font, Scale: scale}
+			for _, tc := range []struct {
+				name, text string
+				x          int
+			}{
+				{"Score", "019910", 0},
+				{"Label", "AB 10", 0},
+				{"Sparse", "1", 0},
+				{"Line", "AB 0199 AB 0199 AB 0199 AB 0199", 0},
+				{"Clipped", "B", -1},
+			} {
+				b.Run(fmt.Sprintf("%s/%dx/%s", face.name, scale, tc.name), func(b *testing.B) {
+					c := canvas(b, 960, 64)
+					for b.Loop() {
+						c.TextWithStyle(tc.x, 0, tc.text, style, graphics.White)
+					}
+				})
+			}
 		}
 	}
 }

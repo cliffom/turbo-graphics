@@ -194,7 +194,7 @@ func (c *Canvas) drawGlyph(p, size image.Point, rows string, width, scale int, i
 	if len(rows) == 0 {
 		return
 	}
-	if scale > 3 || p.X < 0 || p.Y < 0 || width*scale > size.X-p.X || len(rows)*scale > size.Y-p.Y {
+	if scale > 4 || p.X < 0 || p.Y < 0 || width*scale > size.X-p.X || len(rows)*scale > size.Y-p.Y {
 		c.drawClippedGlyph(p, size, rows, width, scale, ink)
 		return
 	}
@@ -220,11 +220,14 @@ func (c *Canvas) drawGlyph(p, size image.Point, rows string, width, scale int, i
 				binary.LittleEndian.PutUint64(pix.Pix[at:], pair)
 				binary.LittleEndian.PutUint64(pix.Pix[at+pix.Stride:], pair)
 			case 3:
-				for range 3 {
-					binary.LittleEndian.PutUint64(pix.Pix[at:], pair)
-					binary.LittleEndian.PutUint32(pix.Pix[at+2*pixelBytes:], word)
-					at += pix.Stride
-				}
+				putTriple(pix.Pix, at, pair, word)
+				putTriple(pix.Pix, at+pix.Stride, pair, word)
+				putTriple(pix.Pix, at+2*pix.Stride, pair, word)
+			default: // 4×
+				putFour(pix.Pix, at, pair)
+				putFour(pix.Pix, at+pix.Stride, pair)
+				putFour(pix.Pix, at+2*pix.Stride, pair)
+				putFour(pix.Pix, at+3*pix.Stride, pair)
 			}
 		}
 		start += pix.Stride * scale
@@ -250,4 +253,17 @@ func (c *Canvas) drawClippedGlyph(p, size image.Point, rows string, width, scale
 		}
 		top = bottom
 	}
+}
+
+// The three pixels fit in the visible cell. Bound the row once for both writes.
+func putTriple(dst []byte, at int, pair uint64, word uint32) {
+	row := dst[at : at+12 : at+12]
+	binary.LittleEndian.PutUint64(row, pair)
+	binary.LittleEndian.PutUint32(row[8:], word)
+}
+
+func putFour(dst []byte, at int, pair uint64) {
+	row := dst[at : at+16 : at+16]
+	binary.LittleEndian.PutUint64(row, pair)
+	binary.LittleEndian.PutUint64(row[8:], pair)
 }

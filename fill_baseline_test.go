@@ -1,6 +1,7 @@
 package graphics_test
 
 import (
+	"fmt"
 	"image"
 	"testing"
 
@@ -77,6 +78,17 @@ func BenchmarkFillBaseline(b *testing.B) {
 			c := canvas(b, 320, 180)
 			for b.Loop() {
 				tc.draw(c, graphics.Yellow)
+			}
+		})
+	}
+}
+
+func BenchmarkSolidSpans(b *testing.B) {
+	for _, radius := range []int{4, 31, 32, 100, 128, 512, 1500} {
+		b.Run(fmt.Sprint(radius), func(b *testing.B) {
+			c := canvas(b, 2*radius+1, 2*radius+1)
+			for b.Loop() {
+				c.FillCircle(radius, radius, radius, graphics.Yellow)
 			}
 		})
 	}

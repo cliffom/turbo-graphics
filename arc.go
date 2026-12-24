@@ -118,7 +118,7 @@ func (c *Canvas) arcQuadrant(x, y, rx, ry, sx, sy, a, b int, tile fillTile, ink 
 			}
 			if lo <= hi {
 				if tile == solidTile {
-					c.FillRectangle(x+sx*lo, row, x+sx*hi, row, ink)
+					c.solidSpan(x+sx*lo, x+sx*hi, row, ink)
 				} else {
 					c.fillBox(x+sx*lo, row, x+sx*hi, row, tile, ink)
 				}

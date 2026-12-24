@@ -82,3 +82,73 @@ func TestClearOpacity(t *testing.T) {
 	alias.FillRectangle(0, 5, 8, math.MaxInt, White) // Clipping must preserve the pending clear.
 	check(Black.rgba())
 }
+
+func TestSolidSpan(t *testing.T) {
+	const width = 269
+	for _, padding := range []int{0, 3} {
+		root := artCanvas(t, width+2*padding, 5)
+		outer, err := root.View(image.Rect(padding, 1, padding+width, 5))
+		if err != nil {
+			t.Fatal(err)
+		}
+		panel, err := outer.View(image.Rect(0, 1, width, 4))
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, left := range []int{-4, 0, 1, width} {
+			for length := 1; length <= width+5; length++ {
+				right := left + length - 1
+				area := image.Rect(left, 2, right+1, 3).Intersect(panel.pixels.Rect).Add(image.Pt(padding, 2))
+				root.ClearTransparent()
+				for _, ends := range [][2]int{{left, right}, {right, left}} {
+					root.state.dirty = false
+					panel.solidSpan(ends[0], ends[1], 2, LightRed)
+					if root.state.dirty != !area.Empty() {
+						t.Fatalf("span %v dirty = %t", ends, root.state.dirty)
+					}
+					checkFill(t, root, area, LightRed.rgba(), color.RGBA{})
+				}
+			}
+		}
+	}
+}
+
+func TestFillBands(t *testing.T) {
+	const width = 961
+	for _, padding := range []int{0, 3} {
+		root := artCanvas(t, width+2*padding, 70)
+		outer, err := root.View(image.Rect(padding, 1, padding+width, 69))
+		if err != nil {
+			t.Fatal(err)
+		}
+		panel, err := outer.View(image.Rect(0, 1, width, 67))
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, test := range []struct {
+			name    string
+			paint   func()
+			visible image.Rectangle
+		}{
+			{"clear", func() { panel.Clear(LightRed) }, image.Rect(0, 0, width, 66)},
+			{"reversed", func() { panel.FillRectangle(width+3, 64, -4, 1, LightRed) }, image.Rect(0, 1, width, 65)},
+			{"clipped", func() { panel.FillRectangle(-3, 58, width, 80, LightRed) }, image.Rect(0, 58, width, 66)},
+			{"single", func() { panel.FillRectangle(0, 65, width-1, 65, LightRed) }, image.Rect(0, 65, width, 66)},
+			{"partial", func() { panel.FillRectangle(1, 1, width, 64, LightRed) }, image.Rect(1, 1, width, 65)},
+			{"outside", func() { panel.FillRectangle(0, 66, width, 67, LightRed) }, image.Rectangle{}},
+		} {
+			root.ClearTransparent()
+			for range 2 {
+				root.state.dirty = false
+				test.paint()
+				if root.state.dirty != !test.visible.Empty() {
+					t.Fatalf("%s padding %d dirty = %t", test.name, padding, root.state.dirty)
+				}
+				checkFill(t, root, test.visible.Add(image.Pt(padding, 2)), LightRed.rgba(), color.RGBA{})
+			}
+			if n := testing.AllocsPerRun(100, test.paint); n != 0 {
+				t.Fatalf("%s padding %d allocated %g", test.name, padding, n)
+			}
+		}
+	}
+}

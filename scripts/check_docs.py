@@ -133,7 +133,7 @@ ROUTES = {
                           "GAMES.md", "EXAMPLES.md#brick-breaker"),
 }
 CONTRIBUTOR_PAGES = {Path("docs") / name for name in
-                     ("CONTRIBUTING.md", "DRAW_CANVAS_ALIGNMENT.md", "SMALL_2X.md")}
+                     ("CONTRIBUTING.md", "DRAW_CANVAS_ALIGNMENT.md", "OPTIMIZATION.md", "SMALL_2X.md")}
 
 
 def learning_paths(pages):
