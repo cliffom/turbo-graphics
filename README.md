@@ -98,7 +98,7 @@ to local (0,0). Restore false and change `0x80` to `0xc0` for a patterned
 boundary fill that paints local (65,48) and leaves (66,48) blue.
 
 Try [custom strokes](docs/USER_GUIDE.md#custom-strokes) in
-[Technical Drawing](examples/technical/main.go) with Turbo Graphics v0.20.0.
+[Technical Drawing](examples/technical/main.go) with Turbo Graphics v0.20.0 or later.
 
 ```sh
 go run ./examples/technical
@@ -110,7 +110,7 @@ Change the outline width from 2 to 4. The frame grows inward through
 at (50,90), (88,58) and (232,58) disappear. Restore the first mask when
 you finish.
 
-In this checkout, try [Arcade Title Screen](examples/arcade/main.go)
+From the repository root, try [Arcade Title Screen](examples/arcade/main.go)
 with `go run ./examples/arcade`. [Change the title face](docs/USER_GUIDE.md#arcade-title-screen),
 restore it, then grow the score from 9 to 1000. Watch the center and
 right guides. Learn to [anchor a label](docs/USER_GUIDE.md#anchor-a-label).
@@ -119,15 +119,18 @@ See all [22 examples](docs/USER_GUIDE.md#graphics-examples).
 
 ## First drawing
 
-With Go 1.27.5 or later, create a project and install Turbo Graphics.
+Use Go 1.27.5 or later (tested on macOS with Apple Silicon).
+In a writable folder outside any module, create your project.
+The first build may download dependencies.
 
 ```sh
 mkdir first-drawing && cd first-drawing
 go mod init drawing
-go get github.com/cliffom/turbo-graphics@v0.20.0
+go get github.com/cliffom/turbo-graphics@v0.21.0
 ```
 
-Save this as `main.go`. The package name is `graphics`.
+Save this as `main.go` inside `first-drawing`. Import the module by its
+GitHub path and call its functions using the package name `graphics`.
 
 ```go
 package main
@@ -150,7 +153,7 @@ func main() {
 }
 ```
 
-Run `go mod tidy` and `go run .`. Close the yellow circle with **Esc**.
+From that directory run `go mod tidy` and `go run .`. Close the yellow circle with **Esc**.
 To draw the picture above, replace the `screen.Circle` line with this loop.
 
 ```go
@@ -179,13 +182,9 @@ To use the standalone release, follow the upgrade steps below.
 
 ## Upgrade an existing project
 
-[Turbo Graphics v0.20.0](https://github.com/cliffom/turbo-graphics/releases/tag/v0.20.0)
-adds [custom line patterns and styled pens](docs/USER_GUIDE.md#custom-strokes).
-Create an eight-step pattern with `graphics.CustomLinePattern` and apply it
-with `pen.SetStyle`. Use `Canvas.PolygonWithStyle` to continue a pattern
-around a closed path or `Canvas.RectangleWithStyle` to align opposite
-edges. Solid [curved outlines](docs/USER_GUIDE.md#inward-curves) grow
-inward as you increase the width.
+[Turbo Graphics v0.21.0](https://github.com/cliffom/turbo-graphics/releases/tag/v0.21.0)
+adds [text anchors](docs/USER_GUIDE.md#anchor-a-label), vertical labels and bitmap faces.
+Try fitting a score in Arcade. Existing v0.20.0 calls still work.
 
 **Upgrading from v0.19.0?** Existing two-field `LineStyle` literals and
 preset values still work. `LinePattern` changed from `uint8` to `uint16`.
@@ -198,15 +197,15 @@ Work in a copy of your project. If your source still imports
 unchanged. If you added a local replacement for the standalone module,
 remove it with `go mod edit -dropreplace github.com/cliffom/turbo-graphics`.
 
-Turbo Graphics v0.11.0 added `MaxFPS` to `graphics.WindowOptions`. If an older
-project sets these options by position, switch to
+Turbo Graphics v0.11.0 added `MaxFPS` to `graphics.WindowOptions`. Since v0.18.0
+both these options and `graphicstest.Sample` have new fields. Switch positional literals to
 [named fields](docs/USER_GUIDE.md#pixel-art-windows). Omit `MaxFPS` to
 keep the previous window pacing.
 
 Run these commands from your project directory.
 
 ```sh
-go get github.com/cliffom/turbo-graphics@v0.20.0
+go get github.com/cliffom/turbo-graphics@v0.21.0
 go mod tidy
 ```
 
@@ -214,6 +213,14 @@ If the project uses vendoring, save any changes under `vendor/` elsewhere
 before running `go mod vendor`. Run `go test ./...` and `go build ./...`.
 
 ### Earlier releases
+
+[Turbo Graphics v0.20.0](https://github.com/cliffom/turbo-graphics/releases/tag/v0.20.0)
+adds [custom line patterns and styled pens](docs/USER_GUIDE.md#custom-strokes).
+Create an eight-step pattern with `graphics.CustomLinePattern` and apply it
+with `pen.SetStyle`. Use `Canvas.PolygonWithStyle` to continue a pattern
+around a closed path or `Canvas.RectangleWithStyle` to align opposite
+edges. Solid [curved outlines](docs/USER_GUIDE.md#inward-curves) grow
+inward as you increase the width.
 
 [Turbo Graphics v0.19.0](https://github.com/cliffom/turbo-graphics/releases/tag/v0.19.0)
 adds [region fills](docs/USER_GUIDE.md#region-fills). Use `Canvas.BoundaryFill`
@@ -283,5 +290,5 @@ and native window tests.
 Turbo Graphics uses the [MIT License](LICENSE). The default bitmap face comes from
 [Go's basicfont.Face7x13](https://pkg.go.dev/golang.org/x/image/font/basicfont),
 derived from the public domain X11 misc-fixed font.
-The checkout also includes Arcade5x7, original printable ASCII lettering
+Turbo Graphics includes Arcade5x7, original printable ASCII lettering
 designed by Codex for Turbo Graphics under the same MIT license.

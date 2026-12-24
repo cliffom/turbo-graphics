@@ -1,12 +1,12 @@
 # Drawing with Turbo Graphics
 
-This guide uses [Turbo Graphics v0.20.0](https://github.com/cliffom/turbo-graphics/releases/tag/v0.20.0).
+This guide uses [Turbo Graphics v0.21.0](https://github.com/cliffom/turbo-graphics/releases/tag/v0.21.0).
 With Go 1.27.5 or later, follow the [first drawing](../README.md#first-drawing)
 to create a module and install the library. To upgrade a project that
 already imports Turbo Graphics, run these commands in its module directory.
 
 ```sh
-go get github.com/cliffom/turbo-graphics@v0.20.0
+go get github.com/cliffom/turbo-graphics@v0.21.0
 go mod tidy
 ```
 
@@ -324,12 +324,12 @@ same arithmetic with changing numbers. Try the [gallery edits](#graphics-example
 
 ### Anchor a label
 
-**Checkout only.** These examples use the repository version of Turbo
-Graphics. The published v0.20.0 instructions above still apply to the
-earlier lessons. Try each snippet inside `main` in a copy of
-[Arcade Title Screen](../examples/arcade/main.go) in the checkout.
-Replace the title and score declarations and the call to `drawScreen`,
-keeping the canvas creation, error checks and window options.
+For all four experiments from here through [Fit a score](#fit-a-score),
+replace your project's `main.go` with a fresh copy of
+[Arcade Title Screen](../examples/arcade/main.go) each time.
+In `main`, delete the declarations of `titleFace` and `score`.
+Replace just the call to `drawScreen` with the snippet, keeping the canvas
+creation, error checks and window options. Run `go run .` in your module.
 
 To line up scores, give the drawing method the edge you want to keep.
 
@@ -374,7 +374,7 @@ and transparency.
 
 ### Make a bitmap face
 
-**Checkout only.** Design a small L. Read each byte from bit 2 on the
+Design a small L. Read each byte from bit 2 on the
 left to bit 0 on the right, one row at a time from the top.
 
 ```go
@@ -404,7 +404,7 @@ replacement glyph. Arcade5x7 uses `?` for replacements. Codex drew the
 
 ### Fit a score
 
-**Checkout only.** Let your program choose how small the digits can get.
+Let your program choose how small the digits can get.
 Measure at 1× before dividing. A 50-pixel field allows 3× for "9" and
 2× for "1000". Even a narrower field keeps at least 1×, so use a
 [view](#viewports) if you need to clip to the field.
@@ -1493,7 +1493,7 @@ Restore 44 when you finish.
 Run [Coloring Book](../examples/coloring/main.go) from any directory.
 
 ```sh
-go run github.com/cliffom/turbo-graphics/examples/coloring@v0.20.0
+go run github.com/cliffom/turbo-graphics/examples/coloring@v0.21.0
 ```
 
 Each fresh left click paints once. **B** switches the
@@ -1524,7 +1524,7 @@ from the defaults.
 Run [Technical Drawing](../examples/technical/main.go) from any directory.
 
 ```sh
-go run github.com/cliffom/turbo-graphics/examples/technical@v0.20.0
+go run github.com/cliffom/turbo-graphics/examples/technical@v0.21.0
 ```
 
 Two pens and a yellow line use the same [custom mask](#custom-strokes).
@@ -1532,7 +1532,7 @@ The pens split each vertical line after 19 steps. Each remembers its
 own place. Look for ink at (88,75), a gap at (88,76) and ink at (88,80).
 
 To try the edits, copy [main.go](../examples/technical/main.go) into a
-new module with Turbo Graphics v0.20.0 and run `go run .` after each edit.
+new module with Turbo Graphics v0.21.0 and run `go run .` after each edit.
 Alternatively, edit the example in the repository and run
 `go run ./examples/technical` from the repository root.
 
@@ -1546,7 +1546,10 @@ Alternatively, edit the example in the repository and run
 
 ### Arcade Title Screen
 
-**Checkout only.** Run [Arcade Title Screen](../examples/arcade/main.go)
+From any directory run
+`go run github.com/cliffom/turbo-graphics/examples/arcade@v0.21.0`.
+To edit, run a copy in your module with `go run .` or run
+[Arcade Title Screen](../examples/arcade/main.go)
 with `go run ./examples/arcade` from the repository root after each edit.
 Look for the short guides beside the [anchors](#anchor-a-label).
 The ranges below exclude the upper edge.
@@ -1585,4 +1588,4 @@ The playfield and guides stay fixed through both changes.
 | [`confirm`](../examples/confirm/main.go) | [Confirm Quit](#confirm-before-quitting) | Press Esc, cancel with N, then try again with Y. |
 | [`coloring`](../examples/coloring/main.go) | [Coloring Book](#coloring-book) | Click to fill. Switch rules with B and patterns with P. Reset with R. |
 | [`technical`](../examples/technical/main.go) | [Technical Drawing](#technical-drawing) | Widen the rims or shorten all three centerline marks. |
-| [`arcade`](../examples/arcade/main.go) | [Arcade Title Screen](#arcade-title-screen) | In this checkout, switch the lettering or add digits. |
+| [`arcade`](../examples/arcade/main.go) | [Arcade Title Screen](#arcade-title-screen) | Switch the lettering or add digits. |
