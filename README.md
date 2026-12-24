@@ -97,7 +97,15 @@ separately. Set `openBorder` to true for solid boundary paint to escape
 to local (0,0). Restore false and change `0x80` to `0xc0` for a patterned
 boundary fill that paints local (65,48) and leaves (66,48) blue.
 
-See all [20 examples](docs/USER_GUIDE.md#graphics-examples).
+From this checkout, run `go run ./examples/technical` to try
+[Technical Drawing](examples/technical/main.go). Change the outline
+width from 2 to 4. The frame grows inward through (160,43). Restore 2,
+then change `0b11110000` to `0b11000000`. The marks at (50,90), (88,58)
+and (232,58) disappear. Restore the first mask when you finish.
+See [custom strokes](docs/USER_GUIDE.md#custom-strokes-checkout-only)
+for the new API and the change to `LinePattern` storage.
+
+See all [21 examples](docs/USER_GUIDE.md#graphics-examples).
 
 ## First drawing
 

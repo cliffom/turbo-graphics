@@ -3,8 +3,9 @@
 This guide uses [Turbo Graphics v0.19.0](https://github.com/cliffom/turbo-graphics/releases/tag/v0.19.0).
 Start with the [first drawing](../README.md#first-drawing) or
 [upgrade an existing project](../README.md#upgrade-an-existing-project).
-You can also run the [20 examples](#graphics-examples) from the repository
-root. Press **Esc** to close a drawing. In Confirm Quit, also press **Y**.
+You can also run the [21 examples](#graphics-examples) from the repository
+root. Sections marked checkout only require the current source.
+Press **Esc** to close a drawing. In Confirm Quit, also press **Y**.
 
 ## Draw on a canvas
 
@@ -368,8 +369,8 @@ Use a pen when you find the next point as you go.
   `pen.Position()` gives you a copy of its current point.
 - `MoveBy` and `LineBy` take steps from that point. Positive x goes right
   and positive y goes down, so `-height` takes you up to the roof.
-- Moves leave the picture alone. Default lines include both endpoints. A default line
-  back to the same point paints one pixel. See the
+- Moves leave the picture alone. By default lines include both endpoints
+  and a line back to the same point paints one pixel. See the
   [checked example](../example_test.go) for two buildings with a blue gap.
 
 Only the picture clips. On a 5×5 canvas, move to (2,2), then draw to
@@ -530,6 +531,15 @@ Each side has three short dashes at offsets 1–4, 9–12 and 17–20.
 The four outside corners stay clear because the first and last bits
 sampled there are both zero.
 
+For a comparison, add `"image"` to the imports. Keep `ghost` and
+draw a continuous path beside the box. Look at the corners and
+compare the alignment of the top and bottom dashes.
+
+```go
+corners := []image.Point{{32, 0}, {53, 0}, {53, 21}, {32, 21}}
+screen.PolygonWithStyle(corners, ghost, graphics.Yellow)
+```
+
 ### Inward curves (checkout only)
 
 **Curved outlines accept only solid or a full custom mask (`0xff`).**
@@ -547,6 +557,16 @@ zero radius, then stop. Arcs keep the original angles on every layer,
 including empty and full turns. A rounded box clamps its corner radius
 first, then shrinks it toward zero while the sides move inward. Stop
 before the bounds invert.
+
+| Drawing call | Patterns | Width |
+| --- | --- | --- |
+| `LineWithStyle`, `PolylineWithStyle`, `PolygonWithStyle`, `Pen.SetStyle` | All | Square about each selected center |
+| `RectangleWithStyle` | All | Inward bands |
+| `RoundRectangleWithStyle`, `CircleWithStyle`, `EllipseWithStyle`, `ArcWithStyle`, `EllipticalArcWithStyle` | Solid or custom `0xff` | Inward contours |
+
+Try the [Technical Drawing edits](#technical-drawing-checkout-only).
+Run the [checked examples](../example_test.go) from the repository root
+with `go test -run 'ExampleCustomLinePattern|ExamplePen_SetStyle' .`.
 
 ### Arcs
 
@@ -1381,6 +1401,22 @@ from the defaults.
    **B** and **P** and click again. Now (65,48) turns yellow and (66,48)
    stays blue. The frame stays white. Restore `0x80`.
 
+### Technical Drawing (checkout only)
+
+Run [Technical Drawing](../examples/technical/main.go) with
+`go run ./examples/technical` from the repository root.
+Two pens and a yellow line use the same [custom mask](#custom-strokes-checkout-only).
+The pens split each vertical line after 19 steps. Each remembers its
+own place. Look for ink at (88,75), a gap at (88,76) and ink at (88,80).
+
+1. Change only `outline` from width 2 to 4. The white frame grows
+   through (160,42) and (160,43). Pixels (160,39) and (160,44) stay
+   navy. Both holes gain two rings on the inside. Restore width 2.
+2. Change only `center` from `0b11110000` to `0b11000000`. The marks at
+   (50,90), (88,58) and (232,58) disappear. The marks at (48,90),
+   (88,56) and (232,56) stay. The white rims still cross over the axes.
+   Restore `0b11110000`.
+
 ### Gallery
 
 | Source | Example | What to try |
@@ -1405,3 +1441,4 @@ from the defaults.
 | [`dashboard`](../examples/dashboard/main.go) | [Split-Screen Dashboard](#viewports) | Lower one peak or move the other panel. |
 | [`confirm`](../examples/confirm/main.go) | [Confirm Quit](#confirm-before-quitting) | Press Esc, cancel with N, then try again with Y. |
 | [`coloring`](../examples/coloring/main.go) | [Coloring Book](#coloring-book) | Click to fill. Switch rules with B and patterns with P. Reset with R. |
+| [`technical`](../examples/technical/main.go) | [Technical Drawing](#technical-drawing-checkout-only) | Widen the rims or shorten all three centerline marks. Checkout only. |
