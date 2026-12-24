@@ -469,6 +469,29 @@ Open [Road Map](../examples/roadmap/main.go) and try the
 [two gallery edits](#graphics-examples). The yellow walking trail has
 its own endpoints and style, so neither road edit changes it.
 
+### Custom strokes (checkout only)
+
+These additions require the repository checkout. Save a copy of the
+[first drawing](../README.md#first-drawing) in a temporary subdirectory
+of the checkout and run `go run .` there. Replace the circle with a line.
+
+```go
+style := graphics.LineStyle{Pattern: graphics.CustomLinePattern(0b10110000)}
+screen.LineWithStyle(0, 0, 15, 0, style, graphics.Yellow)
+```
+
+Read the bits left to right. Predict the second eight pixels, then try
+changing the first bit. The original gives `#.##....#.##....`. A custom
+mask repeats every eight centers at every width. A zero byte skips all
+centers. With wider squares, neighboring marks can cover a gap.
+
+**Upgrading from v0.19.0** keeps named and positional two-field
+`LineStyle` literals and preset values 0, 1 and 2. `LinePattern` now uses
+`uint16`. Update `~uint8` constraints and check binary layouts. For old
+one-byte records, validate and convert preset values explicitly. For new
+records store a separate custom flag and the original mask byte, then
+rebuild with `CustomLinePattern`. Truncating the pattern loses information.
+
 ### Arcs
 
 Replace the first drawing's circle with two curves.

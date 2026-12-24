@@ -3,9 +3,18 @@ package graphics
 import "image"
 
 // LinePattern selects which centers along a line receive ink.
-type LinePattern uint8
+// Its underlying type changed from uint8 to uint16 after v0.19.0.
+// Use [CustomLinePattern] to make a pattern from a byte.
+type LinePattern uint16
 
-// Line patterns count centers in units of the effective stroke width.
+const customTag LinePattern = 0x100
+
+// CustomLinePattern repeats mask every eight centers at any width.
+// The high bit selects the first center. Zero skips all centers and
+// 0xff draws like [LineSolid].
+func CustomLinePattern(mask byte) LinePattern { return customTag | LinePattern(mask) }
+
+// Preset patterns count centers in units of the effective stroke width.
 const (
 	LineSolid  LinePattern = iota // Paint every center.
 	LineDashed                    // Paint four widths of centers, then skip four widths.
@@ -21,14 +30,14 @@ type LineStyle struct {
 }
 
 func (s LineStyle) valid() bool {
-	return s.Width >= 0 && s.Width <= MaxDimension && s.Pattern <= LineDotted
+	return s.Width >= 0 && s.Width <= MaxDimension && (s.Pattern <= LineDotted || s.Pattern >= customTag && s.Pattern <= customTag+255)
 }
 
 // LineWithStyle stamps squares on selected pixels of [Canvas.Line].
 // Count one step per pixel on the longer axis from (x0,y0), even outside
-// the canvas. The first center is selected. The last can fall in a gap.
+// the canvas. Either endpoint can fall in a gap.
 // Apply the pattern before widening, so squares may reach into gaps.
-// A point gets one square. For width w each square covers offsets
+// A selected point gets one square. For width w each square covers offsets
 // -(w-1)/2 through w/2 on both axes, so even widths extend farther right
 // and down. Centers outside the canvas can still contribute visible ink.
 // Coordinates outside ±MaxCoordinate cancel the call.
@@ -48,17 +57,20 @@ func (c *Canvas) PolylineWithStyle(points []image.Point, style LineStyle, ink Co
 	if !style.valid() || !validPath(points, 2) {
 		return
 	}
-	// Both patterns repeat after eight widths. Reduce after each leg,
-	// including legs too far away to draw a single center.
-	period := int64(8 * max(style.Width, 1))
 	var phase int64
 	a := points[0]
 	for _, b := range points[1:] {
 		c.styledLine(a.X, a.Y, b.X, b.Y, style, ink, phase)
-		d := b.Sub(a)
-		phase = (phase + int64(max(d.X, -d.X, d.Y, -d.Y))) % period
+		phase = style.advance(phase, a, b)
 		a = b
 	}
+}
+
+// Eight widths is a multiple of every period, including custom masks.
+// Count hidden travel and reduce after each leg.
+func (s LineStyle) advance(phase int64, a, b image.Point) int64 {
+	d := b.Sub(a)
+	return (phase + int64(max(d.X, -d.X, d.Y, -d.Y))) % int64(8*max(s.Width, 1))
 }
 
 func (c *Canvas) styledLine(x0, y0, x1, y1 int, style LineStyle, ink Color, phase int64) {
@@ -115,7 +127,9 @@ func (p LinePattern) selected(k int64, width int) bool {
 		return k%(8*w) < 4*w
 	case LineDotted:
 		return k%(4*w) == 0
-	default:
+	case LineSolid:
 		return true
+	default:
+		return byte(p)&(0x80>>(k%8)) != 0
 	}
 }
