@@ -37,6 +37,13 @@ func TestTypographyFrozen(t *testing.T) {
 		if fmt.Sprintf("%x", sha256.Sum256(buf)) != digest {
 			t.Fatalf("changed sample %d", i)
 		}
+		styled := textBackground(t, w, h, ink)
+		style := graphics.TextStyle{Scale: s}
+		if s == 1 {
+			style = graphics.TextStyle{}
+		}
+		styled.TextWithStyle(0, 0, line.String(), style, ink)
+		samePixels(t, styled, c)
 		if s == 1 {
 			direct := textBackground(t, w, h, ink)
 			direct.Text(0, 0, line.String(), ink)

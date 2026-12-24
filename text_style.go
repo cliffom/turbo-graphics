@@ -6,6 +6,7 @@ import (
 	"unicode/utf8"
 
 	"golang.org/x/image/font/basicfont"
+	"golang.org/x/image/math/fixed"
 )
 
 // TextAlign chooses the horizontal anchor of the measured rectangle.
@@ -65,10 +66,8 @@ func (s TextStyle) layout(text string) textLayout {
 		return textLayout{}
 	}
 	scale := max(1, s.Scale)
-	along, across, gap := basicfont.Face7x13.Advance, basicfont.Face7x13.Height, 0
-	if d := s.Face.data; d != nil {
-		along, across, gap = d.width, d.height, d.spacing
-	}
+	d := s.Face.metrics()
+	along, across, gap := d.width, d.height, d.spacing
 	if s.Direction == TextVertical {
 		along, across = across, along
 	}
@@ -111,4 +110,98 @@ func (l textLayout) origin(x, y int) (image.Point, bool) {
 		return image.Point{}, false
 	}
 	return image.Pt(x-l.offset.X, y-l.offset.Y), true
+}
+
+// Pack basicfont once, reserving the seventh column even on the last cell.
+var defaultBitmap = func() *bitmapData {
+	face := basicfont.Face7x13
+	d := &bitmapData{width: face.Advance, height: face.Height}
+	pack := func(r rune) string {
+		_, mask, p, _, _ := face.Glyph(fixed.P(0, face.Ascent), r)
+		rows := make([]byte, d.height)
+		for y := range rows {
+			for x := range face.Width {
+				if _, _, _, a := mask.At(p.X+x, p.Y+y).RGBA(); a != 0 {
+					rows[y] |= 1 << (d.width - 1 - x)
+				}
+			}
+		}
+		return string(rows)
+	}
+	for i := range d.rows {
+		d.rows[i] = pack('!' + rune(i))
+	}
+	d.fallback = pack('�')
+	return d
+}()
+
+func (f BitmapFace) metrics() *bitmapData {
+	if f.data == nil {
+		return defaultBitmap
+	}
+	return f.data
+}
+
+func (d *bitmapData) glyph(r rune) string {
+	if r == ' ' {
+		return ""
+	}
+	if r >= '!' && r <= '~' {
+		if rows := d.rows[r-'!']; rows != "" {
+			return rows
+		}
+	}
+	return d.fallback
+}
+
+// TextWithStyle anchors the [TextSizeWithStyle] rectangle at (x,y) in
+// local canvas coordinates, then clips. Vertical letters remain upright.
+// Only set bits paint. Invalid or empty lines leave the canvas unchanged.
+func (c *Canvas) TextWithStyle(x, y int, text string, style TextStyle, ink Color) {
+	l := style.layout(text)
+	p, ok := l.origin(x, y)
+	size := c.Size()
+	if !ok || size.X == 0 {
+		return
+	}
+	d := style.Face.metrics()
+	for _, r := range text {
+		if p.X >= size.X || p.Y >= size.Y {
+			return
+		}
+		if p.X > -d.width*l.scale && p.Y > -d.height*l.scale {
+			c.drawGlyph(p, size, d.glyph(r), d.width, l.scale, ink)
+		}
+		if style.Direction == TextVertical {
+			p.Y = textStep(p.Y, l.advance, size.Y)
+		} else {
+			p.X = textStep(p.X, l.advance, size.X)
+		}
+	}
+}
+
+// Clip before addition so even a MaxInt step from a positive origin is safe.
+func textStep(start, step, limit int) int {
+	if start >= limit-step {
+		return limit
+	}
+	return start + step
+}
+
+func (c *Canvas) drawGlyph(p, size image.Point, rows string, width, scale int, ink Color) {
+	top := p.Y
+	for row := 0; row < len(rows) && top < size.Y; row++ {
+		bottom := textStep(top, scale, size.Y)
+		if bottom > 0 && rows[row] != 0 {
+			left := p.X
+			for bit := byte(1 << (width - 1)); bit != 0 && left < size.X; bit >>= 1 {
+				right := textStep(left, scale, size.X)
+				if right > 0 && rows[row]&bit != 0 {
+					c.FillRectangle(left, top, right-1, bottom-1, ink)
+				}
+				left = right
+			}
+		}
+		top = bottom
+	}
 }

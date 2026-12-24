@@ -77,3 +77,104 @@ func TestTextStyleLimits(t *testing.T) {
 		}
 	}
 }
+
+func TestTextWithStyleAnchors(t *testing.T) {
+	for _, tc := range []struct {
+		face graphics.BitmapFace
+		w, g int
+		a, b []byte
+		line string
+	}{
+		{graphics.BitmapFace{}, 7, 0, []byte{0, 0, 8, 8, 8, 8, 8, 8, 8, 0, 8, 0, 0}, []byte{0, 0, 28, 54, 42, 58, 54, 54, 62, 54, 28, 0, 0}, " !界 "},
+		{graphics.Arcade5x7(), 5, 1, []byte{14, 25, 25, 31, 25, 25, 25}, []byte{30, 3, 3, 6, 4, 0, 4}, " A界 "},
+		{bitmap(t, 3, 3, 0, map[rune][]byte{'A': {5, 4, 1}, 'B': {1, 0, 5}}), 3, 0, []byte{5, 4, 1}, []byte{1, 0, 5}, " AB "},
+		{bitmap(t, 3, 3, 2, map[rune][]byte{'A': {5, 4, 1}, 'B': {1, 0, 5}}), 3, 2, []byte{5, 4, 1}, []byte{1, 0, 5}, " AB "},
+	} {
+		for _, s := range []int{1, 2} {
+			for _, dir := range []graphics.TextDirection{graphics.TextHorizontal, graphics.TextVertical} {
+				w, h := tc.w*s, len(tc.a)*s
+				dx, dy := w+tc.g*s, 0
+				if dir == graphics.TextVertical {
+					dx, dy = 0, h+tc.g*s
+				}
+				w += 3 * dx
+				h += 3 * dy
+				for a, x := range []int{38, 38 - w/2, 38 - w} {
+					for v, y := range []int{54, 54 - h/2, 54 - h} {
+						style := graphics.TextStyle{Face: tc.face, Scale: s, Align: graphics.TextAlign(a), VAlign: graphics.TextVAlign(v), Direction: dir}
+						if graphics.TextSizeWithStyle(tc.line, style) != image.Pt(w, h) {
+							t.Fatal(style)
+						}
+						got, want := canvas(t, 80, 110), canvas(t, 80, 110)
+						got.TextWithStyle(38, 54, tc.line, style, graphics.Red)
+						paintRows(want, x+dx, y+dy, tc.w, s, tc.a, graphics.Red)
+						paintRows(want, x+2*dx, y+2*dy, tc.w, s, tc.b, graphics.Red)
+						samePixels(t, got, want)
+					}
+				}
+			}
+		}
+	}
+}
+
+func TestTextWithStyleFallback(t *testing.T) {
+	for _, fallback := range []bool{false, true} {
+		rows := map[rune][]byte{'A': {4, 1}, 'B': {0, 0}}
+		if fallback {
+			rows['?'] = []byte{2, 4}
+		}
+		style := graphics.TextStyle{Face: bitmap(t, 3, 2, 1, rows)}
+		rows['A'][0] = 7
+		clear(rows)
+		for _, ink := range []graphics.Color{graphics.Black, ivory} {
+			got, want := textBackground(t, 36, 3, ink), textBackground(t, 36, 3, ink)
+			got.TextWithStyle(0, 0, "A B界\xff\xfe\t\na", style, ink)
+			paintRows(want, 0, 0, 3, 1, []byte{4, 1}, ink)
+			if fallback {
+				for i := 3; i < 9; i++ {
+					paintRows(want, 4*i, 0, 3, 1, []byte{2, 4}, ink)
+				}
+			}
+			samePixels(t, got, want)
+		}
+	}
+}
+
+func TestTextWithStyleLimits(t *testing.T) {
+	c, want := canvas(t, 3, 3), canvas(t, 3, 3)
+	for _, s := range invalidStyles {
+		c.TextWithStyle(-3, -2, "!", s, graphics.White)
+	}
+	dot := bitmap(t, 1, 1, 3, map[rune][]byte{'X': {1}})
+	style := graphics.TextStyle{Face: dot, Scale: math.MaxInt}
+	c.TextWithStyle(0, 0, "XX", style, graphics.White)
+	for _, n := range []int{math.MinInt, math.MaxInt} {
+		c.TextWithStyle(n, 0, "X", style, graphics.White)
+		c.TextWithStyle(0, n, "X", style, graphics.White)
+	}
+	samePixels(t, c, want)
+	c.TextWithStyle(1, 1, "X", style, graphics.White)
+	want.FillRectangle(1, 1, 2, 2, graphics.White)
+	samePixels(t, c, want)
+	style.Align, style.VAlign = graphics.TextRight, graphics.TextBottom
+	c.TextWithStyle(math.MinInt, math.MinInt, "X", style, graphics.Red)
+	samePixels(t, c, want)
+	c.TextWithStyle(math.MaxInt, math.MaxInt, "X", style, graphics.Red)
+	want.Clear(graphics.Red)
+	samePixels(t, c, want)
+	c.TextWithStyle(-7003, -2, strings.Repeat(" ", 1000)+"!", graphics.TextStyle{}, graphics.Black)
+	want.Text(-3, -2, "!", graphics.Black)
+	samePixels(t, c, want)
+}
+
+func TestTextWithStyleAllocations(t *testing.T) {
+	c := canvas(t, 80, 80)
+	for _, face := range []graphics.BitmapFace{{}, graphics.Arcade5x7(), bitmap(t, 5, 7, 1, gotrisRows)} {
+		for _, dir := range []graphics.TextDirection{graphics.TextHorizontal, graphics.TextVertical} {
+			style := graphics.TextStyle{Face: face, Direction: dir}
+			if n := testing.AllocsPerRun(100, func() { c.TextWithStyle(0, 0, "AB 界", style, ivory) }); n != 0 {
+				t.Fatal(style, n)
+			}
+		}
+	}
+}

@@ -9,6 +9,7 @@ type BitmapFace struct{ data *bitmapData }
 type bitmapData struct {
 	width, height, spacing int
 	rows                   ['~' - '!' + 1]string
+	fallback               string
 }
 
 // NewBitmapFace copies a nonempty set of glyphs keyed by '!' through '~'.
@@ -48,5 +49,6 @@ func NewBitmapFace(width, height, spacing int, glyphs map[rune][]byte) (BitmapFa
 	for r, rows := range glyphs {
 		d.rows[r-'!'] = string(rows)
 	}
+	d.fallback = d.rows['?'-'!']
 	return BitmapFace{d}, nil
 }
