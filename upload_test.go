@@ -121,8 +121,18 @@ func TestAnimationUploads(t *testing.T) {
 		if c.GetPixel(3, 2) != Yellow || c.GetPixel(6, 5) != Red {
 			t.Fatal("missing nested writes")
 		}
-		if callbacks != 17 {
-			t.Fatalf("got %d callbacks, want 17", callbacks)
+		update(func() {
+			copyChild.BoundaryFillWithStyle(1, 1, White, FillStyle{Pattern: FillVertical}, Blue)
+			copyChild.FloodFill(3, 3, Yellow)
+		})
+		present(2, 8)
+		update(nil)
+		present(2, 8)
+		if c.GetPixel(3, 2) != Blue || c.GetPixel(6, 5) != Yellow || c.state.dirty {
+			t.Fatal("nested fill synchronization")
+		}
+		if callbacks != 19 {
+			t.Fatalf("got %d callbacks, want 19", callbacks)
 		}
 		return nil
 	})
@@ -398,6 +408,48 @@ func TestViewBackingWrites(t *testing.T) {
 		other.DrawCanvas(0, 0, child, 2)
 		if root.state.dirty != pending || !bytes.Equal(before, root.pixels.Pix) {
 			t.Fatal("unrelated draw changed source")
+		}
+	}
+}
+
+func TestRegionWrites(t *testing.T) {
+	root := artCanvas(t, 12, 8)
+	child := *mustChild(t, mustChild(t, root, image.Rect(1, 1, 10, 7)), image.Rect(2, 1, 6, 5))
+	stripes := FillStyle{Pattern: FillHorizontal}
+	for _, pending := range []bool{false, true} {
+		child.Clear(Blue)
+		child.Pixel(1, 1, Red)
+		root.state.dirty = pending
+		before := bytes.Clone(root.pixels.Pix)
+		child.BoundaryFill(-1, 0, White, Yellow)
+		child.BoundaryFill(0, 0, Blue, Yellow)
+		child.BoundaryFillWithStyle(0, 0, Blue, stripes, Yellow)
+		child.FloodFillWithStyle(0, 0, stripes, Blue)
+		child.FloodFillWithStyle(1, 1, stripes, Yellow)
+		child.BoundaryFillWithStyle(1, 1, Blue, stripes, Yellow)
+		for _, style := range []FillStyle{{Pattern: 255}, {Pattern: FillCustom}} {
+			child.FloodFillWithStyle(0, 0, style, Yellow)
+			child.BoundaryFillWithStyle(0, 0, White, style, Yellow)
+		}
+		if root.state.dirty != pending || !bytes.Equal(before, root.pixels.Pix) {
+			t.Fatal("visit without write changed root")
+		}
+		for _, s := range []FillStyle{{}, stripes, {Pattern: FillCustom, Rows: [8]byte{255, 255, 255, 255, 255, 255, 255, 255}}} {
+			root.state.dirty = pending
+			child.BoundaryFillWithStyle(0, 0, Red, s, Blue)
+			if !root.state.dirty {
+				t.Fatal("same-ink boundary write was lost")
+			}
+			root.state.dirty = pending
+			child.FloodFillWithStyle(0, 0, s, Blue)
+			if root.state.dirty != pending {
+				t.Fatal("same-ink flood changed pending state")
+			}
+		}
+		root.state.dirty = pending
+		child.BoundaryFill(0, 0, Red, Blue)
+		if !root.state.dirty {
+			t.Fatal("same-ink plain write was lost")
 		}
 	}
 }

@@ -192,3 +192,49 @@ func ExampleCanvas_View() {
 	// true
 	// true true
 }
+
+func freshBox() *graphics.Canvas {
+	screen, err := graphics.New(9, 7)
+	if err != nil {
+		panic(err)
+	}
+	screen.FillRectangle(1, 1, 7, 5, graphics.Blue)
+	screen.Line(4, 1, 4, 5, graphics.Red)
+	screen.Rectangle(0, 0, 8, 6, graphics.White)
+	return screen
+}
+
+func boxRow(screen *graphics.Canvas, y int) string {
+	letters := map[graphics.Color]byte{graphics.Blue: 'B', graphics.Red: 'R', graphics.Yellow: 'Y', graphics.White: 'W'}
+	var row [9]byte
+	for x := range row {
+		row[x] = letters[screen.GetPixel(x, y)]
+	}
+	return string(row[:])
+}
+
+// Compare the same row on two fresh pictures.
+func ExampleCanvas_BoundaryFill() {
+	left, both := freshBox(), freshBox()
+	left.FloodFill(2, 2, graphics.Yellow)
+	both.BoundaryFill(2, 2, graphics.White, graphics.Yellow)
+	fmt.Println(boxRow(left, 2))
+	fmt.Println(boxRow(both, 2))
+	// Output:
+	// WYYYRBBBW
+	// WYYYYYYYW
+}
+
+// The seed is in a gap on row 2. The stripe on row 4 still gets ink.
+func ExampleCanvas_BoundaryFillWithStyle() {
+	left, both := freshBox(), freshBox()
+	style := graphics.FillStyle{Pattern: graphics.FillHorizontal}
+	left.FloodFillWithStyle(2, 2, style, graphics.Yellow)
+	both.BoundaryFillWithStyle(2, 2, graphics.White, style, graphics.Yellow)
+	for _, y := range []int{2, 4} {
+		fmt.Println(y, boxRow(left, y), boxRow(both, y))
+	}
+	// Output:
+	// 2 WBBBRBBBW WBBBRBBBW
+	// 4 WYYYRBBBW WYYYYYYYW
+}

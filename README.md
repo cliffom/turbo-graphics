@@ -83,7 +83,21 @@ Try [Confirm Quit](examples/confirm/main.go) with `go run ./examples/confirm`.
 Press **Esc** and then **N** to keep playing. Close the window again
 and press **Y** to quit.
 
-See all [19 examples](docs/USER_GUIDE.md#graphics-examples).
+Try [region fills](docs/USER_GUIDE.md#region-fills) in
+[Coloring Book](examples/coloring/main.go) from the checkout only.
+
+```sh
+go run ./examples/coloring
+```
+
+Click screen (97,88) to fill the left patch. Press **R** to reset, then
+**B** to cross the stripe on the next click. Press **R** and **P** to
+try a diagonal pattern. Try the [two edits](docs/USER_GUIDE.md#coloring-book)
+separately. Set `openBorder` to true for solid boundary paint to escape
+to local (0,0). Restore false and change `0x80` to `0xc0` for a patterned
+boundary fill that paints local (65,48) and leaves (66,48) blue.
+
+See all [20 examples](docs/USER_GUIDE.md#graphics-examples).
 
 ## First drawing
 

@@ -16,9 +16,10 @@ const (
 	FillCustom                          // Use the eight rows in FillStyle.
 )
 
-// FillStyle controls one fill, including its boundary. The zero value is
+// FillStyle selects writes within a fill. Shapes include their edges.
+// Boundary fills exclude the border color. The zero value is
 // solid. Gaps preserve the previous pixel, including transparency. Clipping
-// and moving a shape leave the tile anchored at the canvas origin.
+// and moving the seed or shape leave the tile anchored at local (0,0).
 // Unknown patterns draw nothing.
 type FillStyle struct {
 	Pattern FillPattern
