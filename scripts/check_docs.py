@@ -10,7 +10,7 @@ import tempfile
 from urllib.parse import unquote, urlsplit
 
 MODULE = "github.com/cliffom/turbo-graphics"
-STABLE = "v0.21.1"
+STABLE = "v0.21.2"
 README = Path("README.md")
 GUIDE = Path("docs/USER_GUIDE.md")
 GALLERY = Path("docs/EXAMPLES.md")
@@ -444,7 +444,7 @@ def consumer(root, programs, version, released):
         old = root / "old"
         old.mkdir()
         go(old, "mod", "init", "drawing")
-        go(old, "get", MODULE + "@v0.21.0")
+        go(old, "get", MODULE + "@v0.21.1")
         (old / "main.go").write_text(first)
         go(old, "mod", "tidy")
         go(old, "build", ".")

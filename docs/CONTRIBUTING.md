@@ -537,7 +537,7 @@ the three guide routes and repeat the [window checks](#standalone-window-checks)
    confirmed tag, Python 3, curl and Go. Rerun on the final Markdown.
 
 ```sh
-python3 scripts/check_docs.py --published v0.21.1
+python3 scripts/check_docs.py --published v0.21.2
 ```
 
 The script compares the supplied tag with GitHub's latest release,

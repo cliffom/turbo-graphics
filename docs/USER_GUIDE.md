@@ -1,6 +1,6 @@
 # Drawing with Turbo Graphics
 
-This guide uses [Turbo Graphics v0.21.1](https://github.com/cliffom/turbo-graphics/releases/tag/v0.21.1).
+This guide uses [Turbo Graphics v0.21.2](https://github.com/cliffom/turbo-graphics/releases/tag/v0.21.2).
 [Install with Go 1.27.5 or later](../README.md#first-drawing) or [upgrade a copy](UPGRADING.md).
 Pick the shortest path to your project. You can skip the other lessons.
 
