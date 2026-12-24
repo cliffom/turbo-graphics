@@ -3,7 +3,7 @@
 This guide uses [Turbo Graphics v0.18.0](https://github.com/cliffom/turbo-graphics/releases/tag/v0.18.0).
 Start with the [first drawing](../README.md#first-drawing) or
 [upgrade an existing project](../README.md#upgrade-an-existing-project).
-You can also run the [19 examples](#graphics-examples) from the repository
+You can also run the [20 examples](#graphics-examples) from the repository
 root. Press **Esc** to close a drawing. In Confirm Quit, also press **Y**.
 
 ## Draw on a canvas
@@ -48,8 +48,10 @@ drawing methods and coordinate limits.
 
 ### Region fills
 
-Use the repository checkout for these experiments. Start with a fresh
-[first drawing](../README.md#first-drawing) each time. Replace the circle
+Boundary and styled region fills are available only in the checkout.
+Copy the [first drawing](../README.md#first-drawing) into a new file
+`../experiment.go` beside the checkout. From the repository root, run
+`go run ../experiment.go` after each edit to start fresh. Replace the circle
 with a tiny box split by a red stripe.
 
 ```go
@@ -79,7 +81,44 @@ Keep the style and try this last line on another fresh box.
 screen.BoundaryFillWithStyle(2, 2, graphics.White, style, graphics.Yellow)
 ```
 
-The seed stays blue. Both fills travel through gaps to paint on row 4.
+Read each row from x = 0 through 8. W is white, B blue, R red and Y yellow.
+
+| Fresh box or fill | Row 2 (seed) | Row 4 |
+| --- | --- | --- |
+| Original | `WBBBRBBBW` | `WBBBRBBBW` |
+| Flood | `WYYYRBBBW` | `WYYYRBBBW` |
+| White boundary | `WYYYYYYYW` | `WYYYYYYYW` |
+| Horizontal flood | `WBBBRBBBW` | `WYYYRBBBW` |
+| Horizontal boundary | `WBBBRBBBW` | `WYYYYYYYW` |
+
+Solid flood paints 15 pixels. Boundary paints all 35 inside. With stripes,
+only row 4 changes. The seed stays blue because gaps let the fill pass
+through while keeping all four original bytes. Run the
+[checked examples](../example_test.go) with
+`go test -run 'ExampleCanvas_BoundaryFill' .` at the repository root.
+
+Both rules follow left, right, up and down through the starting picture.
+Diagonal contact alone doesn't connect patches. A seed outside the canvas
+does nothing.
+
+- **Flood** follows the seed's exact red, green, blue and alpha bytes.
+  [Transparent black](#drawing-sprites) and opaque black form separate
+  patches. If the seed already matches opaque ink, flood skips the call.
+- **Boundary** visits every reachable color except the exact opaque border.
+  A black border lets transparent pixels through. Click the border itself
+  and nothing happens. Existing ink allows passage unless it is the border.
+  You can even paint with the border color. Those new pixels can stop
+  your next fill. A shape fill includes its edge. A boundary fill always
+  leaves its border untouched.
+
+Choose any [patterned fill](#patterned-fills). The tile starts at local
+(0,0) in each canvas or [view](#viewports), wherever you click. A zero
+style paints solid. An unknown pattern, empty custom tile or pattern that
+misses the whole patch leaves it unchanged.
+
+Erase one white pixel before a boundary fill and paint can escape to
+the edges. A view stops the spill at its own edges. Try this in
+[Coloring Book](#coloring-book).
 
 ### Patterned fills
 
@@ -1233,6 +1272,33 @@ drops from (68,68) to (68,92). Restore 24, then change `rightTop` from
 line at (188,116) to (188,128). The labels and left panel stay fixed.
 Restore 44 when you finish.
 
+### Coloring Book
+
+Run `go run ./examples/coloring` from the checkout. In
+[Coloring Book](../examples/coloring/main.go), each fresh left click
+paints once. **B** switches the [region rule](#region-fills), **P**
+switches between solid and a diagonal tile, and **R** restores just the
+art. **Esc** exits.
+
+Click screen pixel (97,88). The art starts at (32,40), so this is local
+(65,48). All coordinates below are local. Only the left patch turns
+yellow. Press **R**, then **B** and click again. Yellow crosses the red
+stripe up to the white frame. Press **R**, then **P** and repeat.
+Look for yellow at (64,48), (128,48) and (192,48). The gaps at (65,48),
+(128,49) and (192,49) stay blue, red and blue. Try **R**, then **B** to
+keep the pattern on the left.
+
+Try each edit separately and run again from the defaults.
+
+1. Set `openBorder` to `true`. Press **B** and click the same spot. Yellow
+   escapes through (64,8) to (0,0). The remaining white and the legend
+   stay intact. Restore `false`.
+2. Change just the first byte in `rows` from `0x80` to `0xc0`. Press
+   **B** and **P** and click again. Now (65,48) turns yellow and (66,48)
+   stays blue. The frame stays white. Restore `0x80`.
+
+### Gallery
+
 | Source | Example | What to try |
 | --- | --- | --- |
 | [`circles`](../examples/circles/main.go) | Hello Graphics | Draw ten rings. Swap `Yellow` for `LightCyan`. |
@@ -1254,3 +1320,4 @@ Restore 44 when you finish.
 | [`skyline`](../examples/skyline/main.go) | [Skyline](#pen-drawing) | Raise the first roof or widen the gaps. |
 | [`dashboard`](../examples/dashboard/main.go) | [Split-Screen Dashboard](#viewports) | Lower one peak or move the other panel. |
 | [`confirm`](../examples/confirm/main.go) | [Confirm Quit](#confirm-before-quitting) | Press Esc, cancel with N, then try again with Y. |
+| [`coloring`](../examples/coloring/main.go) | [Coloring Book](#coloring-book) (checkout only) | Click to fill. Switch rules with B and patterns with P. Reset with R. |
