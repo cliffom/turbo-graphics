@@ -94,15 +94,25 @@ func (c *Canvas) FillRectangle(x0, y0, x1, y1 int, ink Color) {
 	}
 	c.state.dirty = true
 
-	// Double the filled prefix of the first row. The final copy stops
-	// at the right edge even when the width isn't a power of two.
 	p := c.pixels
 	start := p.PixOffset(left, top)
-	row := p.Pix[start : start+(right-left+1)*pixelBytes]
+	width := (right - left + 1) * pixelBytes
+	height := bottom - top + 1
+	// Only full backing rows are contiguous. Shallow bands are faster
+	// with row copies in BenchmarkFillLayout, even when packed.
+	const minPackedRows = 32
+	if width == p.Stride && height >= minPackedRows {
+		width *= height
+		bottom = top
+	}
+	row := p.Pix[start : start+width]
 	v := ink.rgba()
 	row[0], row[1], row[2], row[3] = v.R, v.G, v.B, v.A
-	for n := pixelBytes; n < len(row); n *= 2 {
-		copy(row[n:], row[:n])
+	// Double the painted prefix, then reuse the same small source
+	// for large clears. copy truncates the last block to fit.
+	const maxBlock = 32 << 10
+	for n := pixelBytes; n < len(row); {
+		n += copy(row[n:], row[:min(n, maxBlock)])
 	}
 	for y := top + 1; y <= bottom; y++ {
 		start += p.Stride
