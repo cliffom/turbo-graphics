@@ -142,6 +142,15 @@ func checkIntegerScale() error {
 			c.Pixel(x, y, White)
 		}
 	}
+	panel, err := c.View(image.Rect(10, 10, 80, 80))
+	if err != nil {
+		return err
+	}
+	label, err := panel.View(image.Rect(5, 5, 65, 65))
+	if err != nil {
+		return err
+	}
+	label.TextWithStyle(30, 30, "PLAY", TextStyle{Face: Arcade5x7(), Scale: 2, Direction: TextVertical, Align: TextCenter, VAlign: TextMiddle}, Yellow)
 	w := window{canvas: *c, options: WindowOptions{IntegerScale: true}}
 	for _, tc := range []struct{ width, height, left, top, scale int }{
 		{1152, 648, 0, 0, 3}, {1280, 720, 64, 36, 3}, {800, 480, 16, 24, 2},

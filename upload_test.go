@@ -141,8 +141,18 @@ func TestAnimationUploads(t *testing.T) {
 		if c.GetPixel(3, 2) != White || c.GetPixel(5, 4) != Red || c.state.dirty {
 			t.Fatal("nested stroke synchronization")
 		}
-		if callbacks != 21 {
-			t.Fatalf("got %d callbacks, want 21", callbacks)
+		update(func() {
+			copyChild.TextWithStyle(-3, -2, "!", TextStyle{}, LightGreen)
+			child.TextWithStyle(0, 0, "A", TextStyle{Face: Arcade5x7(), Direction: TextVertical}, LightRed)
+		})
+		present(2, 10)
+		update(nil)
+		present(2, 10)
+		if c.GetPixel(3, 2) != LightGreen || c.GetPixel(4, 2) != LightRed || c.state.dirty {
+			t.Fatal("nested text synchronization")
+		}
+		if callbacks != 23 {
+			t.Fatalf("got %d callbacks, want 23", callbacks)
 		}
 		return nil
 	})
@@ -303,6 +313,13 @@ func TestCanvasWrites(t *testing.T) {
 		{"fill ellipse", func(c *Canvas) { c.FillEllipse(4, 4, 3, 2, White) }, true},
 		{"flood fill", func(c *Canvas) { c.FloodFill(0, 0, White) }, true},
 		{"text", func(c *Canvas) { c.Text(-2, 0, "Go", White) }, true},
+		{"legacy space", func(c *Canvas) { c.Text(0, 0, " ", White) }, true},
+		{"styled same color", func(c *Canvas) { c.TextWithStyle(0, 0, "!", TextStyle{}, Black) }, true},
+		{"styled spaces", func(c *Canvas) { c.TextWithStyle(0, 0, "  ", TextStyle{}, White) }, false},
+		{"styled gap", func(c *Canvas) { c.TextWithStyle(-5, 0, "A ", TextStyle{Face: Arcade5x7()}, White) }, false},
+		{"styled empty", func(c *Canvas) { c.TextWithStyle(0, 0, "", TextStyle{}, White) }, false},
+		{"styled invalid", func(c *Canvas) { c.TextWithStyle(0, 0, "!", TextStyle{Direction: 3}, White) }, false},
+		{"styled clipped ink", func(c *Canvas) { c.TextWithStyle(-4, 0, "!", TextStyle{}, White) }, false},
 		{"scaled same color", func(c *Canvas) { c.TextScaled(0, 0, "!", 2, Black) }, true},
 		{"scaled spaces", func(c *Canvas) { c.TextScaled(0, 0, "  ", 1, White) }, false},
 		{"scaled clipped ink", func(c *Canvas) { c.TextScaled(-8, 0, "!", 2, White) }, false},
