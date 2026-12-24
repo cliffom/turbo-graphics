@@ -299,3 +299,59 @@ at 60 Hz. Count callbacks from one. Unless listed, leave controls up.
 | 640×320 | Drawing Layers 221 (white petals) |
 | 320×180 | Coloring Book 1, left click at (97,88) |
 | 320×120 | Confirm Quit 73, close request on final tick |
+
+## Documentation checks
+
+Run `make check-docs` from the checkout root with Python 3 and the module's
+Go version after downloading dependencies. It also runs in `make check`
+in Go checks. It uses the standard libraries, disables the Go proxy and
+never launches the window programs. The negative tests use temporary
+fixtures. The checkout consumer uses a temporary local replacement.
+Run `make integration` separately for a vendored checkout build with an
+empty module cache, proxy and cgo off, including the public driver example.
+
+Use relative inline links, local PNGs with descriptions and Markdown
+headings. Keep the linked headings in the [guide](USER_GUIDE.md) for
+incoming URLs. Each third-level gallery heading names a window and needs
+one image, source, lesson and both run commands. Keep current commands
+explicit. Describe older versions in prose and label upcoming material
+**Checkout only** with a checkout command. The checker reads complete
+`package main` Go fences and assembles the README edits, keyboard callback,
+four Arcade replacements and frozen tile from their lesson headings. Add
+new replacement contexts to `tutorials` in [the checker](../scripts/check_docs.py).
+Other partial Go examples are illustrative. Shell fences are never executed.
+Also inspect the rendered pages offline at phone and desktop widths, follow
+the three guide routes and repeat the [window checks](#standalone-window-checks).
+
+## Verify a published release
+
+1. Before publication keep current instructions and `STABLE` in
+   [check_docs.py](../scripts/check_docs.py) on the last verified release.
+   Keep new checkout material separate from the published examples.
+2. After an authorized release check the [latest stable release](https://github.com/cliffom/turbo-graphics/releases/latest)
+   and its public root tag. Wait for the public proxy to serve the tag.
+   In a documentation follow-up update `STABLE`, the README, guide,
+   [upgrade commands](UPGRADING.md) and gallery together. Promote released
+   lessons and examples, retire checkout warnings and preserve migration
+   advice in history. Update the upgrade fixture to the previous release.
+3. From the repository root run the following with the independently
+   confirmed tag, Python 3, curl and Go. Rerun on the final Markdown.
+
+```sh
+python3 scripts/check_docs.py --published v0.21.0
+```
+
+The script compares the supplied tag with GitHub's latest release,
+the tag commit and public proxy origin. It sets `GOWORK=off` and
+`GOPROXY=https://proxy.golang.org` with a fresh module cache. It creates
+a fresh module, installs the tag, saves the actual first program, tidies,
+checks `go list -m -json` for the exact version without a replacement and
+builds it. It builds each copied gallery file alone and builds and tests
+all packages. It also upgrades a separate copy of an older project.
+No vendor directory or workspace supplies the release.
+
+Record the command, tag, hash and results separately from checkout tests.
+If GitHub or the proxy is unavailable, report the failing endpoint and
+retry before declaring the release verified. If no desktop is available,
+record the unobserved interactions separately. A successful build alone
+cannot verify inputs or appearance. No release or Turbo Go changes run here.
