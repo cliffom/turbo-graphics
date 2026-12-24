@@ -40,6 +40,46 @@ class DocumentationTests(unittest.TestCase):
         page.write_text(body)
         docs.navigation([page, target])
 
+    def test_learning_paths(self):
+        pages = {p: p.read_text() for p in [docs.README, *Path("docs").rglob("*.md")]}
+        docs.learning_paths(pages)
+        lesson = Path("docs/extra/NEW.md")
+        pages[lesson] = "[Guide](../USER_GUIDE.md)"
+        guide = pages[docs.GUIDE]
+        for hidden in ("", "`[new](extra/NEW.md)`", "<!-- [new](extra/NEW.md) -->",
+                       "```md\n[new](extra/NEW.md)\n```"):
+            pages[docs.GUIDE] = guide + "\n" + hidden
+            with self.subTest(hidden=hidden), self.assertRaisesRegex(ValueError, "orphan reader"):
+                docs.learning_paths(pages)
+        pages[docs.GUIDE] = guide + "\n[new](extra/NEW.md)"
+        docs.learning_paths(pages)
+        pages[lesson] = "[Home](../../README.md)"
+        with self.assertRaisesRegex(ValueError, "missing return"):
+            docs.learning_paths(pages)
+
+    def test_route_order(self):
+        guide = self.pages[docs.GUIDE]
+        for stop in ("DRAWING.md", "EXAMPLES.md#paint", "GAMES.md"):
+            # All destinations still exist and are linked elsewhere in the guide.
+            broken = guide.replace(f"]({stop})", "](TEXT.md)", 1)
+            with self.subTest(stop=stop), self.assertRaisesRegex(ValueError, "missing or out-of-order"):
+                docs.learning_paths({**self.pages, docs.GUIDE: broken})
+        swapped = guide.replace("EXAMPLES.md#paint", "TEMP").replace(
+            "EXAMPLES.md#split-screen-dashboard", "EXAMPLES.md#paint").replace(
+            "TEMP", "EXAMPLES.md#split-screen-dashboard")
+        with self.assertRaisesRegex(ValueError, "out-of-order"):
+            docs.learning_paths({**self.pages, docs.GUIDE: swapped})
+
+    def test_new_tutorial(self):
+        page = self.root / "LESSON.md"
+        page.write_text("## Try it\n```go\nscreen.MissingMethod()\n```\n")
+        programs = docs.tutorials([docs.README, *Path("docs").glob("*.md"), page])
+        self.assertIn("screen.MissingMethod()", programs["LESSON.md-2"])
+        self.assertIn("screen.Show()", programs["LESSON.md-2"])
+        self.assertIn("in.CloseRequested()", programs["confirm"])
+        self.assertIn("graphicstest.NewFixed", programs["driver"])
+        self.assert_build_error(programs["LESSON.md-2"], "MissingMethod")
+
     def test_gallery(self):
         docs.gallery(self.pages, docs.STABLE)
         for old, new in [
@@ -120,13 +160,16 @@ class DocumentationTests(unittest.TestCase):
         readme = self.root / "README.md"
         readme.write_text(self.pages[docs.README].replace("r += 10", "r += missingStep"))
         programs = docs.tutorials([readme, *Path("docs").glob("*.md")])
-        docs.go(self.root, "mod", "init", "drawing")
+        self.assert_build_error(programs["rings"], "undefined: missingStep")
+
+    def assert_build_error(self, code, diagnostic):
+        docs.go(self.root, "mod", "init", "drawing", capture=True)
         docs.go(self.root, "mod", "edit", "-replace", f"{docs.MODULE}={Path.cwd()}")
-        (self.root / "main.go").write_text(programs["rings"])
-        docs.go(self.root, "mod", "tidy")
+        (self.root / "main.go").write_text(code)
+        docs.go(self.root, "mod", "tidy", capture=True)
         result = subprocess.run(["go", "build", "."], cwd=self.root, text=True, capture_output=True)
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn("undefined: missingStep", result.stderr)
+        self.assertIn(diagnostic, result.stderr)
 
 
 if __name__ == "__main__":

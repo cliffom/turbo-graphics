@@ -47,6 +47,8 @@ def parse(path, text=None, keep_runs=False):
     lines, headings, blocks = [], set(), {}
     section = ""
     fence = None
+    comment = False
+
     def inline(match):
         if keep_runs and re.fullmatch(r"`go run [\w./@-]+`", match[0]):
             return match[0]
@@ -55,19 +57,29 @@ def parse(path, text=None, keep_runs=False):
     for number, line in enumerate(text.splitlines(), 1):
         if fence:
             if re.fullmatch(r" {0,3}" + fence[0] + "{%d,}" % len(fence) + r"\s*", line):
-                if language == "go":
+                if language.split()[:1] == ["go"]:
                     blocks.setdefault(section, []).append((start, "\n".join(body) + "\n"))
                 fence = None
             else:
                 body.append(line)
             continue
+        if comment:
+            _, close, line = line.partition("-->")
+            if not close:
+                continue
+            comment = False
         match = re.match(r"^ {0,3}(`{3,}|~{3,})(.*)", line)
         if match:
             fence, language = match[1], match[2].strip()
             start, body = number, []
             continue
         # Ignore links in inline code, retaining code labels in headings.
-        lines.append((number, re.sub(r"(`+).*?\1", inline, line)))
+        visible = re.sub(r"(`+).*?\1", inline, line)
+        visible = re.sub(r"<!--.*?-->", "", visible)
+        if "<!--" in visible:
+            visible = visible.partition("<!--")[0]
+            comment = True
+        lines.append((number, visible))
         if re.match(r"^#{1,6} ", line):
             title = re.sub(r"\[([^]]+)\]\([^)]+\)", r"\1", line.lstrip("# ").strip())
             base = slug(title)
@@ -77,6 +89,7 @@ def parse(path, text=None, keep_runs=False):
                 section = f"{base}-{i}"
             headings.add(section)
     require(not fence, path, "unclosed fence")
+    require(not comment, path, "unclosed comment")
     return lines, headings, blocks
 
 
@@ -108,6 +121,48 @@ def navigation(paths):
                 require(src.endswith(".png") and not urlsplit(src).scheme, where, "expected local PNG")
                 images.add(p.parent / src)
     return images
+
+
+# Required stops in reading order. New links may appear between them.
+ROUTES = {
+    "Draw pictures": ("../README.md#first-drawing", "GETTING_STARTED.md", "DRAWING.md",
+                      "STYLES.md#patterned-fills", "TEXT.md"),
+    "Make interactive programs": ("../README.md#first-drawing", "../README.md#first-animation",
+                                  "ANIMATION.md", "EXAMPLES.md#paint", "EXAMPLES.md#split-screen-dashboard"),
+    "Build small games": ("../README.md#first-animation", "IMAGES.md", "IMAGES.md#drawing-layers",
+                          "GAMES.md", "EXAMPLES.md#brick-breaker"),
+}
+CONTRIBUTOR_PAGES = {Path("docs") / name for name in
+                     ("CONTRIBUTING.md", "DRAW_CANVAS_ALIGNMENT.md", "SMALL_2X.md")}
+
+
+def learning_paths(pages):
+    """Check ordered guide routes and two-way navigation for reader pages."""
+    links = {}
+    routes = {}
+    for page, text in pages.items():
+        section = None
+        links[page] = set()
+        for _, line in parse(page, text)[0]:
+            if line.startswith(("## ", "# ")):
+                section = line.lstrip("# ").strip()
+            for href in re.findall(r"(?<!!)\[[^]]+\]\(([^)]+)\)", line):
+                url = urlsplit(href)
+                if url.scheme or url.netloc or not url.path:
+                    continue
+                links[page].add(Path(os.path.normpath(page.parent / unquote(url.path))))
+                if page == GUIDE:
+                    routes.setdefault(section, []).append(href)
+    require(GUIDE in links[README], README, "missing link to user guide")
+    for section, stops in ROUTES.items():
+        remaining = iter(routes.get(section, []))
+        for stop in stops:
+            require(stop in remaining, f"{GUIDE} / {section}", f"missing or out-of-order {stop}")
+    for page in pages:
+        if page == GUIDE or page in CONTRIBUTOR_PAGES or Path("docs") not in page.parents:
+            continue
+        require(page in links[GUIDE], GUIDE, f"orphan reader page {page}")
+        require(GUIDE in links[page], page, "missing return link to user guide")
 
 
 def pins(pages, version):
@@ -183,13 +238,16 @@ def tutorials(paths):
     programs, sections = {}, {}
     for path in paths:
         for section, blocks in parse(path)[2].items():
+            require((path.name, section) not in sections, path, f"ambiguous Go section {section}")
             sections[path.name, section] = blocks
             for line, code in blocks:
                 if re.search(r"^package main\b", code, re.M):
-                    programs[f"{path.stem}-{line}"] = code
+                    key = f"{path.stem}-{line}"
+                    require(key not in programs, path, f"duplicate tutorial {key}")
+                    programs[key] = code
 
     def snippets(page, section, count=1):
-        blocks = sections.get((page, section), [])
+        blocks = sections.pop((page, section), [])
         require(len(blocks) == count, f"{page}#{section}", f"expected {count} Go fences")
         return [code for _, code in blocks]
 
@@ -209,7 +267,94 @@ def tutorials(paths):
     for section, count in [("anchor-a-label", 2), ("make-a-bitmap-face", 1), ("fit-a-score", 1)]:
         for i, code in enumerate(snippets("TEXT.md", section, count)):
             programs[f"{section}-{i}"] = arcade.replace(call, code)
+
+    def picture(code):
+        source = circle.replace(stroke, code)
+        if re.search(r"\bimage\.\w+", code):
+            source = source.replace('"log"', '"log"\n"image"')
+        return source
+
+    drawing_edits(programs, snippets, picture, stroke)
+    animation_edits(programs, snippets, picture, circle)
+
+    # Every remaining Go fence must build as a complete program or an edit
+    # replacing the README circle. A new context needs an explicit recipe above.
+    for (page, _), blocks in sections.items():
+        for line, code in blocks:
+            if not re.search(r"^package main\b", code, re.M):
+                key = f"{page}-{line}"
+                require(key not in programs, page, f"duplicate tutorial {key}")
+                programs[key] = picture(code)
     return programs
+
+
+def drawing_edits(programs, snippets, picture, stroke):
+    """Keep the definitions readers retain when replacing individual drawing calls."""
+    roof, fill = snippets("DRAWING.md", "paths-and-polygons", 2)
+    programs["roof"] = picture(roof)
+    programs["filled-roof"] = picture(roof.partition("screen.Polyline")[0] + fill)
+    plain, styled, turn = snippets("STYLES.md", "line-styles", 3)
+    programs["line"] = picture(plain)
+    programs["road"] = picture(styled)
+    programs["turn"] = picture(styled.partition("screen.LineWithStyle")[0] + turn)
+    mask, pen = snippets("STYLES.md", "custom-strokes", 2)
+    programs["mask"] = picture(mask)
+    programs["pen"] = picture(mask.partition("screen.LineWithStyle")[0] + pen)
+    box, path = snippets("STYLES.md", "closed-outlines", 2)
+    programs["outlines"] = picture(box + path)
+    flood, border, stripes, boundary = snippets("STYLES.md", "region-fills", 4)
+    base = flood.partition("screen.FloodFill")[0]
+    programs["flood"] = picture(flood)
+    programs["border"] = picture(base + border)
+    programs["stripes"] = picture(base + stripes)
+    programs["boundary"] = picture(base + stripes.partition("screen.FloodFill")[0] + boundary)
+
+    creature, draws = snippets("IMAGES.md", "pixel-sprites", 2)
+    helper, = snippets("IMAGES.md", "handling-artwork-errors")
+    programs["creature"] = picture(draws).replace("func main()", creature + helper + "func main()")
+    panel, = snippets("IMAGES.md", "viewports")
+    mouse, = snippets("IMAGES.md", "mouse-input-in-a-panel")
+    programs["panel"] = picture(panel)
+    programs["panel-mouse"] = picture(panel).partition("if err := screen.Show()")[0] + mouse + "}\n"
+    setup, read = snippets("IMAGES.md", "capture-a-frame", 2)
+    programs["readback"] = picture(setup + stroke + "\n" + read)
+
+
+def animation_edits(programs, snippets, picture, circle):
+    """Use the keyboard and fixed-rate programs as callback and test contexts."""
+    ball = programs["animate-a-drawing"]
+    begin = ball.index("x, y :=")
+    callback = ball.index("err = screen.Animate")
+    body = ball.index("if in.KeyDown")
+    end = ball.index("})", body)
+    brush, = snippets("ANIMATION.md", "keyboard-and-mouse")
+    programs["brush"] = ball[:begin] + ball[callback:body] + brush + ball[end:]
+    pose, flip, frame = snippets("IMAGES.md", "flip-a-pose-and-select-a-frame", 3)
+    programs["flip"] = ball[:begin] + pose + ball[callback:body] + flip + ball[end:]
+    # The selection fragment assumes a caller-provided sprite sheet.
+    programs["frame"] = picture("sheet := screen.Sprite()\nfacing := graphics.FlipNone\n" + frame)
+    pad, = snippets("GAMES.md", "use-a-gamepad")
+    programs["gamepad"] = ball[:body] + pad + ball[ball.index("if in.KeyDown(graphics.KeyUp)"):]
+    fixed, = snippets("GAMES.md", "fixed-rate-animation")
+    limit, = snippets("GAMES.md", "limit-window-work")
+    programs["fixed"] = circle.partition("screen, err :=")[0] + fixed + "}\n"
+    start = programs["fixed"].index("if err := screen.AnimateFixed")
+    programs["limited"] = programs["fixed"][:start] + limit + programs["fixed"][start:]
+    options, = snippets("GAMES.md", "pixel-art-windows")
+    window = circle.replace("640, 480", "384, 216").replace("320, 240", "192, 108")
+    programs["window"] = window.partition("if err := screen.Show()")[0] + options + "}\n"
+
+    confirm, = snippets("ANIMATION.md", "confirm-before-quitting")
+    close = ball[:callback] + "confirm := false\n" + ball[callback:body] + confirm + ball[body:]
+    programs["confirm"] = close.replace("screen.Animate(", "screen.AnimateWithOptions(").replace(
+        "})", "}, graphics.WindowOptions{HandleClose: true})", 1)
+
+    # Type-check the test fragment with the same screen, update and draw.
+    test, = snippets("GAMES.md", "test-a-fixed-rate-animation")
+    imports = '"log"\n"testing"\n"time"\n"' + MODULE + '/graphicstest"'
+    prefix = circle[:circle.index("func main()")].replace('"log"', imports)
+    programs["driver"] = (prefix + "func main() {}\nfunc exercise(t *testing.T) {\n"
+                          + fixed[:fixed.index("options :=")] + test + "}\n")
 
 
 def go(directory, *args, capture=False):
@@ -322,6 +467,7 @@ def main():
     paths = [README, Path("AGENTS.md"), *sorted(Path("docs").rglob("*.md"))]
     pages = {p: p.read_text() for p in paths}
     images = navigation(paths)
+    learning_paths(pages)
     pins(pages, STABLE)
     released = gallery(pages, STABLE)
     go(".", "run", "scripts/check_png.go", *sorted(images))
