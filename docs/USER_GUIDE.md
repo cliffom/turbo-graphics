@@ -46,6 +46,26 @@ display attempt, even if it fails. In a new project, run
 `go doc -all github.com/cliffom/turbo-graphics` for the palette,
 drawing methods and coordinate limits.
 
+### Region fills
+
+Use the repository checkout for these experiments. Start with a fresh
+[first drawing](../README.md#first-drawing) each time. Replace the circle
+with a tiny box split by a red stripe.
+
+```go
+screen.FillRectangle(1, 1, 7, 5, graphics.Blue)
+screen.Line(4, 1, 4, 5, graphics.Red)
+screen.Rectangle(0, 0, 8, 6, graphics.White)
+screen.FloodFill(2, 2, graphics.Yellow)
+```
+
+Flood changes the connected blue patch on the left. To cross the stripe
+and stop at white, replace only the last line and run again.
+
+```go
+screen.BoundaryFill(2, 2, graphics.White, graphics.Yellow)
+```
+
 ### Patterned fills
 
 Start with the [first drawing](../README.md#first-drawing).

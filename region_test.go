@@ -130,3 +130,46 @@ func TestRegionBaseline(t *testing.T) {
 		}
 	}
 }
+
+func TestBoundaryFill(t *testing.T) {
+	for _, p := range []image.Point{{2, 2}, {4, 1}} {
+		c := canvas(t, 9, 7)
+		splitBox(c)
+		c.BoundaryFill(p.X, p.Y, graphics.White, graphics.Yellow)
+		checkRegion(t, c, boxBytes("WYYYYYYYW"))
+	}
+	c := canvas(t, 9, 7)
+	splitBox(c)
+	for _, p := range append(outsideSeeds, image.Point{}) {
+		if n := testing.AllocsPerRun(10, func() { c.BoundaryFill(p.X, p.Y, graphics.White, graphics.Yellow) }); n != 0 {
+			t.Fatalf("excluded %v allocated", p)
+		}
+		checkRegion(t, c, boxBytes("WBBBRBBBW"))
+	}
+	want := regionWant(c, image.Pt(2, 2), 'R', []string{"#"})
+	c.BoundaryFill(2, 2, graphics.Red, graphics.Yellow)
+	checkRegion(t, c, want)
+	for _, rows := range [][]string{
+		{"BYR", "BYB", "BY."}, {"WBB", "BWW", "WWB"},
+		{"KKKKK", "K...K", "K.K.K", "K...K", "KKKKK"},
+		{"RRRRR", "RW.WR", "RWBWR", "RWWWR", "RRRRR"},
+		{"BBBBB", "BWWWB", "BWRWB", "BWWWB", "BBBBB"},
+	} {
+		for _, wall := range []byte{'K', 'W', 'Y'} {
+			v := regionColors[wall]
+			for y, row := range rows {
+				for x := range len(row) {
+					c := picture(t, rows...)
+					for range 2 {
+						want := regionWant(c, image.Pt(x, y), wall, []string{"#"})
+						c.BoundaryFill(x, y, graphics.RGB(v[0], v[1], v[2]), graphics.Yellow)
+						checkRegion(t, c, want)
+					}
+				}
+			}
+		}
+	}
+	for _, c := range []*graphics.Canvas{nil, {}} {
+		c.BoundaryFill(0, 0, graphics.White, graphics.Yellow)
+	}
+}
