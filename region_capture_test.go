@@ -96,3 +96,35 @@ func BenchmarkRegionCapture(b *testing.B) {
 		}
 	}
 }
+
+func TestRegionEdges(t *testing.T) {
+	root := canvas(t, 14, 10)
+	parent := view(t, root, image.Rect(1, 2, 12, 9))
+	for _, r := range []image.Rectangle{image.Rect(0, 0, 11, 7), image.Rect(10, 6, 11, 7), image.Rect(0, 6, 11, 7), image.Rect(10, 0, 11, 7)} {
+		root.Clear(graphics.Red)
+		v := view(t, parent, r)
+		v.ClearTransparent()
+		v.Pixel(r.Dx()-1, r.Dy()-1, graphics.Black)
+		s := v.Sprite()
+		root.Clear(graphics.Green)
+		// The last pixel moves to the top left. Clip one of its two columns.
+		dst := view(t, root, image.Rect(2, 3, 9, 8))
+		draw := func() {
+			dst.DrawSpriteRegion(-1, 0, s, image.Rectangle{Max: v.Size()}, 2, graphics.FlipHorizontal|graphics.FlipVertical)
+		}
+		if a := testing.AllocsPerRun(100, draw); a != 0 {
+			t.Fatalf("region draw allocated %v", a)
+		}
+		for y := range 10 {
+			for x := range 14 {
+				want := graphics.Green
+				if x == 2 && (y == 3 || y == 4) {
+					want = graphics.Black
+				}
+				if root.GetPixel(x, y) != want {
+					t.Fatalf("%v: pixel (%d,%d)", r, x, y)
+				}
+			}
+		}
+	}
+}
