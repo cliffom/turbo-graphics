@@ -88,10 +88,17 @@ class DocumentationTests(unittest.TestCase):
         published = docs.tutorials(paths, published=True)
         self.assertFalse(any("graphics.NewFromImage" in code for code in published.values()))
 
+    def test_missing_png_edit(self):
+        page = Path("docs/IMAGES.md")
+        broken = self.root / page.name
+        broken.write_text(page.read_text().replace("tile.Clear(graphics.Blue)", ""))
+        with self.assertRaisesRegex(ValueError, "missing PNG exercise"):
+            docs.tutorials([docs.README, broken])
+
     def test_gallery(self):
         docs.gallery(self.pages, docs.STABLE)
         for old, new in [
-            ("22 programs", "99 programs"), ("### Paint", "### Drawing"),
+            ("23 programs", "99 programs"), ("### Paint", "### Drawing"),
             ("assets/paint.png", "assets/house.png"), ("[Lesson]", "[Removed]"),
             ("./examples/paint`", "./examples/house`"),
             ("../examples/paint/main.go", "../examples/house/main.go"),

@@ -21,7 +21,7 @@ Pick the shortest path to your project. You can skip the other lessons.
 [layers](IMAGES.md#drawing-layers) → [fixed updates and input](GAMES.md) →
 [Brick Breaker](EXAMPLES.md#brick-breaker).
 
-Browse the [task reference](REFERENCE.md), [22 examples](EXAMPLES.md), [upgrade notes](UPGRADING.md)
+Browse the [task reference](REFERENCE.md), [23 examples](EXAMPLES.md), [upgrade notes](UPGRADING.md)
 or [contribution guide](CONTRIBUTING.md).
 
 ## Lesson index
@@ -75,7 +75,6 @@ or [contribution guide](CONTRIBUTING.md).
 #### [Flip a pose and select a frame](IMAGES.md#flip-a-pose-and-select-a-frame)
 #### [Capture a frame](IMAGES.md#capture-a-frame)
 #### [Edit a Go image](IMAGES.md#edit-a-go-image) (checkout only)
-
 #### [Save and reload a tile](IMAGES.md#save-and-reload-a-tile) (checkout only)
 
 ### [Small games](GAMES.md)
@@ -89,6 +88,7 @@ or [contribution guide](CONTRIBUTING.md).
 ### [Standalone examples](EXAMPLES.md)
 
 #### [Graphics examples](EXAMPLES.md#graphics-examples)
+#### [Tile Editor](EXAMPLES.md#tile-editor) (checkout only)
 #### [Coloring Book](EXAMPLES.md#coloring-book)
 #### [Technical Drawing](EXAMPLES.md#technical-drawing)
 #### [Arcade Title Screen](EXAMPLES.md#arcade-title-screen)
