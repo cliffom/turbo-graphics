@@ -85,8 +85,7 @@ class DocumentationTests(unittest.TestCase):
         edits = docs.tutorials(paths)
         for name in ("tile-png", "tile-blue"):
             self.assertIn("graphics.NewFromImage", edits[name])
-        published = docs.tutorials(paths, published=True)
-        self.assertFalse(any("graphics.NewFromImage" in code for code in published.values()))
+        self.assertIn("tileeditor", docs.gallery(self.pages, docs.STABLE))
 
     def test_missing_png_edit(self):
         page = Path("docs/IMAGES.md")

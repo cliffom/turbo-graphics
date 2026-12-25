@@ -555,10 +555,8 @@ one image, source, lesson and both run commands. Keep current commands
 explicit. Describe older versions in prose and label upcoming material
 **Checkout only** with a checkout command. For an unreleased gallery
 entry put that bold marker alone on a line in place of its release command.
-The offline consumer still builds every entry. The checkout also runs
-both variants of the PNG lesson headlessly. When promoting it, include
-that lesson in published checks and remove its checkout-only exception
-in `tutorials` and the matching test.
+The offline consumer still builds every entry. Both checkout and published
+checks run the two versions of the PNG lesson headlessly.
 
 The [checker](../scripts/check_docs.py) treats new Markdown pages under
 `docs/` as reader pages by default. Add a contributor-only report to
@@ -593,7 +591,7 @@ the three guide routes and repeat the [window checks](#standalone-window-checks)
    confirmed tag, Python 3, curl and Go. Rerun on the final Markdown.
 
 ```sh
-python3 scripts/check_docs.py --published v0.21.2
+python3 scripts/check_docs.py --published v0.22.0
 ```
 
 The script compares the supplied tag with GitHub's latest release,

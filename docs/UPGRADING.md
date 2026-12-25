@@ -11,22 +11,12 @@ versions remain under `github.com/cliffom/turbo-go/graphics`.
 Existing Turbo Go projects can keep their imports and vendored dependencies.
 To use the standalone release, follow the upgrade steps below.
 
-## Image regions in a checkout
-
-**Checkout only**
-
-Existing programs need no changes. The checkout adds
-[NewFromImage](IMAGES.md#edit-a-go-image) and [Tile Editor](EXAMPLES.md#tile-editor).
-The published version below already supports [capturing a selection](IMAGES.md#freeze-a-tile-and-change-the-original)
-and [exporting pixels](IMAGES.md#capture-a-frame). Keep using those steps
-in projects pinned to v0.21.2.
-
 ## Upgrade an existing project
 
-[Turbo Graphics v0.21.2](https://github.com/cliffom/turbo-graphics/releases/tag/v0.21.2)
-speeds up small solid shapes, fully visible 3× and 4× bitmap lettering
-and many full-width fills. Projects using v0.21.1 need no code changes.
-See the [measurements](OPTIMIZATION.md) for workload and hardware limits.
+[Turbo Graphics v0.22.0](https://github.com/cliffom/turbo-graphics/releases/tag/v0.22.0)
+adds [NewFromImage](IMAGES.md#edit-a-go-image) and [Tile Editor](EXAMPLES.md#tile-editor).
+Projects using v0.21.2 need no code changes. For an example of saving
+and reloading artwork, try the [PNG lesson](IMAGES.md#save-and-reload-a-tile).
 
 **Upgrading from v0.19.0?** Existing two-field `LineStyle` literals and
 preset values still work. `LinePattern` changed from `uint8` to `uint16`.
@@ -47,12 +37,20 @@ keep the previous window pacing.
 Run these commands from your project directory.
 
 ```sh
-go get github.com/cliffom/turbo-graphics@v0.21.2
+go get github.com/cliffom/turbo-graphics@v0.22.0
 go mod tidy
 ```
 
 If the project uses vendoring, save any changes under `vendor/` elsewhere
 before running `go mod vendor`. Run `go test ./...` and `go build ./...`.
+
+## Image regions in a checkout
+
+If you tried [Tile Editor](EXAMPLES.md#tile-editor) in a checkout,
+you can now copy its `main.go` into a project using v0.22.0.
+Keep any saved board PNGs when moving the program. Projects pinned
+to v0.21.2 can still [capture selections](IMAGES.md#freeze-a-tile-and-change-the-original)
+and [export pixels](IMAGES.md#capture-a-frame).
 
 ## Upgrading LinePattern
 
@@ -69,6 +67,11 @@ and dotted presets keep their values of 0, 1 and 2.
   Converting a custom pattern to a byte loses the distinction from presets.
 
 ## Earlier releases
+
+[Turbo Graphics v0.21.2](https://github.com/cliffom/turbo-graphics/releases/tag/v0.21.2)
+speeds up small solid shapes, fully visible 3× and 4× bitmap lettering
+and many full-width fills. Projects using v0.21.1 need no code changes.
+See the [measurements](OPTIMIZATION.md) for workload and hardware limits.
 
 [Turbo Graphics v0.21.1](https://github.com/cliffom/turbo-graphics/releases/tag/v0.21.1)
 updates the [learning paths](USER_GUIDE.md), [example gallery](EXAMPLES.md)
