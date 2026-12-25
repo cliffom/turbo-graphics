@@ -74,6 +74,7 @@ or [contribution guide](CONTRIBUTING.md).
 #### [Drawing layers](IMAGES.md#drawing-layers)
 #### [Flip a pose and select a frame](IMAGES.md#flip-a-pose-and-select-a-frame)
 #### [Capture a frame](IMAGES.md#capture-a-frame)
+#### [Edit a Go image](IMAGES.md#edit-a-go-image) (checkout only)
 
 ### [Small games](GAMES.md)
 

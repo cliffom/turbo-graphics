@@ -374,4 +374,36 @@ edit the image without changing the canvas. To run the
 [two-frame example](../example_test.go) from the repository root, use
 `go test -run '^ExampleCanvas_ReadPixels$' .`.
 
+## Edit a Go image
+
+**Checkout only**
+
+Choose the copy that fits the job.
+
+| I want to… | Use | What stays connected? |
+|---|---|---|
+| Edit a rectangle in place | [View](#viewports) | Both canvases see every change. Even a tiny view keeps the sheet alive. |
+| Save a stamp | [View then Sprite](#freeze-a-tile-and-change-the-original) | Only the selected pixels are copied. Capture once and draw many times. |
+| Draw part of a frozen sheet | [DrawSpriteRegion](#flip-a-pose-and-select-a-frame) | The sheet stays intact. |
+| Edit a Go image | `graphics.NewFromImage(src)` | The new canvas owns a copy. Its (0, 0) is the source bounds' minimum. |
+| Pass pixels to a Go encoder | [ReadPixels](#capture-a-frame) | The caller owns the buffer and can reuse it for the next save. |
+
+Use a valid `image.Image` with each side from 1 through `graphics.MaxDimension`.
+A nil image (including a typed nil pointer), invalid dimensions or a partially
+transparent pixel returns an error and no canvas. The error for a pixel
+gives its coordinates in the source. Remove antialiasing or flatten the
+art against a background of your choice before importing it.
+
+| Input from `Color.RGBA()` | Canvas result |
+|---|---|
+| Alpha 0, even with hidden color | Transparent black |
+| Alpha 65535 | Opaque, using the high byte of each channel |
+| Alpha 1 through 65534 | Error, even if rounding to eight bits would hide it |
+
+An opaque black pixel stays opaque. Supported eight-bit colors survive a
+round trip exactly. For a padded subimage only its own rows are copied.
+Budget four bytes per pixel plus fixed bookkeeping for a new canvas or
+snapshot. Generic image implementations may also allocate during pixel
+access. Import and capture when artwork changes, then reuse the result.
+
 Next → [Add fixed updates](GAMES.md) · [Guide](USER_GUIDE.md)
