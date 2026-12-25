@@ -1,6 +1,6 @@
 # Drawing with Turbo Graphics
 
-This guide uses [Turbo Graphics v0.21.2](https://github.com/cliffom/turbo-graphics/releases/tag/v0.21.2).
+This guide uses [Turbo Graphics v0.22.0](https://github.com/cliffom/turbo-graphics/releases/tag/v0.22.0).
 [Install with Go 1.27.5 or later](../README.md#first-drawing) or [upgrade a copy](UPGRADING.md).
 Pick the shortest path to your project. You can skip the other lessons.
 
@@ -74,8 +74,8 @@ or [contribution guide](CONTRIBUTING.md).
 #### [Drawing layers](IMAGES.md#drawing-layers)
 #### [Flip a pose and select a frame](IMAGES.md#flip-a-pose-and-select-a-frame)
 #### [Capture a frame](IMAGES.md#capture-a-frame)
-#### [Edit a Go image](IMAGES.md#edit-a-go-image) (checkout only)
-#### [Save and reload a tile](IMAGES.md#save-and-reload-a-tile) (checkout only)
+#### [Edit a Go image](IMAGES.md#edit-a-go-image)
+#### [Save and reload a tile](IMAGES.md#save-and-reload-a-tile)
 
 ### [Small games](GAMES.md)
 
@@ -88,7 +88,7 @@ or [contribution guide](CONTRIBUTING.md).
 ### [Standalone examples](EXAMPLES.md)
 
 #### [Graphics examples](EXAMPLES.md#graphics-examples)
-#### [Tile Editor](EXAMPLES.md#tile-editor) (checkout only)
+#### [Tile Editor](EXAMPLES.md#tile-editor)
 #### [Coloring Book](EXAMPLES.md#coloring-book)
 #### [Technical Drawing](EXAMPLES.md#technical-drawing)
 #### [Arcade Title Screen](EXAMPLES.md#arcade-title-screen)

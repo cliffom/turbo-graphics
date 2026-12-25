@@ -10,7 +10,7 @@ import tempfile
 from urllib.parse import unquote, urlsplit
 
 MODULE = "github.com/cliffom/turbo-graphics"
-STABLE = "v0.21.2"
+STABLE = "v0.22.0"
 README = Path("README.md")
 GUIDE = Path("docs/USER_GUIDE.md")
 GALLERY = Path("docs/EXAMPLES.md")
@@ -233,7 +233,7 @@ def gallery(pages, version):
     return released
 
 
-def tutorials(paths, *, published=False):
+def tutorials(paths):
     """Splice Markdown replacements into the same contexts used by readers."""
     programs, sections = {}, {}
     png_section = ("IMAGES.md", "save-and-reload-a-tile")
@@ -242,7 +242,7 @@ def tutorials(paths, *, published=False):
             require((path.name, section) not in sections, path, f"ambiguous Go section {section}")
             sections[path.name, section] = blocks
             if (path.name, section) == png_section:
-                continue  # This complete program needs the checkout until NewFromImage ships.
+                continue  # Register both variants below.
             for line, code in blocks:
                 if re.search(r"^package main\b", code, re.M):
                     key = f"{path.stem}-{line}"
@@ -256,13 +256,12 @@ def tutorials(paths, *, published=False):
 
     lesson, = snippets(*png_section)
     require(re.search(r"^package main\b", lesson, re.M), png_section, "expected a complete PNG program")
-    if not published:
-        programs["tile-png"] = lesson
-        clear = "tile.Clear(graphics.Blue)"
-        read = "tile.ReadPixels(frame.Pix)"
-        require(lesson.count(clear) == lesson.count(read) == 1 and
-                lesson.index(read) < lesson.index(clear), png_section, "missing PNG exercise")
-        programs["tile-blue"] = lesson.replace(clear, "").replace(read, clear + "\n" + read)
+    programs["tile-png"] = lesson
+    clear = "tile.Clear(graphics.Blue)"
+    read = "tile.ReadPixels(frame.Pix)"
+    require(lesson.count(clear) == lesson.count(read) == 1 and
+            lesson.index(read) < lesson.index(clear), png_section, "missing PNG exercise")
+    programs["tile-blue"] = lesson.replace(clear, "").replace(read, clear + "\n" + read)
 
     circle, rings = snippets("README.md", "first-drawing", 2)
     stroke = "screen.Circle(320, 240, 100, graphics.Yellow)"
@@ -461,7 +460,7 @@ def consumer(root, programs, version, released):
         old = root / "old"
         old.mkdir()
         go(old, "mod", "init", "drawing")
-        go(old, "get", MODULE + "@v0.21.1")
+        go(old, "get", MODULE + "@v0.21.2")
         (old / "main.go").write_text(first)
         go(old, "mod", "tidy")
         go(old, "build", ".")
@@ -488,7 +487,7 @@ def main():
     pins(pages, STABLE)
     released = gallery(pages, STABLE)
     go(".", "run", "scripts/check_png.go", *sorted(images))
-    programs = tutorials(paths, published=version is not None)
+    programs = tutorials(paths)
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
         if version is not None:

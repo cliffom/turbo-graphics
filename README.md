@@ -18,7 +18,7 @@ The first build may download dependencies.
 ```sh
 mkdir first-drawing && cd first-drawing
 go mod init drawing
-go get github.com/cliffom/turbo-graphics@v0.21.2
+go get github.com/cliffom/turbo-graphics@v0.22.0
 ```
 
 Save this as `main.go` inside `first-drawing`. Import the module by its
@@ -89,7 +89,7 @@ Use one display call per process. Next, [steer with the arrow keys](docs/ANIMATI
 Run the published Arcade Title Screen from any directory without a clone.
 
 ```sh
-go run github.com/cliffom/turbo-graphics/examples/arcade@v0.21.2
+go run github.com/cliffom/turbo-graphics/examples/arcade@v0.22.0
 ```
 
 Press **Esc** to exit. To experiment, replace your project's `main.go` with

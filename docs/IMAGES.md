@@ -376,8 +376,6 @@ edit the image without changing the canvas. To run the
 
 ## Edit a Go image
 
-**Checkout only**
-
 Choose the copy that fits the job.
 
 | I want to… | Use | What stays connected? |
@@ -414,10 +412,8 @@ access. Import and capture when artwork changes, then reuse the result.
 
 ## Save and reload a tile
 
-**Checkout only**
-
 Start with [Freeze a tile](#freeze-a-tile-and-change-the-original).
-For a window-free exercise, create a new folder inside your checkout,
+For a window-free exercise, create a new folder inside your [Go project](../README.md#first-drawing),
 save this complete program as `main.go` there and run `go run .` in that
 folder. The PNG stays in memory. No picture files are needed.
 
@@ -482,7 +478,7 @@ data and check both dimensions against your budget and `graphics.MaxDimension`
 Keep the previous canvas until decoding, closing the file and importing
 have all succeeded. See the [PNG tests](../example_png_test.go).
 
-Try the [Tile Editor](EXAMPLES.md#tile-editor) in a checkout to select a
+Try the [Tile Editor](EXAMPLES.md#tile-editor) to select a
 tile, change the live sheet and save a board of frozen stamps.
 
 Next → [Add fixed updates](GAMES.md) · [Guide](USER_GUIDE.md)

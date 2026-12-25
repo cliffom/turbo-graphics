@@ -47,7 +47,7 @@ and the [checked example](../example_tile_test.go).
 uses [unscaled sprite coordinates](IMAGES.md#flip-a-pose-and-select-a-frame).
 An overhanging selection draws nothing. See [region tests](../sprite_region_test.go).
 
-**How do I edit a decoded picture?** In a checkout, [NewFromImage](../image.go)
+**How do I edit a decoded picture?** [NewFromImage](../image.go)
 copies a [Go image](IMAGES.md#edit-a-go-image) into its own canvas. If the
 error names a partially transparent pixel, flatten the picture against
 a background first. See the [working example](../image_test.go) and [PNG round trip](IMAGES.md#save-and-reload-a-tile).
