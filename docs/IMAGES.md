@@ -388,6 +388,12 @@ Choose the copy that fits the job.
 | Edit a Go image | `graphics.NewFromImage(src)` | The new canvas owns a copy. Its (0, 0) is the source bounds' minimum. |
 | Pass pixels to a Go encoder | [ReadPixels](#capture-a-frame) | The caller owns the buffer and can reuse it for the next save. |
 
+Run `go test -run '^ExampleNewFromImage$' .` from the checkout root.
+In the [example](../image_test.go), a red pixel at (−2, 3) becomes the
+first pixel. The canvas paints its right neighbor opaque black. The
+exported bytes end in `0 0 0 255`. Remove the `c.Pixel` call and change
+the final expected byte to 0 to test a transparent neighbor, then restore both.
+
 Use a valid `image.Image` with each side from 1 through `graphics.MaxDimension`.
 A nil image (including a typed nil pointer), invalid dimensions or a partially
 transparent pixel returns an error and no canvas. The error for a pixel
