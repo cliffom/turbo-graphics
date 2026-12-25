@@ -233,7 +233,7 @@ def gallery(pages, version):
     return released
 
 
-def tutorials(paths):
+def tutorials(paths, *, published=False):
     """Splice Markdown replacements into the same contexts used by readers."""
     programs, sections = {}, {}
     for path in paths:
@@ -250,6 +250,20 @@ def tutorials(paths):
         blocks = sections.pop((page, section), [])
         require(len(blocks) == count, f"{page}#{section}", f"expected {count} Go fences")
         return [code for _, code in blocks]
+
+    # This complete program needs the checkout until NewFromImage ships.
+    key = ("IMAGES.md", "save-and-reload-a-tile")
+    blocks = sections.get(key, [])
+    lesson, = snippets(*key)
+    original = programs.pop(f"IMAGES-{blocks[0][0]}", None)
+    require(original == lesson, key, "expected a complete PNG program")
+    if not published:
+        programs["tile-png"] = lesson
+        clear = "tile.Clear(graphics.Blue)"
+        read = "tile.ReadPixels(frame.Pix)"
+        require(lesson.count(clear) == lesson.count(read) == 1 and
+                lesson.index(read) < lesson.index(clear), key, "missing PNG exercise")
+        programs["tile-blue"] = lesson.replace(clear, "").replace(read, clear + "\n" + read)
 
     circle, rings = snippets("README.md", "first-drawing", 2)
     stroke = "screen.Circle(320, 240, 100, graphics.Yellow)"
@@ -369,6 +383,10 @@ def compile_programs(directory, programs):
         target.mkdir()
         (target / "main.go").write_text(code)
     go(directory, "build", "./...")
+    for name, result in (("tile-png", "true"), ("tile-blue", "false")):
+        if name in programs:
+            output = go(directory, "run", "./" + name, capture=True)
+            require(output.strip() == "(5,4) " + result, name, "unexpected PNG round trip")
     # Replace only the final display block for a headless check of the actual edit.
     tile = programs["tile"]
     probe = tile[:tile.index("if err := screen.Show()")] + """
@@ -471,7 +489,7 @@ def main():
     pins(pages, STABLE)
     released = gallery(pages, STABLE)
     go(".", "run", "scripts/check_png.go", *sorted(images))
-    programs = tutorials(paths)
+    programs = tutorials(paths, published=version is not None)
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
         if version is not None:

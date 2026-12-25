@@ -412,4 +412,74 @@ Budget four bytes per pixel plus fixed bookkeeping for a new canvas or
 snapshot. Generic image implementations may also allocate during pixel
 access. Import and capture when artwork changes, then reuse the result.
 
+## Save and reload a tile
+
+**Checkout only**
+
+Start with [Freeze a tile](#freeze-a-tile-and-change-the-original).
+For a window-free exercise, create a new folder inside your checkout,
+save this complete program as `main.go` there and run `go run .` in that
+folder. The PNG stays in memory. No picture files are needed.
+
+```go
+package main
+
+import (
+    "bytes"
+    "fmt"
+    "image"
+    "image/png"
+    "log"
+
+    graphics "github.com/cliffom/turbo-graphics"
+)
+
+func main() {
+    sheet, err := graphics.New(12, 8)
+    if err != nil {
+        log.Fatal(err)
+    }
+    tile, err := sheet.View(image.Rect(3, 2, 8, 6))
+    if err != nil {
+        log.Fatal(err)
+    }
+    tile.ClearTransparent()
+    tile.Pixel(1, 1, graphics.Yellow)
+
+    frame := image.NewRGBA(image.Rectangle{Max: tile.Size()})
+    tile.ReadPixels(frame.Pix)
+    var saved bytes.Buffer
+    if err := png.Encode(&saved, frame); err != nil {
+        log.Fatal(err)
+    }
+    tile.Clear(graphics.Blue)
+    src, err := png.Decode(&saved)
+    if err != nil {
+        log.Fatal(err)
+    }
+    copyOfTile, err := graphics.NewFromImage(src)
+    if err != nil {
+        log.Fatal(err)
+    }
+    fmt.Println(copyOfTile.Size(), copyOfTile.GetPixel(1, 1) == graphics.Yellow)
+}
+```
+
+Expect `(5,4) true`. The saved pixel stays yellow even after the tile
+turns blue. Move the blue clear just before `tile.ReadPixels` and run
+again. Expect `(5,4) false`. Move it back and verify the original result.
+Try changing the rectangle's right edge from 8 to 13. The view reports
+an error because the sheet is only 12 pixels wide. Restore 8 and remove
+the exercise folder when done.
+
+Your program chooses the file and owns the stream. For a new file use
+`os.OpenFile` with `os.O_CREATE|os.O_EXCL|os.O_WRONLY` to protect existing
+work. Check the open, encode and close errors. For a file from someone
+else, bound the input bytes first. Use `png.DecodeConfig` on that bounded
+data and check both dimensions against your budget and `graphics.MaxDimension`
+**before** decoding. Read the same bytes again from the start with a new
+`bytes.Reader`. An import check after decoding cannot limit decoder memory.
+Keep the previous canvas until decoding, closing the file and importing
+have all succeeded. See the [PNG tests](../example_png_test.go).
+
 Next → [Add fixed updates](GAMES.md) · [Guide](USER_GUIDE.md)

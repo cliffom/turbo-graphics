@@ -50,7 +50,7 @@ An overhanging selection draws nothing. See [region tests](../sprite_region_test
 **How do I edit a decoded picture?** In a checkout, [NewFromImage](../image.go)
 copies a [Go image](IMAGES.md#edit-a-go-image) into its own canvas. If the
 error names a partially transparent pixel, flatten the picture against
-a background first. See the [working example](../image_test.go).
+a background first. See the [working example](../image_test.go) and [PNG round trip](IMAGES.md#save-and-reload-a-tile).
 
 **How do I inspect color?** [GetPixel](https://pkg.go.dev/github.com/cliffom/turbo-graphics#Canvas.GetPixel) gives RGB at a point.
 Use [ReadPixels](https://pkg.go.dev/github.com/cliffom/turbo-graphics#Canvas.ReadPixels) for [all four channels](IMAGES.md#capture-a-frame).

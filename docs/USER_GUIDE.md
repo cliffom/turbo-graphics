@@ -76,6 +76,8 @@ or [contribution guide](CONTRIBUTING.md).
 #### [Capture a frame](IMAGES.md#capture-a-frame)
 #### [Edit a Go image](IMAGES.md#edit-a-go-image) (checkout only)
 
+#### [Save and reload a tile](IMAGES.md#save-and-reload-a-tile) (checkout only)
+
 ### [Small games](GAMES.md)
 
 #### [Fixed-rate animation](GAMES.md#fixed-rate-animation)
