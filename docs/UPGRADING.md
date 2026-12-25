@@ -11,6 +11,16 @@ versions remain under `github.com/cliffom/turbo-go/graphics`.
 Existing Turbo Go projects can keep their imports and vendored dependencies.
 To use the standalone release, follow the upgrade steps below.
 
+## Image regions in a checkout
+
+**Checkout only**
+
+Existing programs need no changes. The checkout adds
+[NewFromImage](IMAGES.md#edit-a-go-image) and [Tile Editor](EXAMPLES.md#tile-editor).
+The published version below already supports [capturing a selection](IMAGES.md#freeze-a-tile-and-change-the-original)
+and [exporting pixels](IMAGES.md#capture-a-frame). Keep using those steps
+in projects pinned to v0.21.2.
+
 ## Upgrade an existing project
 
 [Turbo Graphics v0.21.2](https://github.com/cliffom/turbo-graphics/releases/tag/v0.21.2)

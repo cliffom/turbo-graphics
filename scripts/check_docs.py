@@ -236,10 +236,13 @@ def gallery(pages, version):
 def tutorials(paths, *, published=False):
     """Splice Markdown replacements into the same contexts used by readers."""
     programs, sections = {}, {}
+    png_section = ("IMAGES.md", "save-and-reload-a-tile")
     for path in paths:
         for section, blocks in parse(path)[2].items():
             require((path.name, section) not in sections, path, f"ambiguous Go section {section}")
             sections[path.name, section] = blocks
+            if (path.name, section) == png_section:
+                continue  # This complete program needs the checkout until NewFromImage ships.
             for line, code in blocks:
                 if re.search(r"^package main\b", code, re.M):
                     key = f"{path.stem}-{line}"
@@ -251,18 +254,14 @@ def tutorials(paths, *, published=False):
         require(len(blocks) == count, f"{page}#{section}", f"expected {count} Go fences")
         return [code for _, code in blocks]
 
-    # This complete program needs the checkout until NewFromImage ships.
-    key = ("IMAGES.md", "save-and-reload-a-tile")
-    blocks = sections.get(key, [])
-    lesson, = snippets(*key)
-    original = programs.pop(f"IMAGES-{blocks[0][0]}", None)
-    require(original == lesson, key, "expected a complete PNG program")
+    lesson, = snippets(*png_section)
+    require(re.search(r"^package main\b", lesson, re.M), png_section, "expected a complete PNG program")
     if not published:
         programs["tile-png"] = lesson
         clear = "tile.Clear(graphics.Blue)"
         read = "tile.ReadPixels(frame.Pix)"
         require(lesson.count(clear) == lesson.count(read) == 1 and
-                lesson.index(read) < lesson.index(clear), key, "missing PNG exercise")
+                lesson.index(read) < lesson.index(clear), png_section, "missing PNG exercise")
         programs["tile-blue"] = lesson.replace(clear, "").replace(read, clear + "\n" + read)
 
     circle, rings = snippets("README.md", "first-drawing", 2)

@@ -22,7 +22,7 @@ func ExampleNewFromImage() {
 	c.Pixel(1, 0, graphics.Black)
 	out := image.NewRGBA(image.Rectangle{Max: c.Size()})
 	c.ReadPixels(out.Pix)
-	fmt.Println(out.Pix)
+	fmt.Printf("%d\n", out.Pix)
 	// Output: [255 0 0 255 0 0 0 255]
 }
 

@@ -482,4 +482,7 @@ data and check both dimensions against your budget and `graphics.MaxDimension`
 Keep the previous canvas until decoding, closing the file and importing
 have all succeeded. See the [PNG tests](../example_png_test.go).
 
+Try the [Tile Editor](EXAMPLES.md#tile-editor) in a checkout to select a
+tile, change the live sheet and save a board of frozen stamps.
+
 Next → [Add fixed updates](GAMES.md) · [Guide](USER_GUIDE.md)

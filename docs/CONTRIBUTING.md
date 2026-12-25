@@ -425,8 +425,14 @@ CGO_ENABLED=0 go run ./examples/circles
 CGO_ENABLED=0 go run -gcflags='all=-N -l' ./examples/circles
 CGO_ENABLED=0 go run ./examples/bounce
 CGO_ENABLED=0 go run ./examples/paint
+CGO_ENABLED=0 go run ./examples/tileeditor
 CGO_ENABLED=0 go run ./examples/bricks
 ```
+
+For [Tile Editor](EXAMPLES.md#tile-editor), capture a tile, edit its
+source and stamp near both edges. Save, reset and reload. Check that
+holding a key causes just one action. Try a second save to an existing
+file and a failed load. Verify the board survives both errors.
 
 The native test compares every byte of the rendered image with the canvas
 across static, idle and moving frames, writes through a canvas copy and
@@ -522,7 +528,15 @@ at 60 Hz. Count callbacks from one. Unless listed, leave controls up.
 | 640×480 | Paint 161, holding Right with Up for 80 ticks then Down for 81, Space on tick 81 |
 | 640×320 | Drawing Layers 221 (white petals) |
 | 320×180 | Coloring Book 1, left click at (97,88) |
+| 480×270 | Tile Editor 31, stamp two trees, a mushroom and two gems, then capture the flower, change its source and stamp twice |
 | 320×120 | Confirm Quit 73, close request on final tick |
+
+From the checkout, measure `go test -run '^$' -bench '^BenchmarkEditor$' -benchmem ./examples/tileeditor`.
+On the same M4 Max, six 100 ms samples gave 18.50 µs for an empty
+board and 20.01 µs for a board with 24 stamps (both zero allocations).
+Each frame draws the two canvases and one preview sprite. Capturing a
+16×16 tile on request took 179 ns, four allocations and 1,160 B.
+Encoding and file I/O happen only on explicit actions.
 
 ## Documentation checks
 
@@ -541,7 +555,10 @@ one image, source, lesson and both run commands. Keep current commands
 explicit. Describe older versions in prose and label upcoming material
 **Checkout only** with a checkout command. For an unreleased gallery
 entry put that bold marker alone on a line in place of its release command.
-The offline consumer still builds every entry.
+The offline consumer still builds every entry. The checkout also runs
+both variants of the PNG lesson headlessly. When promoting it, include
+that lesson in published checks and remove its checkout-only exception
+in `tutorials` and the matching test.
 
 The [checker](../scripts/check_docs.py) treats new Markdown pages under
 `docs/` as reader pages by default. Add a contributor-only report to
