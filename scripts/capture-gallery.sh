@@ -37,7 +37,7 @@ func fixed(c *graphics.Canvas, hz int, update func(graphics.Input) bool, draw fu
     start := time.Unix(1, 0)
     driver.Frame(start, graphicstest.Sample{})
     frames := map[string]int{"Drawing Layers": 221, "Bouncing Ball": 41, "Starfield": 60,
-        "Paint": 161, "Coloring Book": 1, "Confirm Quit": 73, "Brick Breaker": 0}
+        "Tile Editor": 31, "Paint": 161, "Coloring Book": 1, "Confirm Quit": 73, "Brick Breaker": 0}
     n, ok := frames[opts.Title]
     if !ok {
         panic(opts.Title)
@@ -45,6 +45,23 @@ func fixed(c *graphics.Canvas, hz int, update func(graphics.Input) bool, draw fu
     for i := 1; i <= n; i++ {
         var sample graphicstest.Sample
         switch opts.Title {
+        case "Tile Editor":
+            // Alternate presses with neutral samples. Select the flower
+            // last, edit it after capture and use the old stamp twice.
+            switch i {
+            case 3, 11, 17, 25:
+                sample.Keys = []graphics.Key{graphics.KeyC}
+            case 27:
+                sample.Keys = []graphics.Key{graphics.KeyE}
+            case 1, 5, 7, 9, 13, 15, 19, 21, 23, 29, 31:
+                positions := map[int]image.Point{
+                    1: {36, 148}, 5: {284, 108}, 7: {412, 140}, 9: {100, 76},
+                    13: {348, 108}, 15: {100, 148}, 19: {348, 140},
+                    21: {412, 76}, 23: {36, 76}, 29: {316, 108}, 31: {380, 140},
+                }
+                sample.MouseX, sample.MouseY = float64(positions[i].X), float64(positions[i].Y)
+                sample.MouseButtons = []graphics.MouseButton{graphics.MouseLeft}
+            }
         case "Paint":
             sample.Keys = []graphics.Key{graphics.KeyRight, graphics.KeyUp}
             if i > 80 {

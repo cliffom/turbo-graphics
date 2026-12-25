@@ -246,6 +246,45 @@ By contrast, a confirmed 2,000 → 2,300 ns (+15%, +300 ns) at an observed
 - Estimated ms/frame and both budget shares, measured scene results
 - Correctness, native and physical evidence, uncertainty, decision and reason
 
+### Image region measurements
+
+The [paired results](image-regions.csv) use the columns and timing
+protocol of [the optimization report](OPTIMIZATION.md). Compare within
+a series. Each row assumes one operation per frame for scale. Snapshots
+are usually events. The checkout used Go 1.27.5, benchstat 331cfee220ce,
+macOS 27.2.1 arm64 and an Apple M4 Max on AC. Main
+`e47a8c26250e47f8ebf9bd60a4fa8cd2e85650d2` and v0.21.2
+`84a1c0b91088576deb1f39fef04b88a26f19b8b6` have identical Go sources.
+Copy the candidate's `region_capture_test.go` to a disposable baseline
+archive. Build that as `base`, the checkout as `new` and a second copy
+of the baseline with only `image.go` added as `same`. Use the alternating
+loop above with the following filters (six 100 ms pairs for the screen,
+ten 250 ms rounds for the repeat, reversing all three builds each round).
+
+```sh
+screen='^BenchmarkRegionCapture$|^BenchmarkReadPixels$/ReadPixels$|^BenchmarkViewBlit$/(Standalone|Nested)$|^BenchmarkSpriteRow$/(1x|2x|4x)/(Whole|Flipped|Region|RegionFlipped)$|^BenchmarkSpriteCoverage$|^BenchmarkDrawCanvas$/(Small|Dense|Clipped)/2x/(Canvas|Sprite)$|^BenchmarkProceduralSprite$/Tile/(Capture|DrawSprite)$'
+repeat='^BenchmarkDrawCanvas$/Small/2x/(Sprite|Canvas)$|^BenchmarkRegionCapture$/1024/32x24/Nested/Snapshot$'
+```
+
+A nested 32×24 snapshot used 3,120 B and two allocations on both
+256² and 1024² sheets. Including selection took 3,208 B and four
+allocations. The whole 1024² snapshot used 4,194,352 B. Capture copies
+only the selected rows. A live view still retains the sheet.
+
+The full test binary repeated a relative-only slowdown for 5×5 sources at
+2× (+0.955 ns sprite, +1.075 ns canvas, both p<0.001). The production
+change with identical tests gave +0.055 and +0.070 ns (p=0.753 and
+0.447). The normalized instructions of `drawPixels2x` matched, but
+adding the new tests moved the function. Keep these controls under
+graphics maintainer review. No draw allocation changed. Even 1,000
+such canvas draws would add about 0.0011 ms in the slower binary.
+
+Measure `BenchmarkNewFromImage` separately. Six 100 ms runs on a 320×180
+opaque image took 156 µs for RGBA, 155 µs for offset RGBA and 194 µs for
+NRGBA, each with four allocations. Hiding the concrete pixel accessor
+behind an `image.Image` wrapper took 993 µs and about 57,600 allocations
+because `At` returned a boxed color for every pixel. Import at setup.
+
 ## Fixed-rate checks
 
 Keep scheduling, focus, input filtering and callback dispatch in
@@ -386,8 +425,14 @@ CGO_ENABLED=0 go run ./examples/circles
 CGO_ENABLED=0 go run -gcflags='all=-N -l' ./examples/circles
 CGO_ENABLED=0 go run ./examples/bounce
 CGO_ENABLED=0 go run ./examples/paint
+CGO_ENABLED=0 go run ./examples/tileeditor
 CGO_ENABLED=0 go run ./examples/bricks
 ```
+
+For [Tile Editor](EXAMPLES.md#tile-editor), capture a tile, edit its
+source and stamp near both edges. Save, reset and reload. Check that
+holding a key causes just one action. Try a second save to an existing
+file and a failed load. Verify the board survives both errors.
 
 The native test compares every byte of the rendered image with the canvas
 across static, idle and moving frames, writes through a canvas copy and
@@ -483,7 +528,15 @@ at 60 Hz. Count callbacks from one. Unless listed, leave controls up.
 | 640×480 | Paint 161, holding Right with Up for 80 ticks then Down for 81, Space on tick 81 |
 | 640×320 | Drawing Layers 221 (white petals) |
 | 320×180 | Coloring Book 1, left click at (97,88) |
+| 480×270 | Tile Editor 31, stamp two trees, a mushroom and two gems, then capture the flower, change its source and stamp twice |
 | 320×120 | Confirm Quit 73, close request on final tick |
+
+From the checkout, measure `go test -run '^$' -bench '^BenchmarkEditor$' -benchmem ./examples/tileeditor`.
+On the same M4 Max, six 100 ms samples gave 18.50 µs for an empty
+board and 20.01 µs for a board with 24 stamps (both zero allocations).
+Each frame draws the two canvases and one preview sprite. Capturing a
+16×16 tile on request took 179 ns, four allocations and 1,160 B.
+Encoding and file I/O happen only on explicit actions.
 
 ## Documentation checks
 
@@ -502,7 +555,10 @@ one image, source, lesson and both run commands. Keep current commands
 explicit. Describe older versions in prose and label upcoming material
 **Checkout only** with a checkout command. For an unreleased gallery
 entry put that bold marker alone on a line in place of its release command.
-The offline consumer still builds every entry.
+The offline consumer still builds every entry. The checkout also runs
+both variants of the PNG lesson headlessly. When promoting it, include
+that lesson in published checks and remove its checkout-only exception
+in `tutorials` and the matching test.
 
 The [checker](../scripts/check_docs.py) treats new Markdown pages under
 `docs/` as reader pages by default. Add a contributor-only report to

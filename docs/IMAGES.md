@@ -374,4 +374,115 @@ edit the image without changing the canvas. To run the
 [two-frame example](../example_test.go) from the repository root, use
 `go test -run '^ExampleCanvas_ReadPixels$' .`.
 
+## Edit a Go image
+
+**Checkout only**
+
+Choose the copy that fits the job.
+
+| I want to… | Use | What stays connected? |
+|---|---|---|
+| Edit a rectangle in place | [View](#viewports) | Both canvases see every change. Even a tiny view keeps the sheet alive. |
+| Save a stamp | [View then Sprite](#freeze-a-tile-and-change-the-original) | Only the selected pixels are copied. Capture once and draw many times. |
+| Draw part of a frozen sheet | [DrawSpriteRegion](#flip-a-pose-and-select-a-frame) | The sheet stays intact. |
+| Edit a Go image | `graphics.NewFromImage(src)` | The new canvas owns a copy. Its (0, 0) is the source bounds' minimum. |
+| Pass pixels to a Go encoder | [ReadPixels](#capture-a-frame) | The caller owns the buffer and can reuse it for the next save. |
+
+Run `go test -run '^ExampleNewFromImage$' .` from the checkout root.
+In the [example](../image_test.go), a red pixel at (−2, 3) becomes the
+first pixel. The canvas paints its right neighbor opaque black. The
+exported bytes end in `0 0 0 255`. Remove the `c.Pixel` call and change
+the final expected byte to 0 to test a transparent neighbor, then restore both.
+
+Use a valid `image.Image` with each side from 1 through `graphics.MaxDimension`.
+A nil image (including a typed nil pointer), invalid dimensions or a partially
+transparent pixel returns an error and no canvas. The error for a pixel
+gives its coordinates in the source. Remove antialiasing or flatten the
+art against a background of your choice before importing it.
+
+| Input from `Color.RGBA()` | Canvas result |
+|---|---|
+| Alpha 0, even with hidden color | Transparent black |
+| Alpha 65535 | Opaque, using the high byte of each channel |
+| Alpha 1 through 65534 | Error, even if rounding to eight bits would hide it |
+
+An opaque black pixel stays opaque. Supported eight-bit colors survive a
+round trip exactly. For a padded subimage only its own rows are copied.
+Budget four bytes per pixel plus fixed bookkeeping for a new canvas or
+snapshot. Generic image implementations may also allocate during pixel
+access. Import and capture when artwork changes, then reuse the result.
+
+## Save and reload a tile
+
+**Checkout only**
+
+Start with [Freeze a tile](#freeze-a-tile-and-change-the-original).
+For a window-free exercise, create a new folder inside your checkout,
+save this complete program as `main.go` there and run `go run .` in that
+folder. The PNG stays in memory. No picture files are needed.
+
+```go
+package main
+
+import (
+    "bytes"
+    "fmt"
+    "image"
+    "image/png"
+    "log"
+
+    graphics "github.com/cliffom/turbo-graphics"
+)
+
+func main() {
+    sheet, err := graphics.New(12, 8)
+    if err != nil {
+        log.Fatal(err)
+    }
+    tile, err := sheet.View(image.Rect(3, 2, 8, 6))
+    if err != nil {
+        log.Fatal(err)
+    }
+    tile.ClearTransparent()
+    tile.Pixel(1, 1, graphics.Yellow)
+
+    frame := image.NewRGBA(image.Rectangle{Max: tile.Size()})
+    tile.ReadPixels(frame.Pix)
+    var saved bytes.Buffer
+    if err := png.Encode(&saved, frame); err != nil {
+        log.Fatal(err)
+    }
+    tile.Clear(graphics.Blue)
+    src, err := png.Decode(&saved)
+    if err != nil {
+        log.Fatal(err)
+    }
+    copyOfTile, err := graphics.NewFromImage(src)
+    if err != nil {
+        log.Fatal(err)
+    }
+    fmt.Println(copyOfTile.Size(), copyOfTile.GetPixel(1, 1) == graphics.Yellow)
+}
+```
+
+Expect `(5,4) true`. The saved pixel stays yellow even after the tile
+turns blue. Move the blue clear just before `tile.ReadPixels` and run
+again. Expect `(5,4) false`. Move it back and verify the original result.
+Try changing the rectangle's right edge from 8 to 13. The view reports
+an error because the sheet is only 12 pixels wide. Restore 8 and remove
+the exercise folder when done.
+
+Your program chooses the file and owns the stream. For a new file use
+`os.OpenFile` with `os.O_CREATE|os.O_EXCL|os.O_WRONLY` to protect existing
+work. Check the open, encode and close errors. For a file from someone
+else, bound the input bytes first. Use `png.DecodeConfig` on that bounded
+data and check both dimensions against your budget and `graphics.MaxDimension`
+**before** decoding. Read the same bytes again from the start with a new
+`bytes.Reader`. An import check after decoding cannot limit decoder memory.
+Keep the previous canvas until decoding, closing the file and importing
+have all succeeded. See the [PNG tests](../example_png_test.go).
+
+Try the [Tile Editor](EXAMPLES.md#tile-editor) in a checkout to select a
+tile, change the live sheet and save a board of frozen stamps.
+
 Next → [Add fixed updates](GAMES.md) · [Guide](USER_GUIDE.md)

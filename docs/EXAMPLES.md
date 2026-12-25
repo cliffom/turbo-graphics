@@ -4,11 +4,11 @@
 
 ## Graphics examples
 
-Pick a picture and open its source. Each of these 22 programs fits in one
+Pick a picture and open its source. Each of these 23 programs fits in one
 `main.go`. The headings match the window titles.
 
-- **Run a release** from any directory with the versioned command in an entry.
-- **Edit a copy** after [setup](../README.md#first-drawing). Replace your project's
+- **Run a release** from any directory with the versioned command in an entry. Tile Editor needs the checkout.
+- **Edit a released example** after [setup](../README.md#first-drawing). Replace your project's
   `main.go` with one source file and run `go run .` there.
 - **In a checkout**, use each short command from the repository root.
 
@@ -275,6 +275,36 @@ Release · `go run github.com/cliffom/turbo-graphics/examples/confirm@v0.21.2`
 Press Esc then N to resume. Click the close button then Y to quit. Either request accepts either answer. Change `LightCyan` to `Yellow` to recolor the ball in both states.
 
 ## Sprites and games
+
+### Tile Editor
+
+**Checkout only**
+
+[Source](../examples/tileeditor/main.go) · [Lesson](IMAGES.md#save-and-reload-a-tile)
+
+Checkout · `go run ./examples/tileeditor`
+
+![A blue selection on the live sheet, a pink flower on the frozen stamp and two matching flowers among trees and gems on the board](assets/tileeditor.png)
+
+Left-click the flower at the top left of the sheet. Press **C** to
+capture it, then **E** to paint the selection blue. Click two different
+squares on the board. Both stamps still show the pink flower. Now press
+**C** again and stamp an empty square. This time you get a blue block.
+Press **R** to reset the sheet, stamp and board. Right-click the sheet
+to paint a single gold pixel. Capture again to use your edit.
+
+Press **S** to save the board, **R** to clear it and **L** to load it.
+The save survives a reset. Only the 96×64 artwork is stored. The grid,
+labels and preview belong to the editor. **Q** or **Esc** exits. By
+default the PNG lives in memory until you quit.
+
+For a file, run `go run ./examples/tileeditor -png garden.png` from a
+writable checkout. Choose an unused path. Press **S** once, quit, rerun
+the same command and press **L**. Saving refuses
+to overwrite an existing file. Choose another name for a new save.
+The editor accepts 96×64 PNGs up to 1 MiB with only transparent and
+opaque pixels. A failed load keeps the board intact. Check the terminal
+for the reason. Keep your own PNGs out of commits.
 
 ### Pixel Sprites
 
