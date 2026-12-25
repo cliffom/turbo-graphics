@@ -59,7 +59,8 @@ func TestTilePNG(t *testing.T) {
 	tile := view(t, panel, image.Rect(10, 6, 42, 30))
 	tile.ClearTransparent()
 	tile.Pixel(2, 3, graphics.Black)
-	tile.Pixel(31, 23, graphics.Yellow)
+	tile.Pixel(28, 18, graphics.Yellow)
+	stamp := tile.Sprite()
 	out := image.NewRGBA(image.Rectangle{Max: tile.Size()})
 	tile.ReadPixels(out.Pix)
 	path := filepath.Join(t.TempDir(), "tile.png")
@@ -86,10 +87,11 @@ func TestTilePNG(t *testing.T) {
 	}
 	want := make([]byte, 3072)
 	want[4*(3*32+2)+3] = 255
-	copy(want[len(want)-4:], []byte{255, 255, 85, 255})
+	copy(want[4*(18*32+28):], []byte{255, 255, 85, 255})
 	if got.Size() != image.Pt(32, 24) || !bytes.Equal(packed(got), want) {
 		t.Fatal("incorrect PNG pixels")
 	}
+	checkBoardPNG(t, stamp, got.Sprite())
 	got.Clear(graphics.Green)
 	if !bytes.Equal(out.Pix, want) || tile.GetPixel(2, 3) != graphics.Blue || sheet.GetPixel(16, 11) != graphics.Red {
 		t.Fatal("shared export")
@@ -119,6 +121,37 @@ func TestTilePNG(t *testing.T) {
 		if c, err := graphics.NewFromImage(pic); c != nil || err == nil {
 			t.Fatal("accepted unsupported PNG")
 		}
+	}
+}
+
+func checkBoardPNG(t *testing.T, frozen, reloaded *graphics.Sprite) {
+	t.Helper()
+	board := canvas(t, 68, 24)
+	board.Clear(graphics.Green)
+	board.DrawSprite(0, 0, frozen, 1)
+	board.DrawSprite(36, 0, reloaded, 1)
+	want := bytes.Repeat([]byte{0, 170, 0, 255}, 68*24)
+	for _, x := range []int{0, 36} {
+		copy(want[4*(3*68+x+2):], []byte{0, 0, 0, 255})
+		copy(want[4*(18*68+x+28):], []byte{255, 255, 85, 255})
+	}
+	frame := image.NewRGBA(image.Rectangle{Max: board.Size()})
+	board.ReadPixels(frame.Pix)
+	var buf bytes.Buffer
+	if err := png.Encode(&buf, frame); err != nil {
+		t.Fatal(err)
+	}
+	board.Clear(graphics.Blue)
+	pic, err := png.Decode(&buf)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := graphics.NewFromImage(pic)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Size() != image.Pt(68, 24) || !bytes.Equal(packed(got), want) {
+		t.Fatal("saved board changed stamps, holes or surrounding pixels")
 	}
 }
 
